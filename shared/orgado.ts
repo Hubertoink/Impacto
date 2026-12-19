@@ -1,7 +1,54 @@
 import { z } from "zod";
 import type { Unit } from "./domain.ts";
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
+export const unitTypes = [
+  "Abteilung",
+  "Sachgebiet",
+  "Stabsstelle",
+  "Referat",
+  "Jugendhaus",
+  "Jugendtreff",
+  "Fachstelle",
+  "Querschnittsaufgabe",
+  "Medienpädagogik",
+  "Bildungsangebot",
+  "Mobiles Angebot",
+  "Spielplatz",
+  "Projekt",
+  "Team",
+  "Angebot",
+  "Sonstige Einheit",
+] as const;
+export const scopes = ["Dezentral", "Zentral", "Gemischt"] as const;
+export const colors = {
+  Blau: "#34568b",
+  Petrol: "#14666b",
+  Waldgrün: "#37664a",
+  Ocker: "#88531c",
+  Bordeaux: "#943d55",
+  Violett: "#69508c",
+  Himmelblau: "#c5e0fa",
+  Türkis: "#abe3df",
+  Salbei: "#c8e3c9",
+  Sand: "#f6d79e",
+  Rosé: "#facbd2",
+  Flieder: "#dfd1f6",
+};
+export const appearance = z.strictObject({
+  type: z.enum(unitTypes).optional(),
+  code: z.string().trim().max(110).optional(),
+  scope: z.enum(scopes).optional(),
+  color: z.enum(Object.keys(colors) as (keyof typeof colors)[]).optional(),
+  vk: z
+    .number()
+    .min(0)
+    .lt(1_000_000)
+    .refine((n) => Math.round(n * 10000) / 10000 === n)
+    .optional(),
+});
+export type Appearance = z.infer<typeof appearance>;
 const orgUnit = z.object({
+  ...appearance.shape,
   id,
   parent: id.nullable(),
   name: z.string().trim().min(1).max(110),
@@ -21,6 +68,7 @@ export const orgado = z.object({
 });
 export const transfer = z.strictObject({
   parent: z.uuid(),
+  updateStyle: z.boolean().optional(),
   units: z.array(orgUnit.strict()).min(1).max(2000),
 });
 type Transfer = z.infer<typeof transfer>;
@@ -44,7 +92,32 @@ export function plan(units: Unit[], input: Transfer) {
     name: string;
     parent: string;
     under: string;
+    display: Appearance;
+    update?: boolean;
   }[] = [];
+  function update(unit: Unit, source: Appearance) {
+    if (!input.updateStyle) return;
+    const display = appearance.strip().parse(source);
+    if (
+      !Object.keys(display).length ||
+      (Object.keys(appearance.shape) as (keyof Appearance)[]).every(
+        (k) => display[k] === unit.display?.[k],
+      )
+    )
+      return;
+    changes.push({
+      key: unit.id,
+      name: unit.name,
+      parent: unit.parent ?? "",
+      under: "Darstellung",
+      display,
+      update: true,
+    });
+  }
+  update(
+    root,
+    rows.find((r) => r.id === "root")!,
+  );
   for (const [key, parent] of mapped) {
     for (const child of rows.filter((r) => r.parent === key)) {
       const matches = units.filter(
@@ -64,10 +137,12 @@ export function plan(units: Unit[], input: Transfer) {
       if (!matches.length)
         changes.push({
           key: local,
+          display: appearance.strip().parse(child),
           name: child.name,
           parent,
           under: labels.get(parent)!,
         });
+      else update(matches[0], child);
       mapped.set(child.id, local);
       labels.set(local, child.name);
     }

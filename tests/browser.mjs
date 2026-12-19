@@ -40,7 +40,20 @@ try {
     .locator(".visionText")
     .getByText("Jugendliche bestimmen mit.")
     .waitFor();
+  const vision = await p.locator(".visionText").elementHandle();
+  const branches = p.locator(".goalBranch");
+  const count = await branches.count();
+  await p.locator(".goalExpand").last().click();
+  await p.locator(".mapGroup.objective").waitFor();
+  assert.ok(await vision.isVisible());
+  assert.equal(await branches.count(), count);
+  await p.locator(".objectiveLabel button").first().click();
+  assert.equal(await p.locator(".unfold:not([inert])").count(), 0);
+  await p.locator(".objectiveLabel button").nth(2).click();
+  assert.equal(await p.locator(".unfold:not([inert])").count(), 1);
   await p.locator(".goalExpand").first().click();
+  assert.ok(await vision.isVisible());
+  assert.equal(await p.locator(".selectedGoal").count(), 1);
   await p
     .locator(".mapGroup.decision")
     .getByText("Jugendforen auf weitere Standorte ausweiten?")
@@ -56,6 +69,8 @@ try {
   await click("Speichern");
   await p.locator(".mapGroup.project").getByText("Zweiter Workshop").waitFor();
   await p.getByTitle("Einpassen").click();
+  await p.keyboard.press("Escape");
+  assert.equal(await p.locator(".selectedGoal").count(), 0);
   await click("Liste");
   await click("Strategiekarte");
   await click("Organisation");
@@ -71,6 +86,11 @@ try {
           {
             id: "area",
             name: "Bereich",
+            type: "Sachgebiet",
+            color: "Petrol",
+            code: "SG 01",
+            scope: "Zentral",
+            vk: 1.75,
             parent: "root",
             people: [{ name: "VERTRAULICH" }],
             tasks: "GESPERRT",
@@ -79,13 +99,11 @@ try {
       },
     ],
   };
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Test.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(orgado)),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "Test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(orgado)),
+  });
   const request = p.waitForRequest((r) =>
     r.url().endsWith("/integrations/orgado"),
   );
@@ -99,6 +117,51 @@ try {
     "Bereich",
   );
   await click("Abbrechen");
+  const area = p.locator(".orgNode").filter({ hasText: "Bereich" }).first();
+  assert.equal(await area.locator(".vkTag").innerText(), "1,75 VK");
+  assert.equal(
+    await area.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(20, 102, 107)",
+  );
+  await area.locator(".nodeContent").click();
+  await p.getByLabel("Kürzel").fill("SG 02");
+  await p.getByLabel("Bordeaux").check();
+  await click("Speichern");
+  await area.getByText("SG 02").waitFor();
+  const house = p
+    .locator(".orgNode .nodeContent")
+    .filter({ hasText: "Jugendhaus Nord" })
+    .first();
+  await house.dragTo(area);
+  await p.getByText(/geerbten Zugriffsrechte/).waitFor();
+  assert.equal(
+    await p.locator("select[name=parent] option:checked").innerText(),
+    "Bereich",
+  );
+  await click("Speichern");
+  await area
+    .locator("xpath=..")
+    .locator(".orgStack")
+    .getByText("Jugendhaus Nord")
+    .waitFor();
+  await click("Aus OrgadO");
+  await p.locator("input[type=file]").setInputFiles({
+    name: "Test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(orgado)),
+  });
+  assert.equal(await p.getByText("Struktur ergänzen").isEnabled(), false);
+  await p.getByLabel(/Darstellung und VK/).check();
+  await click("Änderungen übernehmen");
+  await area.getByText("SG 01").waitFor();
+  assert.equal(
+    await area
+      .locator("xpath=..")
+      .locator(".orgStack")
+      .getByText("Jugendhaus Nord")
+      .count(),
+    1,
+  );
   await click("Kennzahlen");
   await click("Aus StatO");
   const file = p.locator("input[type=file]");

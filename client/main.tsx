@@ -317,6 +317,7 @@ function Workspace({
                   ),
               ]}
             />
+            <h1 className="canvasTitle">{page}</h1>
             <div className="grow" />
             <button
               className="search"

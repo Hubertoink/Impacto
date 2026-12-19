@@ -44,7 +44,7 @@ export async function context(db: Db, req: Request) {
   }
   const all = (
     await db.query<Unit>(
-      "SELECT id,name,parent FROM org_unit WHERE tenant=$1 ORDER BY name",
+      "SELECT id,name,parent,display FROM org_unit WHERE tenant=$1 ORDER BY name",
       [t],
     )
   ).rows;

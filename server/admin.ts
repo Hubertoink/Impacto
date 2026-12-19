@@ -1,3 +1,4 @@
+import { appearance } from "../shared/orgado.ts";
 import { z } from "zod";
 import { below, title } from "../shared/domain.ts";
 import { type Db, audit, password } from "./db.ts";
@@ -81,6 +82,7 @@ export async function administer(
       .object({
         id: z.uuid().optional(),
         parent: z.uuid().nullable(),
+        display: appearance.optional(),
         name: title,
         remove: z.boolean().optional(),
       })
@@ -105,14 +107,14 @@ export async function administer(
       await db.query("DELETE FROM org_unit WHERE tenant=$1 AND id=$2", [t, id]);
     } else if (id)
       await db.query(
-        "UPDATE org_unit SET name=$3,parent=$4 WHERE tenant=$1 AND id=$2",
-        [t, id, r.name, r.parent],
+        "UPDATE org_unit SET name=$3,parent=$4,display=$5 WHERE tenant=$1 AND id=$2",
+        [t, id, r.name, r.parent, r.display ?? old?.display ?? {}],
       );
     else
       id = (
         await db.query(
-          "INSERT INTO org_unit(tenant,name,parent) VALUES($1,$2,$3) RETURNING id",
-          [t, r.name, r.parent],
+          "INSERT INTO org_unit(tenant,name,parent,display) VALUES($1,$2,$3,$4) RETURNING id",
+          [t, r.name, r.parent, r.display ?? {}],
         )
       ).rows[0].id;
     await audit(

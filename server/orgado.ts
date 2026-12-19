@@ -21,15 +21,26 @@ export async function importOrgado(db: Db, s: Scope, body: unknown) {
   );
   const created = new Map<string, string>();
   for (const row of changes) {
+    if (row.update) {
+      await db.query(
+        "UPDATE org_unit SET display=$3 WHERE tenant=$1 AND id=$2",
+        [s.t, row.key, row.display],
+      );
+      await audit(db, s.t, s.me, "OrgadO-Darstellung", row.key, {
+        before: s.state.units.find((u) => u.id === row.key)?.display,
+        after: row.display,
+      });
+      continue;
+    }
     const parent = created.get(row.parent) ?? row.parent;
     const id = (
       await db.query(
-        "INSERT INTO org_unit(tenant,parent,name) VALUES($1,$2,$3) RETURNING id",
-        [s.t, parent, row.name],
+        "INSERT INTO org_unit(tenant,parent,name,display) VALUES($1,$2,$3,$4) RETURNING id",
+        [s.t, parent, row.name, row.display],
       )
     ).rows[0].id;
     created.set(row.key, id);
     await audit(db, s.t, s.me, "OrgadO-Import", id, { parent, name: row.name });
   }
-  return { count: created.size };
+  return { count: created.size, updated: changes.length - created.size };
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   kinds,
+  below,
   parents,
   states,
   categories,
@@ -11,6 +12,7 @@ import {
   type Membership,
 } from "../shared/domain";
 import { useApp, cycles, year, type Panel, labelPeriod } from "./lib";
+import { unitTypes, scopes, colors } from "../shared/orgado";
 export function Options({ values }: { values: readonly string[] }) {
   return (
     <>
@@ -327,6 +329,15 @@ export function AdminForm({ panel }: { panel: Panel }) {
   const unit = state.units.find((u) => u.id === id);
   const person = state.people.find((p) => p.id === id);
   const root = state.units.find((u) => !u.parent)!;
+  const [parent, move] = useState(panel.parent || unit?.parent || root?.id);
+  const blocked = unit ? below(state.units, unit.id) : new Set();
+  const defaultType =
+    unit?.parent === null
+      ? "Abteilung"
+      : (unit?.parent ?? parent) === root?.id
+        ? "Sachgebiet"
+        : "Sonstige Einheit";
+  const [type, setType] = useState<string>(unit?.display?.type || defaultType);
   const [members, set] = useState<Partial<Membership>[]>(
     person
       ? state.memberships.filter((m) => m.person === id)
@@ -389,10 +400,11 @@ export function AdminForm({ panel }: { panel: Panel }) {
               Übergeordnete Einheit
               <select
                 name="parent"
-                defaultValue={unit?.parent || panel.parent || root.id}
+                value={parent}
+                onChange={(e) => move(e.target.value)}
               >
                 {state.units
-                  .filter((u) => u.id !== id)
+                  .filter((u) => !blocked.has(u.id))
                   .map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
@@ -401,6 +413,69 @@ export function AdminForm({ panel }: { panel: Panel }) {
               </select>
             </label>
           )}
+          {unit?.parent && unit.parent !== parent && (
+            <p className="notice">
+              Der gesamte Zweig wird beim Speichern verschoben. Dadurch ändern
+              sich möglicherweise die geerbten Zugriffsrechte.
+            </p>
+          )}
+          <div className="unitFields">
+            <label>
+              Einheitstyp
+              <select
+                name="unitType"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+              >
+                <Options values={unitTypes} />
+              </select>
+            </label>
+            <label>
+              Kürzel
+              <input
+                name="code"
+                maxLength={110}
+                defaultValue={unit?.display?.code}
+                placeholder={type === "Sachgebiet" ? "z. B. SG 01" : type}
+              />
+            </label>
+            <label>
+              Zuordnung
+              <select name="scope" defaultValue={unit?.display?.scope}>
+                <Options values={scopes} />
+              </select>
+            </label>
+            <label>
+              Eigene Vollzeitkräfte (VK)
+              <input
+                type="number"
+                step="0.0001"
+                min="0"
+                max="999999.9999"
+                name="vk"
+                defaultValue={unit?.display?.vk}
+              />
+            </label>
+          </div>
+          <fieldset className="unitColors">
+            <legend>Kartenfarbe</legend>
+            {["", ...Object.keys(colors)].map((c) => (
+              <label key={c} title={c || "Automatisch"}>
+                <input
+                  name="color"
+                  type="radio"
+                  value={c}
+                  aria-label={c || "Automatisch"}
+                  defaultChecked={(unit?.display?.color || "") === c}
+                />
+                <span
+                  style={{ backgroundColor: colors[c as keyof typeof colors] }}
+                >
+                  {!c && "Auto"}
+                </span>
+              </label>
+            ))}
+          </fieldset>
           {unit?.parent && (
             <label className="tick">
               <input type="checkbox" name="remove" />
@@ -568,7 +643,19 @@ export function payload(
   if (mode === "unit")
     return [
       "admin/unit",
-      { ...f, id, remove: !!f.remove, parent: f.parent || null },
+      {
+        name: f.name,
+        id,
+        remove: !!f.remove,
+        parent: f.parent || null,
+        display: {
+          type: f.unitType,
+          code: f.code,
+          scope: f.scope,
+          color: f.color || undefined,
+          vk: f.vk ? Number(f.vk) : undefined,
+        },
+      },
     ];
   return [mode === "password" ? "password" : "admin/tenant", f];
 }

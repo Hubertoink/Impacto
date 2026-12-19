@@ -431,8 +431,17 @@ export default function Panels({
               Öffne „Strategie“. Über das Plus an der Vision legst du ein
               Handlungsfeld an. Das Plus darunter ergänzt ein strategisches
               Ziel. Der Pfeil bei „Objectives“ zeigt Entscheidungen,
-              Initiativen, Ziele und Kennzahlen. Klappe die Beiträge eines
-              Objectives auf, um seine Key Results zu sehen.
+              Initiativen, Ziele und Kennzahlen direkt in der Karte. Der Titel
+              eines Objectives klappt die Beiträge auf. Über „Alle
+              Handlungsfelder“ oder Esc kommst du zur Übersicht.
+            </p>
+            <h2>Organigramm bearbeiten</h2>
+            <p>
+              Mit Administrationsrechten kannst du Karten anklicken und
+              bearbeiten. Ziehe eine Einheit auf eine andere oder wähle die
+              übergeordnete Einheit im Formular. Prüfe vor dem Speichern die
+              vererbten Rechte. VK zeigt die erfassten Vollzeitkräfte im
+              sichtbaren Zweig an.
             </p>
             <h2>Daten übernehmen</h2>
             <p>

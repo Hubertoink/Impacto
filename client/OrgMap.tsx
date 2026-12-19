@@ -1,40 +1,162 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
-  Building2,
+  Landmark,
   ChevronDown,
   ChevronUp,
   FileInput,
   House,
   Network,
   Plus,
-  Users,
+  MessageSquareText,
+  Compass,
+  Layers,
+  MonitorPlay,
+  GraduationCap,
+  Trees,
+  Folder,
+  Briefcase,
+  Flag,
+  UserRound,
+  PenLine,
 } from "lucide-react";
-import type { Unit } from "../shared/domain";
-import { useApp, Avatar } from "./lib";
+import { below, type Unit } from "../shared/domain";
+import { colors, type Appearance } from "../shared/orgado";
+import { useApp } from "./lib";
 import { Branches, MapStage } from "./MapStage";
+
+const symbols = {
+  Abteilung: Landmark,
+  Sachgebiet: Network,
+  Stabsstelle: UserRound,
+  Referat: Briefcase,
+  Jugendhaus: House,
+  Jugendtreff: MessageSquareText,
+  Fachstelle: Compass,
+  Querschnittsaufgabe: Layers,
+  Medienpädagogik: MonitorPlay,
+  Bildungsangebot: GraduationCap,
+  "Mobiles Angebot": Compass,
+  Spielplatz: Trees,
+  Projekt: Flag,
+  Team: Network,
+  Angebot: Layers,
+  "Sonstige Einheit": Folder,
+};
+const fills = { Dezentral: "#566993", Zentral: "#41485b", Gemischt: "#6a617d" };
+function cardStyle({ color, scope = "Dezentral" }: Appearance, type: string) {
+  const dark = color
+    ? Object.keys(colors).indexOf(color) < 6
+    : ["Abteilung", "Sachgebiet"].includes(type);
+  const fill = color
+    ? colors[color]
+    : type === "Abteilung"
+      ? "#252833"
+      : type === "Sachgebiet"
+        ? fills[scope]
+        : "#e9edf4";
+  return { background: fill, color: dark ? "#fff" : "#202839" };
+}
+
 export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
-  const { state, open, name } = useApp();
+  const { state, open } = useApp();
   const [fold, collapse] = useState<Set<string>>(new Set());
+  const [drag, pick] = useState<Unit>(),
+    [target, over] = useState<string>(),
+    [showVK, toggleVK] = useState(true);
   const roots = state.units.filter((u) => !u.parent || !state.access[u.parent]);
+  const groups = new Map<string, Unit[]>();
+  for (const u of state.units) {
+    if (!u.parent) continue;
+    if (!groups.has(u.parent)) groups.set(u.parent, []);
+    groups.get(u.parent)!.push(u);
+  }
+  for (const children of groups.values()) {
+    children.sort((a, b) =>
+      (a.display?.code || "").localeCompare(b.display?.code || "", "de", {
+        numeric: true,
+      }),
+    );
+  }
+  const childrenOf = (id: string) => groups.get(id) ?? [];
+  const blocked = drag ? below(state.units, drag.id) : new Set();
+  const totals = new Map<string, number>();
+  function sum(u: Unit) {
+    let total = u.display?.vk;
+    for (const child of childrenOf(u.id)) {
+      const value = sum(child);
+      if (value !== undefined) total = (total ?? 0) + value;
+    }
+    if (total !== undefined) totals.set(u.id, total);
+    return total;
+  }
+  roots.forEach(sum);
   function node(u: Unit, level: number): React.ReactNode {
-    const children = state.units.filter((c) => c.parent === u.id);
-    const members = state.memberships.filter(
-      (m) =>
-        m.unit === u.id && state.people.find((p) => p.id === m.person)?.active,
-    );
-    const lead = members.find(
-      (m) => m.role === "manager" || m.role === "admin",
-    );
-    const Icon = level === 0 ? Building2 : level === 1 ? Network : House;
+    const children = childrenOf(u.id);
+    const display = u.display ?? {};
+    const type =
+      display.type ??
+      (!u.parent
+        ? "Abteilung"
+        : level === 1
+          ? "Sachgebiet"
+          : "Sonstige Einheit");
+    const Icon = symbols[type];
     const hidden = fold.has(u.id);
+    const canDrop = !!drag && !blocked.has(u.id) && u.id !== drag.parent;
+    const vk = totals.get(u.id);
+    const caption =
+      display.code ||
+      (type === "Abteilung"
+        ? "Abteilungsleitung"
+        : type === "Sachgebiet"
+          ? "Sachgebiet"
+          : "");
+    const editable = state.admin;
     return (
-      <div key={u.id} className="branch">
-        <div className={"mapNode orgNode level" + Math.min(2, level)}>
+      <div key={u.id} className={level < 2 ? "branch" : "stackEntry"}>
+        <div
+          className={
+            "mapNode orgNode level" +
+            Math.min(2, level) +
+            (target === u.id ? " docking" : "") +
+            (drag === u ? " dragging" : "")
+          }
+          style={cardStyle(display, type)}
+          onDragOver={(e) => {
+            if (canDrop) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              over(u.id);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+              over(undefined);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (canDrop && drag && editable)
+              open({ mode: "unit", id: drag.id, parent: u.id });
+            pick(undefined);
+            over(undefined);
+          }}
+        >
           <button
             className="nodeContent"
+            title={u.name + " · " + type + (editable ? " bearbeiten" : "")}
+            draggable={editable && !!u.parent}
+            onDragStart={(e) => {
+              e.dataTransfer.setData("text/plain", u.id);
+              e.dataTransfer.effectAllowed = "move";
+              pick(u);
+            }}
+            onDragEnd={() => {
+              pick(undefined);
+              over(undefined);
+            }}
             onClick={() =>
               open(
-                state.admin
+                editable
                   ? { mode: "unit", id: u.id }
                   : {
                       mode: "list",
@@ -46,29 +168,26 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
               )
             }
           >
-            <small>
-              <Icon />
-              {level === 0
-                ? "Organisation"
-                : children.length
-                  ? "Bereich"
-                  : "Einheit"}
-              <span className="grow" />
-              <Users />
-              {members.length}
-            </small>
-            <strong>{u.name}</strong>
-            {lead && (
-              <div className="nodeMeta">
-                <Avatar name={name(lead.person)} />
-                {name(lead.person)}
-              </div>
+            {showVK && vk !== undefined && (
+              <span
+                className="vkTag"
+                title="Einschließlich sichtbarer Untereinheiten"
+              >
+                {vk.toLocaleString("de-DE", { maximumFractionDigits: 4 })} VK
+              </span>
             )}
+            {type !== "Sachgebiet" && <Icon />}
+            <span>
+              {caption && <small>{caption}</small>}
+              <strong>{u.name}</strong>
+            </span>
+            {editable && <PenLine className="orgEdit" />}
           </button>
           {!!children.length && (
             <button
               className="fold"
               aria-expanded={!hidden}
+              title={(hidden ? "Einblenden" : "Ausblenden") + " · " + u.name}
               onClick={() => {
                 const next = new Set(fold);
                 if (hidden) next.delete(u.id);
@@ -76,12 +195,11 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
                 collapse(next);
               }}
             >
-              {children.length}{" "}
-              {children.length === 1 ? "Untereinheit" : "Untereinheiten"}
+              {hidden && children.length}
               {hidden ? <ChevronDown /> : <ChevronUp />}
             </button>
           )}
-          {state.admin && (
+          {editable && (
             <button
               className="mapAdd"
               title={"Untereinheit von " + u.name + " anlegen"}
@@ -91,9 +209,15 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
             </button>
           )}
         </div>
-        {!hidden && !!children.length && (
-          <Branches>{children.map((c) => node(c, level + 1))}</Branches>
-        )}
+        {!hidden &&
+          !!children.length &&
+          (level === 0 ? (
+            <Branches>{children.map((c) => node(c, level + 1))}</Branches>
+          ) : (
+            <div className="orgStack">
+              {children.map((c) => node(c, level + 1))}
+            </div>
+          ))}
       </div>
     );
   }
@@ -106,6 +230,14 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
       tools={
         <>
           <h2 className="orgCaption">Organisationseinheiten</h2>
+          <button
+            className="btn vkSwitch"
+            title="Vollzeitkräfte anzeigen"
+            aria-pressed={showVK}
+            onClick={() => toggleVK(!showVK)}
+          >
+            VK
+          </button>
           {state.admin && (
             <>
               <button className="btn" onClick={() => open({ mode: "orgado" })}>
@@ -124,7 +256,26 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
         </>
       }
     >
-      <div className="forest">{roots.map((u) => node(u, 0))}</div>
+      <div
+        className="forest"
+        style={
+          {
+            "--units":
+              roots.reduce(
+                (n, r) => n + Math.max(1, childrenOf(r.id).length),
+                0,
+              ) || 1,
+          } as CSSProperties
+        }
+      >
+        {roots.map((u) => node(u, 0))}
+      </div>
+      {state.admin && (
+        <div className="orgTip">
+          Klicken zum Bearbeiten · Zum Verschieben auf eine andere Einheit
+          ziehen
+        </div>
+      )}
     </MapStage>
   );
 }

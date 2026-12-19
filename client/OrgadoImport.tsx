@@ -12,10 +12,12 @@ export function OrgadoImport() {
     [parent, setParent] = useState(state.units.find((u) => !u.parent)!.id);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [updateStyle, setStyle] = useState(false);
   const units = variants[index]?.units;
   async function read(file?: File) {
     set([]);
     select(0);
+    setStyle(false);
     fail("");
     if (!file) return;
     wait(true);
@@ -39,10 +41,11 @@ export function OrgadoImport() {
   let conflict = "";
   if (units)
     try {
-      changes = plan(state.units, { units, parent });
+      changes = plan(state.units, { units, parent, updateStyle });
     } catch (e) {
       conflict = (e as Error).message;
     }
+  const added = changes.filter((c) => !c.update).length;
   async function apply() {
     wait(true);
     fail("");
@@ -51,10 +54,11 @@ export function OrgadoImport() {
         units,
         parent,
         count: changes.length,
+        updateStyle,
       });
       await refresh();
       close();
-      notify(result.count + " Einheiten ergänzt");
+      notify(result.count + " ergänzt · " + result.updated + " aktualisiert");
     } catch (e) {
       fail((e as Error).message);
       wait(false);
@@ -67,9 +71,9 @@ export function OrgadoImport() {
         Organigramm aus OrgadO
       </h2>
       <p>
-        Wähle die Projektdatei und einen Stand aus. Nur Namen und Struktur des
-        gewählten Stands werden übertragen. Personen, Aufgaben und Chats bleiben
-        in der Datei.
+        Wähle die Projektdatei und einen Stand aus. Wir übernehmen Struktur,
+        Namen, Einheitstypen, Kürzel, Zuordnungen, Farben und VK-Werte.
+        Personen, Aufgaben und Chats bleiben in der Datei.
       </p>
       <label>
         OrgadO-Projekt
@@ -115,11 +119,21 @@ export function OrgadoImport() {
             weiterverwendet. Bestehende Einheiten bleiben an ihrem Platz. Die
             Rechte der übergeordneten Einheit gelten auch für neue Zweige.
           </p>
+          <label className="tick">
+            <input
+              type="checkbox"
+              checked={updateStyle}
+              disabled={busy}
+              onChange={(e) => setStyle(e.target.checked)}
+            />
+            Darstellung und VK bestehender Einheiten durch die Angaben aus
+            OrgadO ersetzen, einschließlich der Zieleinheit
+          </label>
           {!conflict && (
             <>
               <h2>
-                {changes.length} neu · {units.length - changes.length}{" "}
-                zugeordnet
+                {added} neu · {changes.length - added} aktualisiert ·{" "}
+                {units.length - changes.length} unverändert
               </h2>
               <div className="choices">
                 {changes.map((c) => (
@@ -133,7 +147,7 @@ export function OrgadoImport() {
                 disabled={!changes.length || busy}
                 onClick={apply}
               >
-                Struktur ergänzen
+                {updateStyle ? "Änderungen übernehmen" : "Struktur ergänzen"}
               </button>
             </>
           )}

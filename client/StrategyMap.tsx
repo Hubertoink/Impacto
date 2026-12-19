@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Target,
   Plus,
   PenLine,
+  PanelRightOpen,
   Gavel,
   Layers,
   ChartNoAxesCombined,
@@ -64,7 +65,15 @@ function Vision() {
     </div>
   );
 }
-function Goal({ item, focus }: { item: Entry; focus: () => void }) {
+function Goal({
+  item,
+  focus,
+  selected,
+}: {
+  selected: boolean;
+  item: Entry;
+  focus: () => void;
+}) {
   const { name, score, group, detail, filtered, active } = useApp();
   const count = group(item).length;
   const entries = filtered.filter((r) => ancestors(r, active).has(item.id));
@@ -88,11 +97,11 @@ function Goal({ item, focus }: { item: Entry; focus: () => void }) {
             <span>{name(item.owner)}</span>
           </div>
         </button>
-        <button className="goalExpand" onClick={focus}>
+        <button className="goalExpand" aria-expanded={selected} onClick={focus}>
           <span>
             {count} {count === 1 ? "Objective" : "Objectives"}
           </span>
-          <ArrowRight />
+          {selected ? <ChevronUp /> : <ArrowRight />}
         </button>
       </div>
       <button
@@ -111,7 +120,7 @@ function Goal({ item, focus }: { item: Entry; focus: () => void }) {
     </>
   );
 }
-function Contributions({ goal, back }: { goal: Entry; back: () => void }) {
+function Contributions({ goal }: { goal: Entry }) {
   const { filtered, active, detail, score } = useApp();
   const [selected, choose] = useState<string>();
   const rows = filtered.filter((i) => ancestors(i, active).has(goal.id));
@@ -135,11 +144,32 @@ function Contributions({ goal, back }: { goal: Entry; back: () => void }) {
           );
           const expanded = chosen === item.id;
           return (
-            <div key={item.id} className="contribution">
-              <button onClick={() => detail(item)}>
-                <strong>{item.title}</strong>
-                <ChevronRight />
-              </button>
+            <div
+              key={item.id}
+              className={"contribution" + (expanded ? " expanded" : "")}
+            >
+              {kind === "objective" ? (
+                <div className="objectiveLabel">
+                  <button
+                    aria-expanded={expanded}
+                    onClick={() => choose(expanded ? "" : item.id)}
+                  >
+                    <strong>{item.title}</strong>
+                  </button>
+                  <button
+                    className="detailLink"
+                    title={"Details zu " + item.title}
+                    onClick={() => detail(item)}
+                  >
+                    <PanelRightOpen />
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => detail(item)}>
+                  <strong>{item.title}</strong>
+                  <ChevronRight />
+                </button>
+              )}
               {kind === "kpi" && (
                 <p>
                   {item.data.value ?? "–"} {item.data.measure} ·{" "}
@@ -161,27 +191,29 @@ function Contributions({ goal, back }: { goal: Entry; back: () => void }) {
                       {expanded ? <ChevronUp /> : <ChevronDown />}
                     </span>
                   </button>
-                  {expanded && (
-                    <div className="childRows">
-                      {children.map((c) => (
-                        <button key={c.id} onClick={() => detail(c)}>
-                          <small>{kinds[c.kind]}</small>
-                          {c.title}
-                          {c.kind === "kr" && (
-                            <p>
-                              {c.data.value ?? "–"} von {c.data.target}{" "}
-                              {c.data.measure}
-                            </p>
-                          )}
-                        </button>
-                      ))}
-                      <div className="inline">
-                        Key Result
-                        <Add kind="kr" parent={item} /> Initiative
-                        <Add kind="project" parent={item} />
+                  <div className="unfold" inert={!expanded}>
+                    <div>
+                      <div className="childRows">
+                        {children.map((c) => (
+                          <button key={c.id} onClick={() => detail(c)}>
+                            <small>{kinds[c.kind]}</small>
+                            {c.title}
+                            {c.kind === "kr" && (
+                              <p>
+                                {c.data.value ?? "–"} von {c.data.target}{" "}
+                                {c.data.measure}
+                              </p>
+                            )}
+                          </button>
+                        ))}
+                        <div className="inline">
+                          Key Result
+                          <Add kind="kr" parent={item} /> Initiative
+                          <Add kind="project" parent={item} />
+                        </div>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </>
               )}
             </div>
@@ -191,17 +223,7 @@ function Contributions({ goal, back }: { goal: Entry; back: () => void }) {
     );
   }
   return (
-    <div className="treeRoot focused">
-      <div className="mapNode focusTitle">
-        <button className="icon" title="Alle Handlungsfelder" onClick={back}>
-          <ArrowLeft />
-        </button>
-        <button onClick={() => detail(goal)}>
-          <small>Strategisches Ziel</small>
-          <strong>{goal.title}</strong>
-        </button>
-        <Badge s={goal.status} />
-      </div>
+    <div className="focused">
       <Branches>
         <div className="branch">
           {group("decision", "Entscheidungen", Gavel)}
@@ -218,21 +240,46 @@ function Contributions({ goal, back }: { goal: Entry; back: () => void }) {
 }
 export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
   const { active, pillars, filtered, detail, filters } = useApp();
-  const [focus, setFocus] = useState(""),
+  const [focus, setFocus] = useState<{ root: string; goal: string }>(),
     [mode, setMode] = useState<"Strategie" | "Wirkung">("Strategie");
   const context = new Set(
     filtered.flatMap((i) => [i.id, ...ancestors(i, active)]),
   );
   const goals = active.filter((i) => i.kind === "goal" && context.has(i.id));
-  const current = goals.find((i) => i.id === focus);
+
   const impact = mode === "Wirkung";
   const roots = impact
     ? active.filter((i) => i.kind === "impact" && context.has(i.id))
     : pillars;
+  const current =
+    !impact &&
+    focus &&
+    roots.some((r) => r.id === focus.root) &&
+    goals.find((g) => g.id === focus.goal && g.links.includes(focus.root));
+  const size = roots.reduce(
+    (n, r) =>
+      n +
+      (impact
+        ? 1
+        : Math.max(1, goals.filter((g) => g.links.includes(r.id)).length)),
+    0,
+  );
+  useEffect(() => {
+    if (!current) return;
+    function close(e: KeyboardEvent) {
+      if (
+        e.key === "Escape" &&
+        !document.querySelector('[role="dialog"], [role="menu"]')
+      )
+        setFocus(undefined);
+    }
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [current]);
   const tools = (
     <>
       {current ? (
-        <button className="link" onClick={() => setFocus("")}>
+        <button className="link" onClick={() => setFocus(undefined)}>
           <ArrowLeft />
           Alle Handlungsfelder
         </button>
@@ -252,84 +299,114 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
 
   return (
     <MapStage
-      reset={mode + focus + JSON.stringify(filters)}
+      reset={mode + JSON.stringify(filters)}
+      focus={current ? focus?.root + ":" + current.id : undefined}
       list={false}
       setList={setList}
       tools={tools}
     >
-      {current ? (
-        <Contributions
-          key={current.id}
-          goal={current}
-          back={() => setFocus("")}
-        />
-      ) : (
-        <div className="treeRoot">
-          <Vision />
-          {roots.length ? (
-            <Branches>
-              {roots.map((item) => {
-                const children = impact
-                  ? filtered.filter(
-                      (i) =>
-                        i.links.includes(item.id) &&
-                        ["project", "kpi", "observation", "objective"].includes(
-                          i.kind,
-                        ),
-                    )
-                  : goals.filter((i) => i.links.includes(item.id));
-                return (
-                  <div key={item.id} className="branch">
-                    <div className="mapNode pillarNode">
-                      <button onClick={() => detail(item)}>
-                        {impact ? <Orbit /> : <FieldIcon item={item} />}
-                        <span>
-                          <small>{kinds[item.kind]}</small>
-                          <strong>{item.title}</strong>
-                        </span>
-                      </button>
-                      <Add kind={impact ? "kpi" : "goal"} parent={item} />
-                    </div>
-                    {!impact && children.length > 0 && (
-                      <Branches>
-                        {children.map((goal) => (
-                          <div key={goal.id} className="branch">
-                            <Goal item={goal} focus={() => setFocus(goal.id)} />
-                          </div>
-                        ))}
-                      </Branches>
-                    )}
-                    {impact && (
-                      <div className="impactEntries mapNode">
-                        {children.length ? (
-                          children.map((child) => (
-                            <button
-                              className="nodeContent"
-                              key={child.id}
-                              onClick={() => detail(child)}
-                            >
-                              <small>{kinds[child.kind]}</small>
-                              <strong>{child.title}</strong>
-                            </button>
-                          ))
-                        ) : (
-                          <Empty />
-                        )}
-                      </div>
-                    )}
+      <div
+        className={"treeRoot strategyTree" + (current ? " hasFocus" : "")}
+        style={{ "--columns": Math.max(size, 1) } as CSSProperties}
+      >
+        <Vision />
+        {roots.length ? (
+          <Branches>
+            {roots.map((item) => {
+              const children = impact
+                ? filtered.filter(
+                    (i) =>
+                      i.links.includes(item.id) &&
+                      ["project", "kpi", "observation", "objective"].includes(
+                        i.kind,
+                      ),
+                  )
+                : goals.filter((i) => i.links.includes(item.id));
+              return (
+                <div
+                  key={item.id}
+                  className={
+                    "branch fieldBranch" +
+                    (current && focus?.root === item.id ? " selectedField" : "")
+                  }
+                  style={
+                    {
+                      "--slots": impact ? 1 : Math.max(1, children.length),
+                    } as CSSProperties
+                  }
+                >
+                  <div className="mapNode pillarNode">
+                    <button onClick={() => detail(item)}>
+                      {impact ? <Orbit /> : <FieldIcon item={item} />}
+                      <span>
+                        <small>{kinds[item.kind]}</small>
+                        <strong>{item.title}</strong>
+                      </span>
+                    </button>
+                    <Add kind={impact ? "kpi" : "goal"} parent={item} />
                   </div>
-                );
-              })}
-            </Branches>
-          ) : (
-            <Empty>
-              {impact
-                ? "Keine Wirkungsziele für diese Auswahl."
-                : "Keine Handlungsfelder für diese Auswahl. Über das Plus an der Vision kannst du beginnen."}
-            </Empty>
-          )}
-        </div>
-      )}
+                  {!impact && children.length > 0 && (
+                    <Branches>
+                      {children.map((goal) => {
+                        const selected =
+                          !!current &&
+                          focus?.root === item.id &&
+                          goal.id === current.id;
+                        return (
+                          <div
+                            key={goal.id}
+                            className={
+                              "branch goalBranch" +
+                              (selected ? " selectedGoal" : "")
+                            }
+                          >
+                            <Goal
+                              item={goal}
+                              selected={selected}
+                              focus={() =>
+                                setFocus(
+                                  selected
+                                    ? undefined
+                                    : { root: item.id, goal: goal.id },
+                                )
+                              }
+                            />
+                            {selected && <Contributions goal={goal} />}
+                          </div>
+                        );
+                      })}
+                    </Branches>
+                  )}
+                  {impact && (
+                    <div className="impactEntries mapNode">
+                      {children.length ? (
+                        children.map((child) => (
+                          <button
+                            className="nodeContent"
+                            key={child.id}
+                            onClick={() => detail(child)}
+                          >
+                            <small>{kinds[child.kind]}</small>
+                            <strong>{child.title}</strong>
+                          </button>
+                        ))
+                      ) : (
+                        <Empty />
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </Branches>
+        ) : (
+          <Empty>
+            {impact
+              ? "Keine Wirkungsziele für diese Auswahl."
+              : "Keine Handlungsfelder für diese Auswahl. Über das Plus an der Vision kannst du beginnen."}
+          </Empty>
+        )}
+      </div>
     </MapStage>
   );
 }

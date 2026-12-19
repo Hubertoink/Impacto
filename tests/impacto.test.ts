@@ -323,6 +323,33 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         result.units.find((u) => u.name === "Offener Treff")?.parent,
         north[0].id,
       );
+      const style = {
+        type: "Jugendtreff",
+        color: "Petrol",
+        code: "JT 01",
+        vk: 1.75,
+      };
+      const styled = {
+        ...body,
+        units: [...nodes.slice(0, 2), { ...nodes[2], ...style }],
+        updateStyle: true,
+      };
+      await editor(path, styled, 403);
+      await other(
+        path,
+        {
+          ...styled,
+          units: [...nodes.slice(0, 2), { ...nodes[2], color: "ungültig" }],
+        },
+        400,
+      );
+      await other(path, styled);
+      await other(path, styled, 409);
+      const styledState: State = await other("state");
+      const entry = styledState.units.find((u) => u.name === "Offener Treff");
+      assert.deepEqual(entry?.display, style);
+      assert.equal(entry?.parent, north[0].id);
+      assert.equal(styledState.units.length, result.units.length);
       const vision = { vision: "Junge Menschen gestalten mit.", before: null };
       await editor("admin/vision", vision, 403);
       await other("admin/vision", vision);

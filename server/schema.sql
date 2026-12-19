@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS org_unit (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL REFERENCES tenant,
  name text NOT NULL, parent uuid, UNIQUE(tenant,id), FOREIGN KEY (tenant,parent) REFERENCES org_unit(tenant,id)
 );
+ALTER TABLE org_unit ADD COLUMN IF NOT EXISTS display jsonb NOT NULL DEFAULT '{}'::jsonb;
 CREATE TABLE IF NOT EXISTS account (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL REFERENCES tenant, name text NOT NULL,
  email text NOT NULL, password text NOT NULL, active boolean NOT NULL DEFAULT true,

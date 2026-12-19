@@ -127,7 +127,12 @@ export type Tenant = {
   demo: boolean;
   active: boolean;
 };
-export type Unit = { id: string; parent: string | null; name: string };
+export type Unit = {
+  display?: import("./orgado.ts").Appearance;
+  id: string;
+  parent: string | null;
+  name: string;
+};
 export type Membership = { person: string; unit: string; role: Role };
 export type Person = {
   id: string;
