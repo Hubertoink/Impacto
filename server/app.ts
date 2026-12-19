@@ -45,7 +45,9 @@ app.use(
   },
   express.json({ limit: "80kb" }),
 );
-app.get("/api/config", (_, res) => res.json({ demo }));
+app.get("/api/config", (req, res) =>
+  res.json({ demo, session: !!req.headers.cookie?.match(/(?:^|; *)impacto=/) }),
+);
 app.post(
   "/api/login",
   rateLimit({
@@ -184,14 +186,12 @@ const errors: express.ErrorRequestHandler = (e, req, res, next) => {
   if (e instanceof Failure)
     return void res.status(e.status).json({ error: e.message });
   if (e instanceof z.ZodError)
-    return void res
-      .status(400)
-      .json({
-        error:
-          e.issues[0].code === "custom"
-            ? e.issues[0].message
-            : "Eingaben prüfen. Pflichtfelder und gültige Werte erforderlich.",
-      });
+    return void res.status(400).json({
+      error:
+        e.issues[0].code === "custom"
+          ? e.issues[0].message
+          : "Eingaben prüfen. Pflichtfelder und gültige Werte erforderlich.",
+    });
   if (e.code === "23505")
     return void res
       .status(409)

@@ -1,0 +1,64 @@
+# ImpactO
+
+ImpactO verbindet Strategie, Ziele und fachliche Einschätzungen für die Kinder- und Jugendhilfe. Dieser Stand deckt den Kern von Phase 1 ab. Die Entwicklungsumgebung ist für Tests mit fiktiven oder aggregierten Angaben vorgesehen. Bitte keine personenbezogenen Falldaten eintragen.
+
+## Lokal mit Docker Compose starten
+
+1. Kopiere `.env.example` nach `.env`. Ersetze beide DB-Platzhalter durch denselben zufälligen Hexwert und wähle ein separates langes Administrationspasswort. Ein zufälliger Wert lässt sich jeweils mit `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"` erzeugen.
+2. Setze für lokale Beispieldaten optional `ENABLE_DEMO=true`. Der Knopf „Demo öffnen“ gewährt bei lokaler HTTP-Konfiguration direkten administrativen Zugriff auf den Demomandanten. Lass den Port an die Loopback-Adresse gebunden.
+3. Starte `docker compose up -d --build` und öffne [ImpactO](http://localhost:5186). Der erste Start legt Tabellen und den Mandanten `verwaltung` an. Die Anmeldung erfolgt mit `ADMIN_EMAIL` und `ADMIN_PASSWORD`. Geänderte Umgebungsvariablen setzen bestehende Passwörter nicht zurück.
+4. Über **Administration → Mandant anlegen** vergibst du Name, Kürzel und ein eigenes Erstkonto. Melde dich anschließend im jeweiligen Mandanten an. Das Konto-Menü erlaubt den Passwortwechsel. Eine Mandantensperre beendet alle Sitzungen der betroffenen Organisation.
+
+`docker compose down` behält das benannte Datenvolume. Für die Entwicklung mit Node 24 reichen `docker compose up -d db`, `npm ci`, `npm run build` und `npm start`. Optional startet `npm run dev` zusätzlich die Oberfläche auf localhost:5187 mit API-Proxy.
+
+## Bedienung
+
+- **Organisation** bildet die Struktur unter einer Wurzel ab. Einheiten lassen sich anlegen, umbenennen, verschieben und ohne Verknüpfungen löschen. Eine Verschiebung ändert den Bereich der geerbten Rechte. **Administration** verwaltet Konten, Mitgliedschaften, Sperren und Rollen.
+- **Strategie** beginnt mit einem Handlungsfeld und einem strategischen Ziel. Über **Erstellen** ergänzt du ein Objective und ein oder mehrere Key Results. Die Auswahl der verknüpften Ziele erlaubt mehrere Zuordnungen. Jahresziele sind auch in den zugehörigen Quartalen sichtbar.
+- **Kennzahlen** können unabhängig von Zielen bestehen. Quantitative Messreihen haben eine Baseline und optional einen Zielwert. Qualitative Indikatoren erhalten Text statt Prozentwerten. Eine Verknüpfung zwischen Kennzahl und Key Result beschreibt den Bezug. Beide haben eigene Messreihen.
+- **Check-in** im Detail eines Objectives, Key Results oder einer Kennzahl dokumentiert die aktuelle Einschätzung. Bei quantitativen Einträgen wird ein Ist-Wert erfasst. Der Verlauf zeigt Zeitpunkt, Person und ältere Versionen. Das Archiv entfernt aus der aktiven Ansicht. Zuerst müssen abhängige Einträge gelöst oder archiviert werden.
+- **Übersicht** zeigt Mittelwerte der messbaren Key Results je Objective, dann der messbaren Objectives. Jeder Mittelwert gewichtet seine Bestandteile gleich. Je Messgröße wird die Veränderung ab Baseline im Verhältnis zum Ziel auf 0 bis 100 Prozent begrenzt. Sinkende Zielwerte sind möglich. Fehlende Messwerte werden ausgelassen. Der Sollverlauf ist eine lineare Orientierung für das Jahr. Die Kurve nutzt den letzten Messstand bis zum jeweiligen Monatsende. Der Strukturbezug und die Statusgruppen zeigen den heutigen Stand. Für die historische Zuordnung stehen die Versionen zur Verfügung.
+- **Status** ist eine fachliche Einschätzung. **Konfidenz** bezeichnet die erwartete Zielerreichung. Ein vollständiges Key Result liefert für sich keinen Wirkungsnachweis. Beobachtungen und Annahmen bleiben separat. Die Beispielzahlen der Jugendförderung sind vollständig fiktiv.
+- **Strg + K** durchsucht alle aktiven, zugänglichen Einträge. Organisations- und Zeitraumwahl sowie zusätzliche Filter gelten seitenübergreifend für Listen und Auswertungen. **Berichte** bietet eine gefilterte CSV-Tabelle und eine Druckansicht.
+
+## Architektur und Grenzen
+
+React, TypeScript und Material UI bilden den Client. Der modulare Node-Monolith liefert die statische Oberfläche und die JSON-API gemeinsam aus. PostgreSQL 17 speichert die fachlichen Daten. Die Schemaanlage steht in [server/schema.sql](server/schema.sql), die gemeinsamen Regeln in [shared/domain.ts](shared/domain.ts).
+
+| Bereich | Speicherung und Regeln |
+| --- | --- |
+| Mandanten und Organisation | tenant, org_unit mit Elternschlüssel, account und membership. Zusammengesetzte Fremdschlüssel binden Zuordnungen an denselben Mandanten. |
+| Zugriff | Der Server ermittelt die Identität über einen zufälligen Sitzungsschlüssel im HttpOnly-Cookie. Er speichert den Token-Hash, prüft Ablauf, Kontostatus und Rollen. Passwörter werden mit scrypt und individuellem Salt abgeleitet. Schreibanfragen verlangen JSON, einen eigenen Header und bei Browseranfragen den konfigurierten Ursprung. |
+| Berechtigungen | Lesen gilt im Teilbaum. Bearbeitung umfasst Objectives, Key Results und KPIs. Leitung darf zusätzlich Handlungsfelder und strategische Ziele pflegen. Administration umfasst den gesamten Mandanten. Die umfassendste geerbte Rolle gilt. Übergeordnete Handlungsfelder und strategische Ziele sind als Kontext lesbar. Die Plattformverwaltung verwaltet Mandanten und erhält dadurch keinen Zugriff auf deren Fachansichten. |
+| Fachobjekte | item enthält gemeinsame Spalten und validierte JSONB-Fachfelder. link verbindet die typisierten Einträge m:n. checkin hält Messstände einschließlich ihrer Messdefinition, Status und Einschätzung fest. |
+| Änderungen | Transaktionen serialisieren Änderungen pro Mandant. Versionsnummern verhindern stilles Überschreiben konkurrierender Bearbeitungen. audit dokumentiert Änderungen, Versionsstände und Strukturwechsel. Historische Berichte sind keine vollständige Rekonstruktion einer früheren Organisation. |
+
+Die Wirkungsperspektive, Initiativen und Entscheidungen sind als verknüpfte Leseansichten vorbereitet. Die nächsten Phasen umfassen Wirkungsplanung und IOOI-Editor, Wirkungstreppe, Strategy Map, gemeinsames Arbeiten über Mandanten hinweg, Reflexions- und Entscheidungsworkflows, Evaluationen und konfigurierbare PDF-/XLSX-Berichte. Direkte mandantenübergreifende Links sind gesperrt. Der MVP lädt den berechtigten Datenbestand in einer Anfrage. Für große Datenmengen sind Pagination und serverseitige Aggregationen einzuplanen.
+
+Das helle Layout nutzt Inter, Lucide, schmale Konturen und farbige Statusmarkierungen mit Text. Das animierte Living Field beim Login und die Körnung der Akzente verwenden die [MIT-lizenzierten Toolcraft-Komponenten](public/toolcraft-living-field.txt). Die Bewegungspräferenz des Betriebssystems wird berücksichtigt.
+
+## Qualitätssicherung
+
+`npm test` startet HTTP-Integrationstests in einem eigens erzeugten PostgreSQL-Schema. Die Datenbankrolle benötigt dort das Recht zum Anlegen von Schemas. Die Tests prüfen unter anderem Fremdzugriffe, Vererbung, Sperren, Versionskonflikte, fachliche Verknüpfungen und Messhistorie.
+
+Für die Browserprüfung nach `npm run build` Chromium über `npx playwright install chromium` installieren oder `CHROMIUM_PATH` auf eine lokale ausführbare Datei setzen. Dann `node --env-file=.env tests/browser.mjs` ausführen. Die Prüfung verwendet ein isoliertes Schema und Port 5189. Beide Tests ausschließlich mit einer Testdatenbank ausführen.
+
+## Deployment
+
+Der GitHub-Workflow testet Pushes auf main und veröffentlicht das Docker-Image unter dem jeweiligen Commit-Hash in GHCR. Das Deployment ist davon getrennt. Für Mittwald einen eigenen Stack mit persistentem PostgreSQL-Volume und intern erreichbarem DB-Dienst verwenden. Nur den App-Port 5186 über den HTTPS-Ingress freigeben. Den gewünschten Image-Tag nach erfolgreichem Build auswählen und den App-Dienst neu erstellen. Die Datenbank und das Volume bleiben unverändert.
+
+Der App-Dienst benötigt `HOST=0.0.0.0`, `DATABASE_URL`, `APP_ORIGIN` mit exakter HTTPS-Adresse ohne abschließenden Schrägstrich, `ADMIN_EMAIL` und `ADMIN_PASSWORD`. Für eine geschützte Testinstanz vor der ersten Initialisierung zusätzlich `ENABLE_DEMO=true` und ein eigenes starkes `DEMO_PASSWORD` setzen. Unter HTTPS ist die Anmeldung für den Mandanten `demo` mit `demo@impacto.local` passwortpflichtig. Der Server erwartet einen vertrauenswürdigen Proxy vor der App. Zugangsdaten gehören ausschließlich in private Umgebungseinstellungen.
+
+### Backup und Wiederherstellung
+
+Vor Updates und täglich einen PostgreSQL-Dump erzeugen. Das folgende Beispiel nutzt Docker Compose. Für einen gehosteten Dienst die gleichen Datenbankbefehle in dessen DB-Container ausführen und die Datei über den geschützten Verwaltungszugang abholen.
+
+```sh
+docker compose exec -T db pg_dump -U impacto -Fc -f /tmp/impacto.dump impacto
+docker compose cp db:/tmp/impacto.dump ./impacto.dump
+docker compose exec -T db createdb -U impacto impacto_restore_check
+docker compose exec -T db pg_restore -U impacto -d impacto_restore_check --exit-on-error /tmp/impacto.dump
+docker compose exec -T db psql -U impacto -d impacto_restore_check -c "SELECT count(*) FROM item"
+```
+
+Dumps enthalten vertrauliche Daten. Verschlüsselt außerhalb des Stacks aufbewahren, Zugriff begrenzen, Aufbewahrung festlegen und Rücksicherung regelmäßig prüfen. Vor einer Umschaltung auf eine wiederhergestellte Datenbank Sitzungen in der Wiederherstellung verwerfen. Ein automatischer Sicherungszeitplan ist im MVP nicht enthalten. Vor Echtdatenbetrieb sind insbesondere Datenschutz- und Berechtigungsprüfung, Betriebsüberwachung, Backup-Automatisierung und ein Barrierefreiheitstest erforderlich.

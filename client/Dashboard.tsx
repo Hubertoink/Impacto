@@ -57,7 +57,8 @@ function Chart() {
       ? []
       : [{ x: (600 * i) / (points.length - 1), y: 150 - v * 1.5, v, i }],
   );
-  const diff = v != null && values.length > 1 ? v - values.at(-2)!.v : null;
+  const previous = points[(values.at(-1)?.i ?? 0) - 1];
+  const diff = v != null && previous != null ? v - previous : null;
   const line = values
     .map(({ x, y }, i) => {
       if (!i) return "M" + x + " " + y;

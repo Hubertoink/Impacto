@@ -83,7 +83,9 @@ export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
       r.status !== existing.status ||
       r.data.target !== existing.data.target ||
       r.data.baseline !== existing.data.baseline ||
-      r.data.measure !== existing.data.measure)
+      r.data.measure !== existing.data.measure ||
+      r.data.interpretation !== existing.data.interpretation ||
+      r.data.qualitative !== existing.data.qualitative)
   ) {
     await db.query(
       "INSERT INTO checkin(tenant,item,author,value,status,confidence,note,definition) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",

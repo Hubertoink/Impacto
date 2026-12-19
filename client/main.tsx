@@ -25,7 +25,6 @@ import {
   Database,
   ArrowRight,
   X,
-  ChevronDown,
   PanelLeftClose,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
@@ -69,15 +68,19 @@ const nav = [
   Network,
   Settings2,
 ];
-function Login({ reload }: { reload: () => Promise<void> }) {
-  const [demo, setDemo] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+function Login({
+  reload,
+  demo,
+}: {
+  reload: () => Promise<void>;
+  demo: boolean | undefined;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(
+      demo === undefined ? "Der Dienst ist nicht erreichbar." : "",
+    );
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    api("config")
-      .then((v) => setDemo(v.demo))
-      .catch(() => setError("Der Dienst ist nicht erreichbar."));
     return mountLivingField(canvas.current!, fieldAppearance(), false, false)
       .destroy;
   }, []);
@@ -160,7 +163,13 @@ function Workspace({
     [compact, toggle] = useState(false);
   const [panels, set] = useState<Panel[]>([]),
     [message, notify] = useState(""),
-    [filters, setFilters] = useState(initial);
+    [filters, setFilters] = useState(() => {
+      const example =
+        state.tenant.demo && state.items.find((i) => i.kind === "objective");
+      return example
+        ? { ...initial, period: example.period.slice(0, 4) }
+        : initial;
+    });
   const app = derive(state, filters);
   const go = (p: Page) => {
     setPage(p);
@@ -445,13 +454,19 @@ function Workspace({
   );
 }
 function App() {
+  const [demo, setDemo] = useState<boolean>();
   const [state, set] = useState<State | null>(),
     [error, fail] = useState(false);
   const refresh = async () => set(await api<State>("state"));
   useEffect(() => {
     const logout = () => set(null);
     window.addEventListener("expired", logout);
-    refresh().catch(logout);
+    api<{ demo: boolean; session: boolean }>("config")
+      .then((config) => {
+        setDemo(config.demo);
+        return config.session ? refresh() : logout();
+      })
+      .catch(logout);
     return () => window.removeEventListener("expired", logout);
   }, []);
   return state ? (
@@ -472,7 +487,7 @@ function App() {
       />
     </>
   ) : state === null ? (
-    <Login reload={refresh} />
+    <Login reload={refresh} demo={demo} />
   ) : (
     <div className="loading">
       <Brand />

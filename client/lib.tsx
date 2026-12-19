@@ -137,8 +137,12 @@ export function derive(state: State, f: Filters) {
       (!f.pillar || i.id === f.pillar) &&
       (filtered.includes(i) || filtered.some((o) => related(o, i.id))),
   );
-  const percent = (i: Entry, until?: number) =>
-    progress(i, active.filter(inPeriod), state.checks, until);
+  const cycleItems = active.filter(inPeriod);
+  const end = +new Date(+f.period.slice(0, 4), Number(f.period[6] || 4) * 3, 1);
+  // A past quarter must not inherit more recent measurements from annual KRs.
+  const cutoff = end <= Date.now() ? end : Infinity;
+  const percent = (i: Entry, until = cutoff) =>
+    progress(i, cycleItems, state.checks, until);
   const group = (i: Entry) => objectives.filter((o) => related(o, i.id));
   const score = (i: Entry) =>
     ["pillar", "goal"].includes(i.kind)
