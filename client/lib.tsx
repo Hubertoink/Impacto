@@ -197,8 +197,10 @@ export function derive(state: State, f: Filters) {
     editable,
   };
 }
+export type MapTarget = { root: string; goal: string; objective?: string };
 export type Workspace = ReturnType<typeof derive> & {
-  go: (page: Page) => void;
+  go: (page: Page, target?: MapTarget) => void;
+  mapTarget?: MapTarget;
   open: (panel: Panel) => void;
   close: () => void;
   detail: (item: Entry) => void;

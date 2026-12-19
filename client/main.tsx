@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThemeProvider, createTheme, Drawer, Snackbar } from "@mui/material";
 import {
+  ChevronDown,
   LayoutDashboard,
   Map,
   Target,
@@ -32,8 +33,8 @@ import "./styles.css";
 import { type State } from "../shared/domain";
 import {
   api,
-  pages,
   type Page,
+  type MapTarget,
   type Panel,
   Brand,
   Avatar,
@@ -56,17 +57,24 @@ const theme = createTheme({
   shape: { borderRadius: 7 },
   palette: { primary: { main: "#6840dc" } },
 });
-const nav = [
-  LayoutDashboard,
-  Map,
-  Target,
-  Orbit,
-  ChartNoAxesCombined,
-  Layers,
-  Files,
-  Gavel,
-  Network,
-  Settings2,
+const icons = {
+  Übersicht: LayoutDashboard,
+  Strategie: Map,
+  Ziele: Target,
+  Wirkung: Orbit,
+  Kennzahlen: ChartNoAxesCombined,
+  Initiativen: Layers,
+  Berichte: Files,
+  Entscheidungen: Gavel,
+  Organisation: Network,
+  Administration: Settings2,
+};
+const collections: Page[] = [
+  "Ziele",
+  "Initiativen",
+  "Kennzahlen",
+  "Wirkung",
+  "Entscheidungen",
 ];
 function Login({
   reload,
@@ -161,6 +169,10 @@ function Workspace({
   const [page, setPage] = useState<Page>("Übersicht"),
     [mobile, show] = useState(false),
     [compact, toggle] = useState(false);
+  const [route, reroute] = useState(0);
+  const [mapTarget, locate] = useState<MapTarget>();
+  const [listsOpen, expandLists] = useState<boolean>();
+  const expanded = listsOpen ?? page !== "Strategie";
   const [panels, set] = useState<Panel[]>([]),
     [message, notify] = useState(""),
     [filters, setFilters] = useState(() => {
@@ -171,7 +183,11 @@ function Workspace({
         : initial;
     });
   const app = derive(state, filters);
-  const go = (p: Page) => {
+  const go = (p: Page, target?: MapTarget) => {
+    locate(target);
+    if (p === page && page === "Strategie") reroute((n) => n + 1);
+    if (collections.includes(p)) expandLists(true);
+    if (p === "Strategie") expandLists(undefined);
     setPage(p);
     show(false);
     set([]);
@@ -196,6 +212,24 @@ function Workspace({
   const me = app.name(state.me);
   const filtered =
     filters.mine || filters.level || filters.status || filters.pillar;
+  function navItem(p: Page) {
+    if (p === "Administration" && !state.admin) return null;
+    const Icon = icons[p];
+    return (
+      <button
+        key={p}
+        title={p}
+        onClick={() => go(p)}
+        aria-current={page === p ? "page" : undefined}
+      >
+        <Icon />
+        <span>{p}</span>
+        {p === "Entscheidungen" && app.decisions.length > 0 && (
+          <b>{app.decisions.length}</b>
+        )}
+      </button>
+    );
+  }
   const sidebar = (
     <aside>
       <div className="sideHeader">
@@ -208,29 +242,30 @@ function Workspace({
           <X />
         </button>
       </div>
-      <nav>
-        {pages.map((p, i) => {
-          if (p === "Administration" && !state.admin) return null;
-          const Icon = nav[i];
-          return (
-            <div key={p}>
-              {(i === 0 || i === 7) && (
-                <h3>{i === 0 ? "Arbeitsbereich" : "Verwaltung"}</h3>
-              )}
-              <button
-                title={p}
-                onClick={() => go(p)}
-                aria-current={page === p ? "page" : undefined}
-              >
-                <Icon />
-                <span>{p}</span>
-                {p === "Entscheidungen" && app.decisions.length > 0 && (
-                  <b>{app.decisions.length}</b>
-                )}
-              </button>
-            </div>
-          );
-        })}
+      <nav aria-label="Hauptnavigation">
+        <h3>Arbeitsbereich</h3>
+        {navItem("Übersicht")}
+        {navItem("Strategie")}
+        {navItem("Berichte")}
+        <div className="navGroup">
+          <h3>
+            <button
+              className="collectionToggle"
+              aria-expanded={expanded}
+              onClick={() => expandLists(!expanded)}
+            >
+              Listenansichten <ChevronDown />
+            </button>
+          </h3>
+          <div className={"collections" + (expanded ? "" : " folded")}>
+            {collections.map(navItem)}
+          </div>
+        </div>
+        <div className="navGroup">
+          <h3>Verwaltung</h3>
+          {navItem("Organisation")}
+          {navItem("Administration")}
+        </div>
       </nav>
       <div className="sideBase">
         <button onClick={() => open({ mode: "help" })} title="Hilfe">
@@ -257,6 +292,7 @@ function Workspace({
     <Ctx.Provider
       value={{
         ...app,
+        mapTarget,
         open,
         go,
         close,
@@ -364,7 +400,7 @@ function Workspace({
           </header>
           <main>
             <div className="heading">
-              <h1>{page}</h1>
+              <h1>{page === "Ziele" ? "Objectives & Key Results" : page}</h1>
               {state.tenant.demo && (
                 <small className="sample">Fiktive Beispieldaten</small>
               )}
@@ -419,7 +455,7 @@ function Workspace({
             {page === "Übersicht" ? (
               <Dashboard />
             ) : (
-              <Section key={page} page={page} />
+              <Section key={page + route} page={page} />
             )}
           </main>
         </div>

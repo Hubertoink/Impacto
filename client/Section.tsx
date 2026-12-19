@@ -4,6 +4,7 @@ import { ViewSwitch } from "./MapStage";
 import { useState } from "react";
 import {
   Archive,
+  MapPinned,
   FileInput,
   ChevronRight,
   Plus,
@@ -13,9 +14,18 @@ import {
   Users,
   Printer,
 } from "lucide-react";
-import { kinds, roles, type Kind, type Unit } from "../shared/domain";
+import {
+  ancestors,
+  kinds,
+  roles,
+  type Kind,
+  type Unit,
+  type Entry,
+} from "../shared/domain";
 import {
   api,
+  Drop,
+  type MapTarget,
   Badge,
   Bar,
   Create,
@@ -266,6 +276,55 @@ function Report() {
     </section>
   );
 }
+function StrategyLink({ item }: { item: Entry }) {
+  const { active, filtered, pillars, go } = useApp();
+  const links = ancestors(item, active);
+  links.add(item.id);
+  const objectives = filtered.filter(
+    (i) => i.kind === "objective" && links.has(i.id),
+  );
+  const paths = active
+    .filter((i) => i.kind === "goal" && links.has(i.id))
+    .flatMap((goal) =>
+      pillars
+        .filter((root) => goal.links.includes(root.id))
+        .map((root) => ({
+          label: root.title + " → " + goal.title,
+          title: goal.title,
+          target: {
+            root: root.id,
+            goal: goal.id,
+            objective: objectives.find((o) => o.links.includes(goal.id))?.id,
+          } satisfies MapTarget,
+        })),
+    );
+  if (!paths.length) return null;
+  const first = paths[0];
+  if (paths.length > 1)
+    return (
+      <Drop
+        variant="flat strategyLink"
+        label={
+          <>
+            <MapPinned />
+            {paths.length} Zielpfade
+          </>
+        }
+        items={paths.map((p) => [p.label, () => go("Strategie", p.target)])}
+      />
+    );
+  return (
+    <button
+      className="btn flat strategyLink"
+      title={"Auf der Karte zeigen · " + first.label}
+      aria-label={"Auf der Karte zeigen · " + first.label}
+      onClick={() => go("Strategie", first.target)}
+    >
+      <MapPinned />
+      <span>{item.kind === "goal" ? "Zur Karte" : first.title}</span>
+    </button>
+  );
+}
 export default function Section({ page }: { page: Page }) {
   const { filtered, detail, state, score, name, unit, open } = useApp();
   const types = pageKinds[page] || [];
@@ -345,23 +404,26 @@ export default function Section({ page }: { page: Page }) {
       )}
       {items.length ? (
         items.map((i) => (
-          <button key={i.id} className="row record" onClick={() => detail(i)}>
-            {kind === "pillar" && <FieldIcon item={i} />}
-            <div className="grow">
-              <strong>{i.title}</strong>
-              <small>
-                {unit(i.unit)} · {name(i.owner)} · {i.period}
-              </small>
-            </div>
-            {i.data.value != null && (
-              <span>
-                {i.data.value} {i.data.measure}
-              </span>
-            )}
-            {score(i) != null && <Bar v={score(i)} />}
-            {writable.includes(kind) && <Badge s={i.status} />}
-            <ChevronRight />
-          </button>
+          <div className="recordLine" key={i.id}>
+            <button className="row record" onClick={() => detail(i)}>
+              {kind === "pillar" && <FieldIcon item={i} />}
+              <div className="grow">
+                <strong>{i.title}</strong>
+                <small>
+                  {unit(i.unit)} · {name(i.owner)} · {i.period}
+                </small>
+              </div>
+              {i.data.value != null && (
+                <span>
+                  {i.data.value} {i.data.measure}
+                </span>
+              )}
+              {score(i) != null && <Bar v={score(i)} />}
+              {writable.includes(kind) && <Badge s={i.status} />}
+              <ChevronRight />
+            </button>
+            {!archive && <StrategyLink item={i} />}
+          </div>
         ))
       ) : (
         <Empty />

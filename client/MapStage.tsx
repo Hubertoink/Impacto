@@ -20,15 +20,25 @@ import "./maps.css";
 export function ViewSwitch({
   org,
   list,
+  impact,
+  onStrategy,
   onChange,
 }: {
   org: boolean;
   list: boolean;
+  impact?: boolean;
+  onStrategy?: () => void;
   onChange: (v: boolean) => void;
 }) {
   return (
     <div className="switch">
-      <button aria-pressed={!list} onClick={() => onChange(false)}>
+      <button
+        aria-pressed={!list && !impact}
+        onClick={() => {
+          onStrategy?.();
+          onChange(false);
+        }}
+      >
         <Network />
         {org ? "Organigramm" : "Strategiekarte"}
       </button>
@@ -49,6 +59,8 @@ export function MapStage({
   reset,
   focus,
   list,
+  impact,
+  onStrategy,
   setList,
 }: {
   org?: boolean;
@@ -57,6 +69,8 @@ export function MapStage({
   reset: string;
   focus?: string;
   list: boolean;
+  impact?: boolean;
+  onStrategy?: () => void;
   setList: (value: boolean) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null),
@@ -70,18 +84,13 @@ export function MapStage({
     const box = frame.current!,
       content = tree.current!;
     let widthBefore = 0;
-    let recenter: number;
     function measure() {
       const width = box.clientWidth - 24;
       if (width !== widthBefore) {
         widthBefore = width;
         box.style.setProperty("--available", width + "px");
-        clearTimeout(recenter);
-        if (width < 660)
-          recenter = window.setTimeout(() => {
-            if (!box.querySelector(".selectedGoal"))
-              box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
-          }, 510);
+        if (width < 660 && !box.querySelector(".selectedGoal"))
+          box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
       }
       fit(
         Math.max(
@@ -96,7 +105,6 @@ export function MapStage({
     observer.observe(content);
     return () => {
       observer.disconnect();
-      clearTimeout(recenter);
     };
   }, [org]);
   useLayoutEffect(() => {
@@ -105,40 +113,21 @@ export function MapStage({
   }, [reset]);
   useLayoutEffect(() => {
     const box = frame.current!;
-    box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
-  }, [level, reset, full]);
-  useLayoutEffect(() => {
-    const box = frame.current!;
     const goal = box.querySelector<HTMLElement>(".selectedGoal");
     if (!goal) {
-      if (!org && box.scrollTop > 0)
-        box.scrollTo({
-          top: 0,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-        });
+      box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+      if (!org) box.scrollTop = 0;
       return;
     }
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const center = () => {
-      const rect = goal.getBoundingClientRect(),
-        view = box.getBoundingClientRect();
-      let left = box.scrollLeft;
-      if (rect.left < view.left || rect.right > view.right)
-        left += rect.left - view.left + (rect.width - box.clientWidth) / 2;
-      const top =
-        rect.top - view.top < parseFloat(getComputedStyle(box).paddingTop)
-          ? box.scrollTop +
-            rect.top -
-            view.top -
-            parseFloat(getComputedStyle(box).paddingTop)
-          : box.scrollTop;
-      box.scrollTo({ left, top, behavior: reduced ? "instant" : "smooth" });
-    };
-    const timer = window.setTimeout(center, reduced ? 0 : 485);
-    return () => clearTimeout(timer);
-  }, [focus, full, org]);
+    const rect = goal.getBoundingClientRect(),
+      view = box.getBoundingClientRect();
+    if (rect.left < view.left || rect.right > view.right)
+      box.scrollLeft +=
+        rect.left - view.left + (rect.width - box.clientWidth) / 2;
+    const inset = parseFloat(getComputedStyle(box).paddingTop);
+    if (rect.top - view.top < inset)
+      box.scrollTop += rect.top - view.top - inset;
+  }, [focus, level, reset, full, org]);
   useEffect(() => {
     if (!full) return;
     const exit = (e: KeyboardEvent) => {
@@ -180,7 +169,13 @@ export function MapStage({
       }
     >
       <div className="mapTools">
-        <ViewSwitch org={org} list={list} onChange={setList} />
+        <ViewSwitch
+          org={org}
+          list={list}
+          impact={impact}
+          onStrategy={onStrategy}
+          onChange={setList}
+        />
         {tools}
       </div>
       <div className="zoom">

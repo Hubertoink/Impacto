@@ -435,6 +435,13 @@ export default function Panels({
               eines Objectives klappt die Beiträge auf. Über „Alle
               Handlungsfelder“ oder Esc kommst du zur Übersicht.
             </p>
+            <h2>Von der Liste zur Strategie</h2>
+            <p>
+              Unter „Listenansichten“ siehst du die Einträge aller ausgewählten
+              Handlungsfelder zusammen. Das Kartensymbol neben einem Eintrag
+              öffnet den zugehörigen Zielstrang. Bei mehreren Zuordnungen kannst
+              du den Zielpfad wählen.
+            </p>
             <h2>Organigramm bearbeiten</h2>
             <p>
               Mit Administrationsrechten kannst du Karten anklicken und

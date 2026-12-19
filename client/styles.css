@@ -311,7 +311,7 @@ nav h3 {
   font-weight: 625;
   color: #777d8c;
 }
-nav div:nth-child(8) h3 {
+nav .navGroup h3 {
   border-top: 1px solid var(--line);
   padding-top: 23px;
   margin-top: 22px;
@@ -1222,7 +1222,7 @@ dd {
   .compact .sideBase {
     padding-inline: 13px;
   }
-  .compact nav div:nth-child(8) {
+  .compact nav .navGroup {
     border-top: 1px solid var(--line);
     margin-top: 16px;
     padding-top: 16px;
@@ -1546,5 +1546,83 @@ dd {
   }
   .sample {
     display: block;
+  }
+}
+nav .navGroup h3 {
+  padding-top: 16px;
+  margin-top: 14px;
+  margin-bottom: 8px;
+}
+nav .collectionToggle {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  padding: 0;
+  height: 22px;
+  gap: 6px;
+}
+nav .collectionToggle:hover {
+  background: none;
+  color: var(--purple);
+}
+.collectionToggle svg {
+  height: 15px;
+  width: 15px;
+  margin-left: auto;
+  transition: transform 0.18s;
+}
+.collectionToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.collections.folded {
+  display: none;
+}
+.collections button {
+  height: 35px;
+  font-size: 13px;
+  font-weight: 470;
+}
+.collections button svg {
+  width: 17px;
+}
+@media (min-width: 1001px) {
+  .compact .collections.folded {
+    display: block;
+  }
+}
+.recordLine {
+  display: flex;
+  align-items: center;
+}
+.recordLine + .recordLine {
+  border-top: 1px solid var(--thin);
+}
+.recordLine .record {
+  min-width: 0;
+  flex: 1;
+}
+.recordLine .strategyLink {
+  font-size: 12px;
+  max-width: 28%;
+  padding-inline: 10px;
+  color: #6045b9;
+  margin-right: 10px;
+}
+.strategyLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.strategyLink svg {
+  width: 16px;
+}
+@media (max-width: 790px) {
+  .recordLine .strategyLink {
+    padding-inline: 6px;
+  }
+  .strategyLink span {
+    display: none;
   }
 }

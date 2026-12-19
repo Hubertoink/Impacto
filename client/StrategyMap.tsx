@@ -18,7 +18,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ancestors, kinds, type Entry, type Kind } from "../shared/domain";
-import { useApp, FieldIcon, Avatar, Bar, Badge, Drop, Empty } from "./lib";
+import { useApp, FieldIcon, Avatar, Bar, Badge, Empty } from "./lib";
+import { useBranchMotion } from "./useBranchMotion";
+import type { MapTarget } from "./lib";
 import { Branches, MapStage } from "./MapStage";
 
 function Add({ kind, parent }: { kind: Kind; parent?: Entry }) {
@@ -120,9 +122,15 @@ function Goal({
     </>
   );
 }
-function Contributions({ goal }: { goal: Entry }) {
+function Contributions({
+  goal,
+  objective,
+}: {
+  goal: Entry;
+  objective?: string;
+}) {
   const { filtered, active, detail, score } = useApp();
-  const [selected, choose] = useState<string>();
+  const [selected, choose] = useState<string | undefined>(objective);
   const rows = filtered.filter((i) => ancestors(i, active).has(goal.id));
   const objectives = rows.filter((i) => i.kind === "objective");
   const chosen = selected ?? objectives[0]?.id;
@@ -239,9 +247,13 @@ function Contributions({ goal }: { goal: Entry }) {
   );
 }
 export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
-  const { active, pillars, filtered, detail, filters } = useApp();
-  const [focus, setFocus] = useState<{ root: string; goal: string }>(),
+  const { active, pillars, filtered, detail, filters, mapTarget } = useApp();
+  const [focus, update] = useState<MapTarget | undefined>(mapTarget),
     [mode, setMode] = useState<"Strategie" | "Wirkung">("Strategie");
+  const { tree, change } = useBranchMotion(focus?.root + "/" + focus?.goal);
+  function setFocus(next?: MapTarget) {
+    change(() => update(next));
+  }
   const context = new Set(
     filtered.flatMap((i) => [i.id, ...ancestors(i, active)]),
   );
@@ -284,15 +296,14 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
           Alle Handlungsfelder
         </button>
       ) : (
-        <Drop
-          variant="flat"
-          label={mode}
-          items={(["Strategie", "Wirkung"] as const).map((v) => [
-            v,
-            () => setMode(v),
-            v === mode,
-          ])}
-        />
+        <button
+          className="btn flat perspective"
+          aria-pressed={impact}
+          onClick={() => setMode(impact ? "Strategie" : "Wirkung")}
+        >
+          <Orbit />
+          Wirkungskarte
+        </button>
       )}
     </>
   );
@@ -302,10 +313,13 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
       reset={mode + JSON.stringify(filters)}
       focus={current ? focus?.root + ":" + current.id : undefined}
       list={false}
+      impact={impact}
+      onStrategy={() => setMode("Strategie")}
       setList={setList}
       tools={tools}
     >
       <div
+        ref={tree}
         className={"treeRoot strategyTree" + (current ? " hasFocus" : "")}
         style={{ "--columns": Math.max(size, 1) } as CSSProperties}
       >
@@ -371,7 +385,12 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                                 )
                               }
                             />
-                            {selected && <Contributions goal={goal} />}
+                            {selected && (
+                              <Contributions
+                                goal={goal}
+                                objective={focus?.objective}
+                              />
+                            )}
                           </div>
                         );
                       })}

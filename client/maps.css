@@ -358,7 +358,7 @@ body:has(.fullscreen) {
   justify-content: center;
   z-index: 2;
 }
-.mapAdd:hover {
+.mapAdd:is(:hover, :focus-visible) {
   background: #693ad9;
   color: white;
 }
@@ -406,7 +406,7 @@ body:has(.fullscreen) {
 }
 .nodeContent:hover,
 .contribution > button:hover,
-.childRows button:hover,
+.childRows > button:hover,
 .pillarNode > button:hover strong {
   color: var(--purple);
 }
@@ -563,7 +563,7 @@ body:has(.fullscreen) {
 }
 
 .strategyTree {
-  --slot: clamp(226px, calc(var(--available) / var(--columns)), 298px);
+  --slot: clamp(228px, calc(var(--available) / var(--columns)), 298px);
   --extent: max(680px, var(--slot) * var(--columns));
   --mini: clamp(
     120px,
@@ -575,13 +575,13 @@ body:has(.fullscreen) {
     calc(var(--extent) - var(--mini) * (var(--columns) - 1)),
     880px
   );
-  --move: 0.48s cubic-bezier(0.22, 0.75, 0.22, 1);
   --cell: var(--slot);
 }
 .strategyTree .branch {
   padding-inline: 0;
 }
 .strategyTree .fieldBranch {
+  align-self: stretch;
   --span: calc(var(--cell) * var(--slots));
 }
 .strategyTree .goalBranch {
@@ -597,40 +597,22 @@ body:has(.fullscreen) {
 .strategyTree .contributions {
   width: calc(100% - 22px);
 }
-.strategyTree .pillarNode,
-.strategyTree .goalNode,
-.strategyTree .vision,
-.strategyTree .branch,
-.strategyTree .branches,
-.strategyTree .branch:before,
-.strategyTree .branches:before,
-.strategyTree .nodeContent,
-.strategyTree .pillarNode > button:first-child,
-.strategyTree .nodeMeta,
-.strategyTree strong,
-.visionText,
-.goalExpand,
-.goalExpand svg,
-.strategyTree .contributions {
-  transition:
-    width var(--move),
-    min-height var(--move),
-    max-height var(--move),
-    height var(--move),
-    padding var(--move),
-    margin var(--move),
-    font-size var(--move),
-    transform var(--move),
-    opacity 0.26s,
-    box-shadow 0.2s,
-    border-color 0.2s;
+.strategyTree .fieldBranch {
+  transform-origin: top center;
 }
-.strategyTree .nodeMeta {
-  max-height: 30px;
-  overflow: hidden;
-}
-.strategyTree .contributions {
-  max-height: 170px;
+@media (hover: hover) and (pointer: fine) {
+  .fieldBranch > .pillarNode > .mapAdd {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.15s,
+      background 0.15s,
+      color 0.15s;
+  }
+  .fieldBranch:is(:hover, :has(:focus-visible)) > .pillarNode > .mapAdd {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .strategyTree .goalExpand svg {
   transform: rotate(90deg);
@@ -641,18 +623,6 @@ body:has(.fullscreen) {
 .strategyTree.hasFocus {
   --cell: var(--mini);
   --gap: 15px;
-}
-.hasFocus .vision {
-  width: 420px;
-}
-.hasFocus .visionText {
-  padding: 8px 18px 12px;
-}
-.hasFocus .visionText strong {
-  font-size: 13px;
-}
-.hasFocus .visionText span {
-  margin-bottom: 2px;
 }
 .hasFocus .selectedField {
   --span: calc(var(--large) + (var(--slots) - 1) * var(--mini));
@@ -698,6 +668,12 @@ body:has(.fullscreen) {
   align-items: center;
   justify-content: center;
 }
+.hasFocus .selectedField .pillarNode > button:first-child small {
+  display: block;
+  height: auto;
+  margin: 0 0 2px;
+  color: var(--muted);
+}
 .hasFocus .selectedField .fieldIcon {
   margin-bottom: 0;
 }
@@ -706,14 +682,7 @@ body:has(.fullscreen) {
 }
 .hasFocus .nodeMeta,
 .hasFocus .contributions {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-  max-height: 0;
-  overflow: hidden;
-  margin: 0 !important;
-  padding: 0;
-  border: 0;
+  display: none;
 }
 .hasFocus .nodeContent {
   padding: 10px;
@@ -736,8 +705,9 @@ body:has(.fullscreen) {
   padding: 12px 14px;
 }
 .hasFocus .selectedGoal .goalNode .nodeContent small {
-  font-size: 0;
-  gap: 0;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 5px;
 }
 .hasFocus .selectedGoal .goalNode .nodeContent strong {
   flex: 1;
@@ -783,15 +753,16 @@ body:has(.fullscreen) {
 .focused .reveal {
   margin-top: 7px;
 }
-.focused .mapGroup {
-  animation: openGroup 0.4s 0.22s backwards cubic-bezier(0.19, 0.85, 0.25, 1);
-  transform-origin: top;
+.focused {
+  animation: revealCluster 0.34s cubic-bezier(0.22, 0.74, 0.24, 1);
 }
-.focused .branch:nth-child(2) .mapGroup {
-  animation-delay: 0.09s;
-}
-.focused .branch .mapGroup + .mapGroup {
-  animation-delay: 0.24s;
+@keyframes revealCluster {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes openGroup {
   from {
@@ -866,8 +837,7 @@ body:has(.fullscreen) {
     max-width: 30%;
     padding: 0 3px;
   }
-  .vision,
-  .hasFocus .vision {
+  .vision {
     width: 315px;
   }
   .mapTools .btn,
@@ -1265,5 +1235,34 @@ body:has(.fullscreen) {
 @media (hover: none) {
   .orgNode.level2 .mapAdd {
     opacity: 1;
+  }
+}
+@media (max-width: 550px) {
+  .hasFocus .selectedGoal .goalNode .nodeContent small {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (any-pointer: coarse) {
+  .fieldBranch > .pillarNode > .mapAdd {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.mapTools .perspective {
+  font-size: 12px;
+  gap: 6px;
+  color: #62697b;
+}
+.mapTools .perspective[aria-pressed="true"] {
+  color: var(--purple);
+  background: #f3efff;
+}
+@media (max-width: 550px) {
+  .mapTools .perspective {
+    font-size: 11px;
+  }
+  .mapTools .perspective svg {
+    display: none;
   }
 }

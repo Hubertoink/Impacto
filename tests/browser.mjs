@@ -41,6 +41,19 @@ try {
     .getByText("Jugendliche bestimmen mit.")
     .waitFor();
   const vision = await p.locator(".visionText").elementHandle();
+  const laneAdd = p.locator(".pillarNode>.mapAdd").first();
+  const canPoint = () =>
+    laneAdd.evaluate((el) => getComputedStyle(el).pointerEvents !== "none");
+  await p.mouse.move(0, 0);
+  assert.equal(await canPoint(), false);
+  await p.locator(".goalNode").first().hover();
+  assert.equal(await canPoint(), true);
+  await p.mouse.move(0, 0);
+  assert.equal(await canPoint(), false);
+  await p.locator(".pillarNode button").first().focus();
+  await p.keyboard.press("Tab");
+  assert.ok(await laneAdd.evaluate((el) => el === document.activeElement));
+  assert.equal(await canPoint(), true);
   const branches = p.locator(".goalBranch");
   const count = await branches.count();
   await p.locator(".goalExpand").last().click();
@@ -59,6 +72,14 @@ try {
     .getByText("Jugendforen auf weitere Standorte ausweiten?")
     .waitFor();
   await p.locator(".mapGroup.kpi").getByText(/72 %/).waitFor();
+  const krPlus = p.locator(".expanded .childRows .mapAdd").first();
+  await krPlus.hover();
+  await p.waitForFunction(
+    () =>
+      getComputedStyle(
+        document.querySelector(".expanded .childRows .mapAdd svg"),
+      ).stroke === "rgb(255, 255, 255)",
+  );
   await p.locator(".mapGroup.project .mapAdd").click();
   assert.ok(
     await p
@@ -70,9 +91,32 @@ try {
   await p.locator(".mapGroup.project").getByText("Zweiter Workshop").waitFor();
   await p.getByTitle("Einpassen").click();
   await p.keyboard.press("Escape");
-  assert.equal(await p.locator(".selectedGoal").count(), 0);
+  await p.locator(".selectedGoal").waitFor({ state: "detached" });
   await click("Liste");
+  await click("Strategische Ziele");
+  await p.locator(".strategyLink").first().click();
+  await p.locator(".selectedGoal").waitFor();
+  await click("Listenansichten");
+  await click("Ziele");
+  const second = p.locator(".recordLine").nth(1);
+  const title = await second.locator("strong").first().innerText();
+  await second.locator(".strategyLink").click();
+  await p
+    .locator(".expanded .objectiveLabel")
+    .getByText(title, { exact: true })
+    .waitFor();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await click("Alle Handlungsfelder");
+  assert.equal(
+    await p
+      .locator(".fieldBranch")
+      .evaluateAll((els) => els.flatMap((el) => el.getAnimations()).length),
+    0,
+  );
+  await click("Wirkungskarte");
+  await p.locator(".impactEntries").first().waitFor();
   await click("Strategiekarte");
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   await click("Organisation");
   await click("Aus OrgadO");
   const orgado = {
