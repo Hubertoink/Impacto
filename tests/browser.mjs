@@ -38,6 +38,18 @@ try {
   await p.locator(".chart").waitFor();
   await p.goForward();
   await p.locator(".strategyTree").waitFor();
+  const mapUnits = p.locator(".pillarNode .mapUnit");
+  assert.deepEqual(await mapUnits.allTextContents(), [
+    "Jugendbeteiligung",
+    "Jugendbildung",
+    "Offene Kinder- und Jugendarbeit",
+    "Offene Kinder- und Jugendarbeit",
+    "Jugendförderung",
+  ]);
+  assert.equal(
+    await mapUnits.nth(2).getAttribute("title"),
+    "Offene Kinder- und Jugendarbeit",
+  );
   await click("Suchen");
   await p.getByLabel("Suche", { exact: true }).fill("Jugendbeteiligung");
   await p.locator(".entryLink").first().click();
@@ -84,6 +96,19 @@ try {
   const count = await branches.count();
   await p.locator(".goalExpand").last().click();
   await p.locator(".mapGroup.objective").waitFor();
+  await p
+    .locator(".selectedField .mapUnit")
+    .getByText("Jugendförderung", { exact: true })
+    .waitFor();
+  assert.ok(
+    await mapUnits.evaluateAll((nodes) =>
+      nodes.every(
+        (n) =>
+          n.getBoundingClientRect().width > 0 &&
+          n.scrollWidth <= n.clientWidth + 1,
+      ),
+    ),
+  );
   await p.goBack();
   await p.locator(".selectedGoal").waitFor({ state: "detached" });
   await p.goForward();
@@ -164,6 +189,7 @@ try {
   );
   await click("Wirkungskarte");
   await p.locator(".impactEntries").first().waitFor();
+  assert.ok(await mapUnits.first().isVisible());
   await click("Strategiekarte");
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await click("Organisation");

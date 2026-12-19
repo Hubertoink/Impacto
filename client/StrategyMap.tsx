@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -67,12 +68,24 @@ function Vision() {
     </div>
   );
 }
+function MapUnit({ id }: { id: string }) {
+  const { unit, state } = useApp();
+  const label = state.access[id] ? unit(id) : "Übergeordnete Einheit";
+  return (
+    <span className="mapUnit" title={label}>
+      <Building2 aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+}
 function Goal({
   item,
+  fieldUnit,
   focus,
   selected,
 }: {
   selected: boolean;
+  fieldUnit: string;
   item: Entry;
   focus: () => void;
 }) {
@@ -92,7 +105,10 @@ function Goal({
             <Target />
             Strategisches Ziel
           </small>
-          <strong>{item.title}</strong>
+          <strong>
+            {item.title}
+            {item.unit !== fieldUnit && <MapUnit id={item.unit} />}
+          </strong>
           <Bar v={score(item)} />
           <div className="nodeMeta">
             <Avatar name={name(item.owner)} />
@@ -356,9 +372,10 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                   <div className="mapNode pillarNode">
                     <button onClick={() => detail(item)}>
                       {impact ? <Orbit /> : <FieldIcon item={item} />}
-                      <span>
+                      <span className="fieldBody">
                         <small>{kinds[item.kind]}</small>
                         <strong>{item.title}</strong>
+                        <MapUnit id={item.unit} />
                       </span>
                     </button>
                     <Add kind={impact ? "kpi" : "goal"} parent={item} />
@@ -380,6 +397,7 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                           >
                             <Goal
                               item={goal}
+                              fieldUnit={item.unit}
                               selected={selected}
                               focus={() =>
                                 setFocus(

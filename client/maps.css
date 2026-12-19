@@ -369,10 +369,63 @@ body:has(.fullscreen) {
 }
 .pillarNode > button:first-child {
   display: block;
-  padding: 15px;
+  padding: 12px 15px 11px;
   width: 100%;
   min-height: 115px;
   text-align: left;
+}
+.fieldBody,
+.goalNode strong {
+  display: block;
+  min-width: 0;
+}
+.mapUnit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 460;
+  line-height: 1.35;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.mapUnit svg {
+  width: 14px;
+  height: 14px;
+}
+.mapUnit > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strategyTree:not(.hasFocus) .fieldBody > .mapUnit,
+.selectedField .fieldBody > .mapUnit {
+  align-items: flex-start;
+}
+.strategyTree:not(.hasFocus) .fieldBody > .mapUnit {
+  min-height: 2lh;
+}
+.strategyTree:not(.hasFocus) .fieldBody > .mapUnit > span,
+.selectedField .fieldBody > .mapUnit > span {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.strategyTree:not(.hasFocus):has(.goalNode .mapUnit)
+  .goalNode
+  .nodeContent
+  > strong {
+  min-height: 60px;
+}
+.hasFocus .fieldBranch:not(.selectedField) .mapUnit,
+.hasFocus .goalBranch:not(.selectedGoal) .mapUnit {
+  font-size: 10.5px;
+  gap: 4px;
+}
+.hasFocus .selectedField .pillarNode .mapUnit {
+  margin-top: 3px;
 }
 .pillarNode strong {
   font-size: 13.7px;
@@ -392,7 +445,7 @@ body:has(.fullscreen) {
 }
 .pillarNode > button:first-child small {
   height: 26px;
-  margin-bottom: 9px;
+  margin-bottom: 7px;
 }
 .pillarNode small {
   margin-bottom: 3px;
