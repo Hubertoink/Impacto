@@ -1,0 +1,50 @@
+CREATE TABLE IF NOT EXISTS tenant (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), slug text UNIQUE NOT NULL, name text NOT NULL,
+ demo boolean NOT NULL DEFAULT false, active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE IF NOT EXISTS org_unit (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL REFERENCES tenant,
+ name text NOT NULL, parent uuid, UNIQUE(tenant,id), FOREIGN KEY (tenant,parent) REFERENCES org_unit(tenant,id)
+);
+CREATE TABLE IF NOT EXISTS account (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL REFERENCES tenant, name text NOT NULL,
+ email text NOT NULL, password text NOT NULL, active boolean NOT NULL DEFAULT true,
+ UNIQUE(tenant,id), UNIQUE(tenant,email)
+);
+CREATE TABLE IF NOT EXISTS membership (
+ tenant uuid NOT NULL, person uuid NOT NULL, unit uuid NOT NULL,
+ role text NOT NULL CHECK(role IN ('admin','manager','editor','reader')),
+ PRIMARY KEY(tenant,person,unit),
+ FOREIGN KEY (tenant,person) REFERENCES account(tenant,id),
+ FOREIGN KEY (tenant,unit) REFERENCES org_unit(tenant,id)
+);
+CREATE TABLE IF NOT EXISTS session (
+ token text PRIMARY KEY, person uuid NOT NULL REFERENCES account, expires timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS item (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL, unit uuid NOT NULL, owner uuid NOT NULL,
+ kind text NOT NULL, title text NOT NULL, status text NOT NULL, period text NOT NULL, data jsonb NOT NULL,
+ archived boolean NOT NULL DEFAULT false, version int NOT NULL DEFAULT 1,
+ UNIQUE(tenant,id),
+ FOREIGN KEY (tenant,unit) REFERENCES org_unit(tenant,id),
+ FOREIGN KEY (tenant,owner) REFERENCES account(tenant,id)
+);
+CREATE TABLE IF NOT EXISTS link (
+ tenant uuid NOT NULL, source uuid NOT NULL, target uuid NOT NULL, PRIMARY KEY(tenant,source,target),
+ FOREIGN KEY(tenant,source) REFERENCES item(tenant,id), FOREIGN KEY(tenant,target) REFERENCES item(tenant,id),
+ CHECK(source<>target)
+);
+CREATE TABLE IF NOT EXISTS checkin (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL, item uuid NOT NULL, author uuid NOT NULL,
+ at timestamptz NOT NULL DEFAULT now(), value double precision, status text NOT NULL, confidence int, note text NOT NULL,
+ FOREIGN KEY(tenant,item) REFERENCES item(tenant,id), FOREIGN KEY(tenant,author) REFERENCES account(tenant,id)
+);
+ALTER TABLE item ADD COLUMN IF NOT EXISTS position bigint GENERATED ALWAYS AS IDENTITY;
+ALTER TABLE checkin ADD COLUMN IF NOT EXISTS definition jsonb;
+UPDATE checkin c SET definition = i.data - 'value' - 'interpretation' FROM item i WHERE c.tenant=i.tenant AND c.item=i.id AND c.definition IS NULL;
+CREATE INDEX IF NOT EXISTS timeline ON checkin(tenant,item,at);
+CREATE TABLE IF NOT EXISTS audit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tenant uuid NOT NULL REFERENCES tenant,
+ actor uuid REFERENCES account, at timestamptz NOT NULL DEFAULT clock_timestamp(), action text NOT NULL, subject uuid NOT NULL, snapshot jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS revisions ON audit(tenant,subject,at);

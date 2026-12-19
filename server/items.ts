@@ -1,0 +1,191 @@
+import { z } from "zod";
+import { input, parents, update, type Entry } from "../shared/domain.ts";
+import { audit, type Db } from "./db.ts";
+import { allow, type Scope } from "./access.ts";
+export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
+  const { t, me, write, items, state } = s;
+  const r = input.parse(body);
+  write(r.unit);
+  if (["goal", "pillar"].includes(r.kind))
+    allow(
+      s.access[r.unit] !== "editor" &&
+        (!existing || s.access[existing.unit] !== "editor"),
+    );
+  allow(["pillar", "goal", "objective", "kr", "kpi"].includes(r.kind));
+  if (existing) {
+    write(existing.unit);
+    allow(
+      existing.version === z.object({ version: z.int() }).parse(body).version,
+      "Der Eintrag wurde geändert. Bitte neu laden.",
+      409,
+    );
+    allow(r.kind === existing.kind && !existing.archived);
+  }
+  allow(
+    state.people.some((p) => p.id === r.owner && p.active),
+    "Verantwortliche Person fehlt.",
+    400,
+  );
+  const targets = [...new Set(r.links)].map((id) =>
+    items.find((x) => x.id === id),
+  );
+  for (const p of targets)
+    allow(
+      p &&
+        parents[r.kind].includes(p.kind) &&
+        (!p.archived || existing?.links.includes(p.id)),
+      "Ungültige Verknüpfung.",
+      400,
+    );
+  const required = { goal: "pillar", objective: "goal", kr: "objective" }[
+    r.kind as string
+  ] as string | undefined;
+  if (required)
+    allow(
+      targets.some((p) => p!.kind === required),
+      "Bitte eine strategische Zuordnung auswählen.",
+      400,
+    );
+  const hidden = existing
+    ? s.rows
+        .find((i) => i.id === existing.id)!
+        .links.filter((id) => !existing.links.includes(id))
+    : [];
+  const args = [
+    t,
+    r.unit,
+    r.owner,
+    r.kind,
+    r.title,
+    r.status,
+    r.period,
+    r.data,
+  ];
+  const saved = (
+    await db.query(
+      existing
+        ? "UPDATE item SET unit=$2,owner=$3,kind=$4,title=$5,status=$6,period=$7,data=$8,version=version+1 WHERE tenant=$1 AND id=$9 RETURNING *"
+        : "INSERT INTO item(tenant,unit,owner,kind,title,status,period,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+      existing ? [...args, existing.id] : args,
+    )
+  ).rows[0];
+  const links = [...new Set([...r.links, ...hidden])];
+  await db.query("DELETE FROM link WHERE tenant=$1 AND source=$2", [
+    t,
+    saved.id,
+  ]);
+  for (const target of links)
+    await db.query("INSERT INTO link VALUES($1,$2,$3)", [t, saved.id, target]);
+  if (
+    (r.kind === "kr" || r.kind === "kpi") &&
+    (!existing ||
+      r.data.value !== existing.data.value ||
+      r.status !== existing.status ||
+      r.data.target !== existing.data.target ||
+      r.data.baseline !== existing.data.baseline ||
+      r.data.measure !== existing.data.measure)
+  ) {
+    await db.query(
+      "INSERT INTO checkin(tenant,item,author,value,status,confidence,note,definition) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [
+        t,
+        saved.id,
+        me,
+        r.data.value,
+        r.status,
+        r.data.confidence,
+        r.data.interpretation || "Messstand erfasst",
+        r.data,
+      ],
+    );
+  }
+  await audit(db, t, me, existing ? "Bearbeitet" : "Angelegt", saved.id, {
+    ...saved,
+    links,
+  });
+  return { id: saved.id };
+}
+export async function change(
+  db: Db,
+  s: Scope,
+  id: string,
+  mode: string,
+  body: unknown,
+) {
+  const r = s.items.find((x) => x.id === id);
+  allow(r);
+  s.write(r.unit);
+  if (["goal", "pillar"].includes(r.kind)) allow(s.access[r.unit] !== "editor");
+  if (mode === "edit") return save(db, s, body, r);
+  const { t, me } = s;
+  allow(
+    r.version === z.object({ version: z.int() }).parse(body).version,
+    "Der Eintrag wurde geändert. Bitte neu laden.",
+    409,
+  );
+  if (mode === "check") {
+    allow(!r.archived && ["objective", "kr", "kpi"].includes(r.kind));
+    const c = update.parse(body);
+    const numeric = r.kind !== "objective" && !r.data.qualitative;
+    allow(
+      numeric ? c.value != null : c.value === null && !!c.note,
+      "Bitte Messwert oder Einschätzung ergänzen.",
+      400,
+    );
+    await db.query(
+      "INSERT INTO checkin(tenant,item,author,value,status,confidence,note,definition) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [t, id, me, c.value, c.status, c.confidence, c.note, r.data],
+    );
+    await db.query(
+      "UPDATE item SET status=$3,data=$4,version=version+1 WHERE tenant=$1 AND id=$2",
+      [
+        t,
+        id,
+        c.status,
+        {
+          ...r.data,
+          value: c.value,
+          confidence: c.confidence,
+          interpretation: c.note,
+        },
+      ],
+    );
+  } else {
+    allow(mode === "archive" || mode === "restore");
+    if (mode === "archive")
+      allow(
+        !s.rows.some((x) => !x.archived && x.links.includes(id)),
+        "Bitte zuerst aktive Verknüpfungen lösen oder die zugehörigen Einträge archivieren.",
+        409,
+      );
+    else
+      allow(
+        !s.rows.some(
+          (x) =>
+            x.archived && s.rows.find((y) => y.id === id)!.links.includes(x.id),
+        ),
+        "Bitte zuerst die übergeordneten Einträge wiederherstellen.",
+        409,
+      );
+    await db.query(
+      "UPDATE item SET archived=$3,version=version+1 WHERE tenant=$1 AND id=$2",
+      [t, id, mode === "archive"],
+    );
+  }
+  const result = (
+    await db.query("SELECT * FROM item WHERE tenant=$1 AND id=$2", [t, id])
+  ).rows[0];
+  await audit(
+    db,
+    t,
+    me,
+    mode === "check"
+      ? "Check-in"
+      : mode === "archive"
+        ? "Archiviert"
+        : "Wiederhergestellt",
+    id,
+    { ...result, links: s.rows.find((x) => x.id === id)!.links },
+  );
+  return { id };
+}

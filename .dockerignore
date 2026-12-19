@@ -1,0 +1,9 @@
+*
+!package*.json
+!tsconfig.json
+!index.html
+!client
+!shared
+!public
+!server
+!vite.config.ts

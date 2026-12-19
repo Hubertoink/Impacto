@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: impacto
+      POSTGRES_USER: impacto
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Bitte .env anlegen}
+    ports:
+      - "127.0.0.1:5446:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U impacto"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://impacto:${DB_PASSWORD}@db:5432/impacto
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5186}
+      ENABLE_DEMO: ${ENABLE_DEMO:-false}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Admin-Passwort setzen}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@impacto.local}
+      HOST: 0.0.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5186:5186"
+volumes:
+  pgdata:

@@ -1,0 +1,469 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  Archive,
+  ArrowLeft,
+  History,
+  PenLine,
+  Plus,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import {
+  api,
+  Badge,
+  Bar,
+  initial,
+  Rows,
+  useApp,
+  type Panel,
+  writable,
+} from "./lib";
+import { states, kinds, type Entry } from "../shared/domain";
+import { AdminForm, Edit, Options, payload } from "./Forms";
+const labels: Record<string, string> = {
+  description: "Beschreibung",
+  priority: "Priorität",
+  confidence: "Konfidenz",
+  baseline: "Baseline",
+  value: "Aktueller Wert",
+  target: "Zielwert",
+  measure: "Einheit",
+  interpretation: "Fachliche Einschätzung",
+  category: "Kategorie",
+  quality: "Datenqualität",
+  source: "Datenquelle",
+  rhythm: "Rhythmus",
+  method: "Messmethode",
+  level: "Wirkungsebene",
+  assumption: "Wirkungsannahme",
+  evidence: "Aussage",
+  limits: "Aussagegrenzen",
+  qualitative: "Qualitativ",
+  proxy: "Proxy-Indikator",
+};
+const date = (v: string) =>
+  new Date(v).toLocaleDateString("de-DE", { dateStyle: "medium" });
+function Facts({ row }: { row: Entry }) {
+  const { unit, name } = useApp();
+  return (
+    <dl>
+      <dt>Verantwortlich</dt>
+      <dd>{name(row.owner)}</dd>
+      <dt>Organisation</dt>
+      <dd>{unit(row.unit)}</dd>
+      <dt>Zeitraum</dt>
+      <dd>{row.period}</dd>
+      {Object.entries(row.data)
+        .filter(([k, v]) => v !== null && v !== false && v !== "" && labels[k])
+        .map(([k, v]) => (
+          <div key={k}>
+            <dt>{labels[k]}</dt>
+            <dd>
+              {v === true ? "Ja" : v}
+              {k === "confidence" ? " %" : ""}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+function Detail({ row }: { row: Entry }) {
+  const { state, open, score, name, editable, refresh, close, notify } =
+    useApp();
+  const checks = state.checks.filter((c) => c.item === row.id);
+  const links = state.items.filter(
+    (i) => i.links.includes(row.id) || row.links.includes(i.id),
+  );
+  async function archive() {
+    try {
+      await api("items/" + row.id + (row.archived ? "/restore" : "/archive"), {
+        version: row.version,
+      });
+      await refresh();
+      close();
+      notify(row.archived ? "Wiederhergestellt" : "Archiviert");
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
+  return (
+    <>
+      <h1>{row.title}</h1>
+      <div className="inline">
+        {writable.includes(row.kind) && <Badge s={row.status} />}
+        {score(row) != null && <Bar v={score(row)} />}
+      </div>
+      <div className="inline">
+        {editable(row) && !row.archived && (
+          <>
+            {["objective", "kr", "kpi"].includes(row.kind) && (
+              <button
+                className="btn primary"
+                onClick={() => open({ mode: "check", id: row.id })}
+              >
+                <Plus />
+                Check-in
+              </button>
+            )}
+            <button
+              className="btn"
+              onClick={() => open({ mode: "edit", id: row.id })}
+            >
+              <PenLine />
+              Bearbeiten
+            </button>
+          </>
+        )}
+        {state.access[row.unit] && (
+          <button
+            className="btn"
+            onClick={() => open({ mode: "history", id: row.id })}
+          >
+            <History />
+            Verlauf
+          </button>
+        )}
+      </div>
+      <Facts row={row} />
+      {!!links.length && (
+        <>
+          <h2>Verknüpfungen</h2>
+          <Rows rows={links} />
+        </>
+      )}
+      {!!checks.length && (
+        <>
+          <h2>Check-ins</h2>
+          {checks.map((c) => (
+            <div key={c.id} className="timeline">
+              <small>
+                {date(c.at)} · {name(c.author)}
+              </small>
+              <div className="inline">
+                <Badge s={c.status} />
+                {c.value != null && (
+                  <strong>
+                    {c.value} {c.definition?.measure ?? row.data.measure}
+                  </strong>
+                )}
+                {c.confidence != null && (
+                  <small>Konfidenz {c.confidence} %</small>
+                )}
+              </div>
+              <p>{c.note}</p>
+            </div>
+          ))}
+        </>
+      )}
+      {editable(row) && (
+        <button className="btn" onClick={archive}>
+          {row.archived ? (
+            <>
+              <RotateCcw />
+              Wiederherstellen
+            </>
+          ) : (
+            <>
+              <Archive />
+              Archivieren
+            </>
+          )}
+        </button>
+      )}
+    </>
+  );
+}
+function HistoryList({ id }: { id?: string }) {
+  const { name, state } = useApp();
+  const [data, set] = useState<
+      {
+        at: string;
+        actor: string;
+        action: string;
+        snapshot: Entry;
+        subject: string;
+      }[]
+    >([]),
+    [error, fail] = useState("");
+  useEffect(() => {
+    api(id ? "history/" + id : "audit")
+      .then(set)
+      .catch((e) => fail(e.message));
+  }, [id]);
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {data.map((r, i) => (
+        <div className="timeline" key={i}>
+          <small>
+            {new Date(r.at).toLocaleString("de-DE")} · {name(r.actor)}
+          </small>
+          <b>{r.action}</b>
+          {r.snapshot ? (
+            <details>
+              <summary>
+                Version {r.snapshot.version} · {r.snapshot.title}
+              </summary>
+              <Badge s={r.snapshot.status} />
+              <Facts row={r.snapshot} />
+              {r.snapshot.links?.map((key) => (
+                <p key={key}>{state.items.find((i) => i.id === key)?.title}</p>
+              ))}
+            </details>
+          ) : (
+            <p>
+              {state.items.find((i) => i.id === r.subject)?.title ||
+                state.people.find((p) => p.id === r.subject)?.name ||
+                state.units.find((u) => u.id === r.subject)?.name ||
+                r.subject}
+            </p>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+function Search() {
+  const [q, set] = useState("");
+  const { active, name, unit } = useApp();
+  return (
+    <>
+      <input
+        placeholder="Titel, Person, Organisation…"
+        aria-label="Suche"
+        autoFocus
+        type="search"
+        value={q}
+        onChange={(e) => set(e.target.value)}
+      />
+      <Rows
+        rows={active.filter((i) =>
+          [
+            i.title,
+            i.data.description,
+            name(i.owner),
+            unit(i.unit),
+            kinds[i.kind],
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(q.trim().toLowerCase()),
+        )}
+      />
+    </>
+  );
+}
+function Filter() {
+  const { filters, setFilters, close, active, state } = useApp();
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(e.currentTarget));
+        setFilters({
+          ...filters,
+          unit: String(f.unit),
+          pillar: String(f.pillar),
+          status: String(f.status),
+          level: String(f.level),
+          mine: !!f.mine,
+        });
+        close();
+      }}
+    >
+      <label>
+        Organisationseinheit
+        <select name="unit" defaultValue={filters.unit}>
+          <option value="">Alle Einheiten</option>
+          {state.units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Handlungsfeld
+        <select name="pillar" defaultValue={filters.pillar}>
+          <option value="">Alle Handlungsfelder</option>
+          {active
+            .filter((i) => i.kind === "pillar")
+            .map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.title}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        Zielstatus
+        <select name="status" defaultValue={filters.status}>
+          <option value="">Alle</option>
+          <Options values={states} />
+        </select>
+      </label>
+      <label>
+        Wirkungsebene
+        <select name="level" defaultValue={filters.level}>
+          <option value="">Alle</option>
+          <Options values={["Input", "Output", "Outcome", "Impact"]} />
+        </select>
+      </label>
+      <label className="tick">
+        <input type="checkbox" name="mine" defaultChecked={filters.mine} />
+        Nur meine Verantwortlichkeiten
+      </label>
+      <div className="inline">
+        <button className="btn primary">Anwenden</button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setFilters({ ...initial, period: filters.period });
+            close();
+          }}
+        >
+          Zurücksetzen
+        </button>
+      </div>
+    </form>
+  );
+}
+export default function Panels({
+  panel,
+  back,
+  dismiss,
+}: {
+  panel: Panel;
+  back: boolean;
+  dismiss: () => void;
+}) {
+  const { mode, id } = panel;
+  const { close, state, refresh, attention, decisions, notify } = useApp();
+  const [error, fail] = useState(""),
+    [busy, wait] = useState(false);
+  const row = state.items.find((i) => i.id === id);
+  const kind = row?.kind || panel.kind || "pillar";
+  const title =
+    panel.title ||
+    {
+      detail: kinds[kind],
+      new: kinds[kind] + " erstellen",
+      edit: kinds[kind] + " bearbeiten",
+      check: "Check-in",
+      unit: "Organisationseinheit",
+      person: "Mitglied",
+      tenant: "Mandant anlegen",
+      search: "Globale Suche",
+      notifications: "Hinweise",
+      filters: "Filter",
+      history: "Versionsverlauf",
+      audit: "Änderungsprotokoll",
+      password: "Passwort ändern",
+      help: "Hilfe & Anleitung",
+      list: "Einträge",
+    }[mode];
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    wait(true);
+    fail("");
+    try {
+      const [path, data] = payload(panel, row, new FormData(e.currentTarget));
+      await api(path, data);
+      await refresh();
+      close();
+      notify("Gespeichert");
+    } catch (e) {
+      fail((e as Error).message);
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <div className="cardHead">
+        {back && (
+          <button className="icon" aria-label="Zurück" onClick={close}>
+            <ArrowLeft />
+          </button>
+        )}
+        <h2>{title}</h2>
+        <button className="icon" aria-label="Schließen" onClick={dismiss}>
+          <X />
+        </button>
+      </div>
+      <div className="panelBody">
+        {state.tenant.demo && <small>Fiktive Beispieldaten</small>}
+        {mode === "detail" && row ? (
+          <Detail row={row} />
+        ) : mode === "filters" ? (
+          <Filter />
+        ) : mode === "search" ? (
+          <Search />
+        ) : mode === "list" ? (
+          <Rows rows={state.items.filter((i) => panel.ids?.includes(i.id))} />
+        ) : mode === "history" || mode === "audit" ? (
+          <HistoryList id={id} />
+        ) : mode === "notifications" ? (
+          <>
+            <h2>Aufmerksamkeit erforderlich</h2>
+            <Rows rows={attention} />
+            <h2>Offene Entscheidungen</h2>
+            <Rows rows={decisions} />
+          </>
+        ) : mode === "help" ? (
+          <>
+            <h2>Strategie und Ziele anlegen</h2>
+            <p>
+              Beginne unter „Erstellen“ mit einem Handlungsfeld. Verknüpfe ein
+              strategisches Ziel damit und lege darunter ein Objective mit
+              messbaren Key Results an.
+            </p>
+            <h2>Fortschritt aktualisieren</h2>
+            <p>
+              Öffne ein Key Result und erfasse im Check-in den Ist-Wert. Der
+              Fortschritt basiert auf der Veränderung zwischen Baseline und
+              Zielwert. Der Status ist deine fachliche Einschätzung. Die
+              Konfidenz beschreibt die erwartete Zielerreichung.
+            </p>
+            <h2>Wirkung einordnen</h2>
+            <p>
+              Ein erreichtes Ziel belegt noch keine Wirkung. Fehlende Nachweise
+              lassen die Wirkung offen. Dokumentiere nur aggregierte oder
+              anonyme Angaben. Verzichte auf personenbezogene Falldaten.
+            </p>
+            <h2>Überblick behalten</h2>
+            <p>
+              Mit Strg + K findest du Einträge unabhängig von Filtern. Die
+              Organisationsauswahl schließt untergeordnete Einheiten ein. Im
+              Archiv lassen sich Einträge wiederherstellen.
+            </p>
+          </>
+        ) : (
+          <form onSubmit={submit}>
+            {["edit", "new", "check"].includes(mode) ? (
+              <>
+                <p className="notice">
+                  Bitte nur anonymisierte oder aggregierte Angaben erfassen.
+                </p>
+                <Edit item={row} kind={kind} check={mode === "check"} />
+              </>
+            ) : (
+              <AdminForm panel={panel} />
+            )}
+            <div className="actions">
+              {error && <p role="alert">{error}</p>}
+              <div className="inline">
+                <button disabled={busy} className="btn primary">
+                  {mode === "check" ? "Check-in speichern" : "Speichern"}
+                </button>
+                <button type="button" className="btn" onClick={close}>
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}

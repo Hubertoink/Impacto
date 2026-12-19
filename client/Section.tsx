@@ -1,0 +1,346 @@
+import { useState } from "react";
+import {
+  Archive,
+  ChevronRight,
+  Plus,
+  Download,
+  FileClock,
+  Building2,
+  Users,
+  Printer,
+} from "lucide-react";
+import { kinds, roles, type Kind, type Unit } from "../shared/domain";
+import {
+  api,
+  Badge,
+  Bar,
+  Create,
+  Empty,
+  FieldIcon,
+  Avatar,
+  pageKinds,
+  type Page,
+  useApp,
+  writable,
+} from "./lib";
+function Organization() {
+  const { state, open } = useApp();
+  function branch(unit: Unit): React.ReactNode {
+    const children = state.units.filter((u) => u.parent === unit.id);
+    return (
+      <div key={unit.id}>
+        <button
+          className="row"
+          disabled={!state.admin}
+          onClick={() => open({ mode: "unit", id: unit.id })}
+        >
+          <Building2 />
+          <strong className="grow">{unit.name}</strong>
+          <Users />
+          {state.memberships.filter((m) => m.unit === unit.id).length}
+          {state.admin && <ChevronRight />}
+        </button>
+        <div className="tree">{children.map(branch)}</div>
+      </div>
+    );
+  }
+  return (
+    <section className="card">
+      <div className="cardHead">
+        <h2>Organisationseinheiten</h2>
+        {state.admin && (
+          <button
+            className="btn primary"
+            onClick={() => open({ mode: "unit" })}
+          >
+            <Plus />
+            Einheit anlegen
+          </button>
+        )}
+      </div>
+      {state.units
+        .filter((u) => !u.parent || !state.access[u.parent])
+        .map(branch)}
+    </section>
+  );
+}
+function Administration() {
+  const { state, open, unit, refresh, notify } = useApp();
+  return (
+    <div className="stack">
+      {state.platform && (
+        <section className="card">
+          <div className="cardHead">
+            <h2>Mandanten</h2>
+            <button
+              className="btn primary"
+              onClick={() => open({ mode: "tenant" })}
+            >
+              <Plus />
+              Mandant anlegen
+            </button>
+          </div>
+          {state.tenants.map((t) => (
+            <div className="row" key={t.id}>
+              <div className="grow">
+                {t.name}
+                <small>{t.slug}</small>
+              </div>
+              <button
+                className="btn"
+                onClick={async () => {
+                  if (
+                    confirm(
+                      t.name +
+                        (t.active
+                          ? " sperren und Sitzungen beenden?"
+                          : " freigeben?"),
+                    )
+                  )
+                    try {
+                      await api("admin/toggle", {
+                        id: t.id,
+                        active: !t.active,
+                      });
+                      await refresh();
+                    } catch (e) {
+                      notify((e as Error).message);
+                    }
+                }}
+              >
+                {t.active ? "Sperren" : "Freigeben"}
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+      <section className="card">
+        <div className="cardHead">
+          <h2>Mitglieder & Rollen</h2>
+          <button
+            className="btn primary"
+            onClick={() => open({ mode: "person" })}
+          >
+            <Plus />
+            Mitglied anlegen
+          </button>
+        </div>
+        {state.people.map((p) => (
+          <button
+            key={p.id}
+            disabled={state.me === p.id}
+            className="row"
+            onClick={() => open({ mode: "person", id: p.id })}
+          >
+            <Avatar name={p.name} />
+            <div className="grow">
+              <strong>
+                {p.name}
+                {!p.active && " · Gesperrt"}
+              </strong>
+              <small>{p.email}</small>
+              <small>
+                {state.memberships
+                  .filter((m) => m.person === p.id)
+                  .map((m) => roles[m.role] + " · " + unit(m.unit))
+                  .join(" / ")}
+              </small>
+            </div>
+            {p.id !== state.me && <ChevronRight />}
+          </button>
+        ))}
+      </section>
+      <button className="btn" onClick={() => open({ mode: "audit" })}>
+        <FileClock />
+        Änderungsprotokoll
+      </button>
+    </div>
+  );
+}
+function Report() {
+  const { filtered, state, filters, unit, name, score } = useApp();
+  const table = [
+    [
+      "Typ",
+      "Titel",
+      "Organisation",
+      "Zeitraum",
+      "Verantwortlich",
+      "Status",
+      "Fortschritt",
+      "Ist",
+      "Ziel",
+      "Einheit",
+      "Einschätzung",
+    ],
+    ...filtered.map((i) => [
+      kinds[i.kind],
+      i.title,
+      unit(i.unit),
+      i.period,
+      name(i.owner),
+      i.status,
+      score(i) == null ? "" : score(i) + " %",
+      i.data.value ?? "",
+      i.data.target ?? "",
+      i.data.measure || "",
+      i.data.interpretation || "",
+    ]),
+  ];
+  function csv() {
+    const output = table
+      .map((line) =>
+        line
+          .map(
+            (v) =>
+              '"' +
+              String(v)
+                .replace(/^[\s]*[=@+\-]/, "'$&")
+                .replaceAll('"', '""') +
+              '"',
+          )
+          .join(";"),
+      )
+      .join("\r\n");
+    const href = URL.createObjectURL(
+      new Blob(
+        [
+          "\ufeff",
+          state.tenant.demo ? "Fiktive Beispieldaten\r\n" : "",
+          output,
+        ],
+        { type: "text/csv;charset=utf-8" },
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = "ImpactO-" + filters.period + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+  return (
+    <section className="card">
+      <div className="cardHead">
+        <h2>
+          {state.tenant.name} · {filters.period}
+        </h2>
+        <button className="btn" onClick={() => window.print()}>
+          <Printer />
+          Drucken
+        </button>
+        <button className="btn primary" onClick={csv}>
+          <Download />
+          CSV
+        </button>
+      </div>
+      <p className="notice">
+        {state.tenant.demo ? "Fiktive Beispieldaten. " : ""}Fortschritt
+        beschreibt die Zielerreichung. Beobachtungen allein belegen keine
+        ursächliche Wirkung.
+      </p>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              {table[0].map((t) => (
+                <th key={t}>{t}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.slice(1).map((row, i) => (
+              <tr key={i}>
+                {row.map((v, j) => (
+                  <td key={j}>{v}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+export default function Section({ page }: { page: Page }) {
+  const { filtered, detail, state, score, name, unit } = useApp();
+  const types = pageKinds[page] || [];
+  const [kind, select] = useState<Kind>(types[0]),
+    [archive, show] = useState(false);
+  if (page === "Organisation") return <Organization />;
+  if (page === "Administration") return <Administration />;
+  if (page === "Berichte") return <Report />;
+  const items = (
+    archive ? state.items.filter((i) => i.archived) : filtered
+  ).filter((i) => i.kind === kind);
+  return (
+    <section className="card">
+      <div className="cardHead tabs">
+        {types.map((k) => (
+          <button
+            key={k}
+            className={kind === k ? "active" : ""}
+            onClick={() => select(k)}
+          >
+            {
+              {
+                pillar: "Handlungsfelder",
+                goal: "Strategische Ziele",
+                objective: "Objectives",
+                kr: "Key Results",
+                impact: "Wirkungsziele",
+                project: "Initiativen",
+                decision: "Entscheidungen",
+                model: "Wirkungsmodelle",
+                observation: "Beobachtungen",
+                kpi: "Kennzahlen",
+              }[k]
+            }
+          </button>
+        ))}
+        <div className="grow" />
+        {writable.includes(kind) && (
+          <>
+            <button
+              className={"btn " + (archive ? "on" : "")}
+              onClick={() => show(!archive)}
+            >
+              <Archive />
+              Archiv
+            </button>
+            {!archive && <Create kind={kind} />}
+          </>
+        )}
+      </div>
+      {!writable.includes(kind) && (
+        <p className="notice">
+          Fachlicher Kontext · Leseansicht
+          {page === "Wirkung" &&
+            " · Beobachtungen allein belegen keine ursächliche Wirkung."}
+        </p>
+      )}
+      {items.length ? (
+        items.map((i) => (
+          <button key={i.id} className="row record" onClick={() => detail(i)}>
+            {kind === "pillar" && <FieldIcon item={i} />}
+            <div className="grow">
+              <strong>{i.title}</strong>
+              <small>
+                {unit(i.unit)} · {name(i.owner)} · {i.period}
+              </small>
+            </div>
+            {i.data.value != null && (
+              <span>
+                {i.data.value} {i.data.measure}
+              </span>
+            )}
+            {score(i) != null && <Bar v={score(i)} />}
+            {writable.includes(kind) && <Badge s={i.status} />}
+            <ChevronRight />
+          </button>
+        ))
+      ) : (
+        <Empty />
+      )}
+    </section>
+  );
+}
