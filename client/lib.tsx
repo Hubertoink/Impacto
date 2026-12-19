@@ -2,6 +2,14 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { Menu, MenuItem, Tooltip } from "@mui/material";
 import {
   ChevronRight,
+  Target,
+  Flag,
+  CheckCircle2,
+  ChartNoAxesCombined,
+  Orbit,
+  Network,
+  Eye,
+  Gavel,
   MessagesSquare,
   GraduationCap,
   MapPinned,
@@ -369,12 +377,33 @@ export function Empty({
 }) {
   return <div className="empty">{children}</div>;
 }
+const entryIcons: Record<Exclude<Kind, "pillar">, [LucideIcon, number]> = {
+  goal: [Target, 0],
+  objective: [Flag, 1],
+  kr: [CheckCircle2, 2],
+  project: [Layers3, 4],
+  kpi: [ChartNoAxesCombined, 0],
+  impact: [Orbit, 3],
+  model: [Network, 1],
+  observation: [Eye, 2],
+  decision: [Gavel, 4],
+};
+export function EntryIcon({ item }: { item: Entry }) {
+  if (item.kind === "pillar") return <FieldIcon item={item} />;
+  const [Icon, color] = entryIcons[item.kind];
+  return (
+    <span aria-hidden="true" className={"fieldIcon f" + color}>
+      <Icon size={17} />
+    </span>
+  );
+}
 export function Rows({ rows }: { rows: Entry[] }) {
   const { detail, name } = useApp();
   return rows.length ? (
     <div>
       {rows.map((i) => (
-        <button className="row" key={i.id} onClick={() => detail(i)}>
+        <button className="row entryLink" key={i.id} onClick={() => detail(i)}>
+          <EntryIcon item={i} />
           <div className="grow">
             <strong>{i.title}</strong>
             <small>

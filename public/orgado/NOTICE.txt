@@ -1,0 +1,7 @@
+OrgadO 0.5.6 · Hubertoink
+https://github.com/Hubertoink/OrgadO/tree/2bbdaabeffef5b9d304d01b6cc9c0290a0d4c708/src
+
+Für ImpactO angepasste Webversion des Organigramm-Editors mit lokalem
+Strukturcheck, eingebettetem Projektzugriff über MessageChannel und
+mandantengebundener Speicherung im übergeordneten Fenster. Ohne
+Desktop-Integration, lokale Projektablage im Browser und externe KI.

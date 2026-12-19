@@ -51,3 +51,4 @@ CREATE TABLE IF NOT EXISTS audit (
  actor uuid REFERENCES account, at timestamptz NOT NULL DEFAULT clock_timestamp(), action text NOT NULL, subject uuid NOT NULL, snapshot jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS revisions ON audit(tenant,subject,at);
+CREATE TABLE IF NOT EXISTS org_plan (tenant uuid PRIMARY KEY REFERENCES tenant, revision integer NOT NULL, project jsonb NOT NULL);

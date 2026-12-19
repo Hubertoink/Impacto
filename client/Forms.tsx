@@ -419,6 +419,11 @@ export function AdminForm({ panel }: { panel: Panel }) {
               sich möglicherweise die geerbten Zugriffsrechte.
             </p>
           )}
+          <input
+            type="hidden"
+            name="order"
+            value={unit?.display?.order ?? ""}
+          />
           <div className="unitFields">
             <label>
               Einheitstyp
@@ -457,6 +462,20 @@ export function AdminForm({ panel }: { panel: Panel }) {
               />
             </label>
           </div>
+          {type === "Stabsstelle" && parent === root.id && (
+            <label>
+              Position unter der Abteilungsleitung
+              <select
+                name="staffLayout"
+                defaultValue={unit?.display?.staffLayout || "side"}
+              >
+                <option value="side">
+                  Seitlich links am Verbindungsstrang
+                </option>
+                <option value="line">In der Reihe der Sachgebiete</option>
+              </select>
+            </label>
+          )}
           <fieldset className="unitColors">
             <legend>Kartenfarbe</legend>
             {["", ...Object.keys(colors)].map((c) => (
@@ -650,6 +669,8 @@ export function payload(
         parent: f.parent || null,
         display: {
           type: f.unitType,
+          order: f.order ? Number(f.order) : undefined,
+          staffLayout: f.staffLayout,
           code: f.code,
           scope: f.scope,
           color: f.color || undefined,

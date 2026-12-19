@@ -216,6 +216,7 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
       owner: (await editor("state")).me,
     });
     assert.equal((await reader("state")).items.length, 1);
+    await reader("org-planning", undefined, 403);
     await reader("logout", {});
     await reader("state", undefined, 401);
   });
@@ -361,6 +362,69 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         { ...item, kind: "decision", unit: north[0].id },
         403,
       );
+    },
+  );
+  await t.test(
+    "OrgadO-Planung isoliert Entwürfe und prüft vor der Übernahme den aktuellen Stand",
+    async () => {
+      const path = "org-planning";
+      await editor(path, undefined, 403);
+      const draft = await other(path);
+      await editor(path, draft, 403);
+      assert.equal(draft.revision, 0);
+      const rows = draft.project.variants[0].units;
+      const staff = {
+        ...rows.find((u: { id: string }) => u.id === "root"),
+        id: "newStaff",
+        name: "Koordination",
+        parent: "root",
+        code: "",
+        type: "Stabsstelle",
+        staffLayout: "side",
+        vk: 1.75,
+        people: [{ name: "Privat", role: "Leitung" }],
+        tasks: "Vertraulich",
+      };
+      rows.push(staff);
+      staff.parent = "newStaff";
+      await other(path, draft, 400);
+      staff.parent = "root";
+      const saved = await other(path, draft);
+      await other(path, draft, 409);
+      assert.equal((await demo(path)).revision, 0);
+      assert.doesNotMatch(
+        JSON.stringify(await other("state")),
+        /Koordination|Vertraulich/,
+      );
+      const preview = await other(path + "/preview", saved);
+      assert.deepEqual(
+        preview.changes.map((c: { name: string }) => c.name),
+        ["Koordination"],
+      );
+      await other("admin/unit", { name: "Später ergänzt", parent: unit });
+      await other(path + "/apply", { ...saved, stamp: preview.stamp }, 409);
+      const next = await other(path + "/preview", saved);
+      assert.equal(next.unchanged, 1);
+      await other(path + "/apply", { ...saved, stamp: next.stamp });
+      const live: State = await other("state");
+      const u = live.units.find((v) => v.name === "Koordination")!;
+      assert.equal(u.display?.staffLayout, "side");
+      assert.equal(u.display?.vk, 1.75);
+      assert.ok(live.units.some((v) => v.name === "Später ergänzt"));
+      assert.doesNotMatch(JSON.stringify(live), /Privat|Vertraulich/);
+      const reopened = await other(path);
+      assert.match(JSON.stringify(reopened.project), /Vertraulich/);
+      assert.deepEqual(
+        (await other(path + "/preview", { revision: reopened.revision }))
+          .changes,
+        [],
+      );
+      const moved = reopened.project.variants[0].units.find(
+        (v: { id: string }) => v.id === u.id,
+      );
+      moved.parent = null;
+      const free = await other(path, reopened);
+      await other(path + "/preview", free, 400);
     },
   );
   await t.test("Mandantensperre beendet bestehende Sitzungen", async () => {

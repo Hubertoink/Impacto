@@ -1,3 +1,4 @@
+import { Planning } from "./Planning";
 import { useState, type CSSProperties } from "react";
 import {
   Landmark,
@@ -16,18 +17,19 @@ import {
   Folder,
   Briefcase,
   Flag,
-  UserRound,
+  Workflow,
   PenLine,
+  GitFork,
 } from "lucide-react";
 import { below, type Unit } from "../shared/domain";
-import { colors, type Appearance } from "../shared/orgado";
+import { colors, compareCards, type Appearance } from "../shared/orgado";
 import { useApp } from "./lib";
 import { Branches, MapStage } from "./MapStage";
 
 const symbols = {
   Abteilung: Landmark,
   Sachgebiet: Network,
-  Stabsstelle: UserRound,
+  Stabsstelle: Workflow,
   Referat: Briefcase,
   Jugendhaus: House,
   Jugendtreff: MessageSquareText,
@@ -59,6 +61,7 @@ function cardStyle({ color, scope = "Dezentral" }: Appearance, type: string) {
 
 export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
   const { state, open } = useApp();
+  const [planning, plan] = useState(false);
   const [fold, collapse] = useState<Set<string>>(new Set());
   const [drag, pick] = useState<Unit>(),
     [target, over] = useState<string>(),
@@ -71,11 +74,7 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
     groups.get(u.parent)!.push(u);
   }
   for (const children of groups.values()) {
-    children.sort((a, b) =>
-      (a.display?.code || "").localeCompare(b.display?.code || "", "de", {
-        numeric: true,
-      }),
-    );
+    children.sort(compareCards);
   }
   const childrenOf = (id: string) => groups.get(id) ?? [];
   const blocked = drag ? below(state.units, drag.id) : new Set();
@@ -90,8 +89,18 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
     return total;
   }
   roots.forEach(sum);
-  function node(u: Unit, level: number): React.ReactNode {
+  function lateral(c: Unit) {
+    return (
+      c.display?.type === "Stabsstelle" &&
+      c.display.staffLayout !== "line" &&
+      roots.some((r) => !r.parent && r.id === c.parent)
+    );
+  }
+  function node(u: Unit, level: number, staff = false): React.ReactNode {
     const children = childrenOf(u.id);
+    const side = level === 0 ? children.filter(lateral) : [];
+    const columns =
+      level === 0 ? children.filter((c) => !lateral(c)) : children;
     const display = u.display ?? {};
     const type =
       display.type ??
@@ -104,16 +113,20 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
     const hidden = fold.has(u.id);
     const canDrop = !!drag && !blocked.has(u.id) && u.id !== drag.parent;
     const vk = totals.get(u.id);
-    const caption =
-      display.code ||
-      (type === "Abteilung"
-        ? "Abteilungsleitung"
-        : type === "Sachgebiet"
-          ? "Sachgebiet"
-          : "");
+    const caption = ["Stabsstelle", "Referat"].includes(type)
+      ? [type, display.code].filter(Boolean).join(" · ")
+      : display.code ||
+        (type === "Abteilung"
+          ? "Abteilungsleitung"
+          : type === "Sachgebiet"
+            ? "Sachgebiet"
+            : "");
     const editable = state.admin;
     return (
-      <div key={u.id} className={level < 2 ? "branch" : "stackEntry"}>
+      <div
+        key={u.id}
+        className={staff ? "staffEntry" : level < 2 ? "branch" : "stackEntry"}
+      >
         <div
           className={
             "mapNode orgNode level" +
@@ -173,6 +186,7 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
                 className="vkTag"
                 title="Einschließlich sichtbarer Untereinheiten"
               >
+                {children.some((c) => totals.has(c.id)) ? "Σ " : ""}
                 {vk.toLocaleString("de-DE", { maximumFractionDigits: 4 })} VK
               </span>
             )}
@@ -212,7 +226,18 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
         {!hidden &&
           !!children.length &&
           (level === 0 ? (
-            <Branches>{children.map((c) => node(c, level + 1))}</Branches>
+            <>
+              {side.length > 0 && (
+                <div
+                  className={"staffLine" + (columns.length ? "" : " staffOnly")}
+                >
+                  {side.map((c) => node(c, 1, true))}
+                </div>
+              )}
+              {columns.length > 0 && (
+                <Branches>{columns.map((c) => node(c, level + 1))}</Branches>
+              )}
+            </>
           ) : (
             <div className="orgStack">
               {children.map((c) => node(c, level + 1))}
@@ -222,60 +247,75 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
     );
   }
   return (
-    <MapStage
-      reset="org"
-      org
-      list={false}
-      setList={setList}
-      tools={
-        <>
-          <h2 className="orgCaption">Organisationseinheiten</h2>
-          <button
-            className="btn vkSwitch"
-            title="Vollzeitkräfte anzeigen"
-            aria-pressed={showVK}
-            onClick={() => toggleVK(!showVK)}
-          >
-            VK
-          </button>
-          {state.admin && (
-            <>
-              <button className="btn" onClick={() => open({ mode: "orgado" })}>
-                <FileInput />
-                Aus OrgadO
-              </button>
-              <button
-                className="btn primary"
-                onClick={() => open({ mode: "unit" })}
-              >
-                <Plus />
-                Einheit anlegen
-              </button>
-            </>
-          )}
-        </>
-      }
-    >
-      <div
-        className="forest"
-        style={
-          {
-            "--units":
-              roots.reduce(
-                (n, r) => n + Math.max(1, childrenOf(r.id).length),
-                0,
-              ) || 1,
-          } as CSSProperties
+    <>
+      {planning && state.admin && <Planning close={() => plan(false)} />}
+      <MapStage
+        reset="org"
+        org
+        list={false}
+        setList={setList}
+        tools={
+          <>
+            <h2 className="orgCaption">Organisationseinheiten</h2>
+            <button
+              className="btn vkSwitch"
+              title="Vollzeitkräfte anzeigen"
+              aria-pressed={showVK}
+              onClick={() => toggleVK(!showVK)}
+            >
+              VK
+            </button>
+            {state.admin && (
+              <>
+                <button className="btn" onClick={() => plan(true)}>
+                  <GitFork />
+                  Planung mit OrgadO
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => open({ mode: "orgado" })}
+                >
+                  <FileInput />
+                  Aus OrgadO
+                </button>
+                <button
+                  className="btn primary"
+                  onClick={() => open({ mode: "unit" })}
+                >
+                  <Plus />
+                  Einheit anlegen
+                </button>
+              </>
+            )}
+          </>
         }
       >
-        {roots.map((u) => node(u, 0))}
-      </div>
-      {state.admin && (
-        <div className="orgTip">
-          Klicken zum Bearbeiten · Zum Verschieben auf eine andere Einheit
-          ziehen
+        <div
+          className="forest"
+          style={
+            {
+              "--units":
+                roots.reduce(
+                  (n, r) =>
+                    n +
+                    Math.max(
+                      1,
+                      childrenOf(r.id).filter((c) => !lateral(c)).length,
+                    ),
+                  0,
+                ) || 1,
+            } as CSSProperties
+          }
+        >
+          {roots.map((u) => node(u, 0))}
         </div>
-      )}
-    </MapStage>
+        {state.admin && (
+          <div className="orgTip">
+            Klicken zum Bearbeiten · Zum Verschieben auf eine andere Einheit
+            ziehen
+          </div>
+        )}
+      </MapStage>
+    </>
   );
 }

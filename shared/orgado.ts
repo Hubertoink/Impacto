@@ -36,6 +36,8 @@ export const colors = {
 };
 export const appearance = z.strictObject({
   type: z.enum(unitTypes).optional(),
+  order: z.number().int().min(0).max(2000).optional(),
+  staffLayout: z.enum(["side", "line"]).optional(),
   code: z.string().trim().max(110).optional(),
   scope: z.enum(scopes).optional(),
   color: z.enum(Object.keys(colors) as (keyof typeof colors)[]).optional(),
@@ -47,6 +49,19 @@ export const appearance = z.strictObject({
     .optional(),
 });
 export type Appearance = z.infer<typeof appearance>;
+// Both the active chart and the next planning snapshot use the same order.
+export function compareCards(
+  a: Pick<Unit, "display" | "name">,
+  b: Pick<Unit, "display" | "name">,
+) {
+  return (
+    (a.display?.order ?? 9999) - (b.display?.order ?? 9999) ||
+    (a.display?.code ?? "").localeCompare(b.display?.code ?? "", "de", {
+      numeric: true,
+    }) ||
+    a.name.localeCompare(b.name, "de", { numeric: true })
+  );
+}
 const orgUnit = z.object({
   ...appearance.shape,
   id,

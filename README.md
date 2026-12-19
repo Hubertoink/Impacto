@@ -31,6 +31,15 @@ Unter **Organisation** kannst du Zweige ein- und ausklappen. Die Liste zeigt die
 
 ### OrgadO
 
+**Organisation → Planung mit OrgadO** öffnet für die Administration einen eigenen Planungsbereich. Beim ersten Öffnen wird die aktive Struktur kopiert. Später öffnet sich die zuletzt gespeicherte Planung des Mandanten. „Aktiven Stand kopieren“ holt die in ImpactO geladene Struktur als weitere Variante dazu. Stabsstellen direkt unter der Abteilungsleitung stehen standardmäßig links am Leitungsstrang. Ihre Position lässt sich in beiden Ansichten auf die Sachgebietsreihe umstellen.
+
+1. Lege Varianten an, vergleiche sie, verschiebe Zweige, bearbeite Aufgaben und Personen oder öffne eine OrgadO-Projektdatei. Ein geöffnetes Projekt ersetzt beim Speichern die bisherige Planung mit allen Varianten. Sichere sie bei Bedarf vorher als JSON.
+2. **Planung speichern** speichert alle Varianten einschließlich Personen, Quellen, Aufgaben und Notizen für die Administration dieses Mandanten. In der gemeinsam genutzten Demo ausschließlich fiktive Daten verwenden. Das Projekt bleibt vom aktiven Organigramm getrennt.
+3. **Übernahme prüfen** vergleicht den gewählten gespeicherten Stand mit der aktiven Struktur. Lose Zweige müssen zuerst angedockt werden. Fehlende Einheiten bleiben im aktiven Aufbau erhalten. Für neue Projektkarten ohne passende ImpactO-ID erfolgt die Zuordnung anhand des Namens unter derselben Leitung.
+4. **Aktive Struktur ändern** übernimmt Namen, Hierarchie, Karten, Reihenfolge und VK. Verschiebungen können geerbte Rechte verändern. Personen, Aufgaben, Notizen und Bearbeitungssperren bleiben in der Planung. Bei zwischenzeitlichen Änderungen muss die Vorschau erneuert bzw. das Projekt neu geladen werden.
+
+Die Webintegration basiert auf [OrgadO 0.5.6](https://github.com/Hubertoink/OrgadO/tree/2bbdaabeffef5b9d304d01b6cc9c0290a0d4c708). Der isolierte Editor unter `public/orgado` nutzt den lokalen Strukturcheck. Desktop-Updates, externe KI und Chatverläufe sind ausgenommen.
+
 **Organisation → Aus OrgadO** liest ein Projekt im Format `OrgadO-1` lokal ein. Wähle den Ist-Stand oder eine Variante und ordne deren Wurzel einer bestehenden Einheit zu. ImpactO zeigt vor der Übernahme eine Vorschau. Neue Einheiten erhalten Namen, Hierarchie, Typ, Kürzel, Zuordnung, Farbe und VK aus OrgadO. Bei älteren Importen kannst du dieselbe Datei erneut auswählen und **Darstellung und VK bestehender Einheiten** aktivieren. Dann werden diese Angaben auch bei zugeordneten Karten einschließlich der Zieleinheit ersetzt. Standardmäßig bleiben bestehende Karten unverändert. Personen, Aufgaben, Notizen und Chatverläufe werden herausgefiltert. Gleichnamige Einheiten unter derselben übergeordneten Einheit werden wiederverwendet. Mehrdeutige Zuordnungen oder lose Zweige blockieren den Import. Umbenennungen oder Verschiebungen in OrgadO können beim Folgeimport neue Einheiten ergeben. Der Import löscht und verschiebt keine vorhandenen Einheiten. Geerbte Zugriffsrechte gelten für neue Einheiten.
 
 ### StatO

@@ -40,6 +40,10 @@ try {
     .locator(".visionText")
     .getByText("Jugendliche bestimmen mit.")
     .waitFor();
+  await p.locator(".goalNode .nodeContent").first().click();
+  await p.locator(".facts dt svg").first().waitFor();
+  await p.locator(".entryLink .fieldIcon svg").first().waitFor();
+  await click("Schließen");
   const vision = await p.locator(".visionText").elementHandle();
   const laneAdd = p.locator(".pillarNode>.mapAdd").first();
   const canPoint = () =>
@@ -117,6 +121,69 @@ try {
   await p.locator(".impactEntries").first().waitFor();
   await click("Strategiekarte");
   await p.emulateMedia({ reducedMotion: "no-preference" });
+  await click("Organisation");
+  await click("Einheit anlegen");
+  await p.locator("input[name=name]").fill("Koordination");
+  await p.getByLabel("Einheitstyp").selectOption("Stabsstelle");
+  await click("Speichern");
+  const staff = p
+    .locator(".orgNode .nodeContent")
+    .filter({ hasText: "Koordination" });
+  await p.locator(".staffEntry").waitFor();
+  for (const placement of ["line", "side"]) {
+    await staff.click();
+    await p
+      .getByLabel("Position unter der Abteilungsleitung")
+      .selectOption(placement);
+    await click("Speichern");
+    await p
+      .locator(".staffEntry")
+      .waitFor({ state: placement === "side" ? "visible" : "detached" });
+  }
+  await click("Planung mit OrgadO");
+  const frame = p.frameLocator("iframe.planFrame");
+  await frame.locator('[data-node="root"]').first().waitFor();
+  await frame.locator("#assistant").click();
+  await frame.locator("#structure-check [data-close]").click();
+  for (const [button, extension] of [
+    ["#export", ".svg"],
+    ["#save", ".json"],
+  ]) {
+    await frame.locator("#files").click();
+    const pending = p.waitForEvent("download");
+    await frame.locator(button).click();
+    const file = await pending;
+    assert.ok(file.suggestedFilename().endsWith(extension));
+    assert.equal(await file.failure(), null);
+    if (extension === ".json") {
+      await frame.locator("#upload").setInputFiles(await file.path());
+      await frame.locator("#pop-ok").click();
+      await frame.locator('[data-node="root"]').first().waitFor();
+    }
+  }
+  await frame.locator("#copy").click();
+  await frame.locator("#pop-name").fill("Entwurf");
+  await frame.locator("#pop-ok").click();
+  await frame.locator("#add").click();
+  await frame.locator("#name").fill("Qualitätsstelle");
+  await frame.locator("#type").selectOption("Stabsstelle");
+  await frame.locator("#parent").selectOption("root");
+  await frame.locator("#apply").click();
+  await frame.locator("#show-compare").click();
+  await click("Planung speichern");
+  await click("Übernahme prüfen");
+  await p.locator(".planDiff").getByText("Qualitätsstelle").waitFor();
+  assert.equal(await p.locator(".planDiff>div").count(), 1);
+  await click("Aktive Struktur ändern");
+  await p
+    .locator(".staffEntry")
+    .filter({ hasText: "Qualitätsstelle" })
+    .waitFor();
+  assert.equal(await p.locator(".staffEntry").count(), 2);
+  await click("Planung mit OrgadO");
+  await click("Übernahme prüfen");
+  await p.getByText(/Keine Änderungen im aktiven Organigramm/).waitFor();
+  await click("Zurück zur Planung");
   await click("Organisation");
   await click("Aus OrgadO");
   const orgado = {

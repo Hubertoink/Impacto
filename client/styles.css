@@ -1626,3 +1626,52 @@ nav .collectionToggle:hover {
     display: none;
   }
 }
+.facts {
+  grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
+  row-gap: 13px;
+}
+.facts dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  hyphens: auto;
+}
+.facts dt svg {
+  color: #7b8299;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+.panelBody .detailHeading svg {
+  color: var(--purple);
+}
+.panelBody .entryLink {
+  gap: 11px;
+}
+.entryLink > .fieldIcon,
+.cardHead h2 .fieldIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+.entryLink > .fieldIcon svg,
+.cardHead h2 .fieldIcon svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 480px) {
+  .panelBody .entryLink {
+    gap: 7px;
+  }
+  .facts dt {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .facts {
+    column-gap: 9px;
+    grid-template-columns: 42% 1fr;
+  }
+  .entryLink small {
+    font-size: 11px;
+  }
+}

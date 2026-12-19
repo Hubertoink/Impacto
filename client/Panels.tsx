@@ -1,5 +1,30 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  UserRound,
+  Building2,
+  CalendarDays,
+  Link2,
+  Activity,
+  FileText,
+  Flag,
+  Gauge,
+  ChartNoAxesCombined,
+  Target,
+  Ruler,
+  Tags,
+  ShieldCheck,
+  Database,
+  Repeat2,
+  ClipboardList,
+  Orbit,
+  MessageSquareText,
+  Lightbulb,
+  Quote,
+  TriangleAlert,
+  ScanSearch,
+  Waypoints,
+  ChartNoAxesColumn,
+  type LucideIcon,
   Archive,
   ArrowLeft,
   History,
@@ -14,6 +39,7 @@ import {
   Bar,
   initial,
   Rows,
+  EntryIcon,
   useApp,
   type Panel,
   writable,
@@ -43,29 +69,65 @@ const labels: Record<string, string> = {
   qualitative: "Qualitativ",
   proxy: "Proxy-Indikator",
 };
+const factIcons: Record<string, LucideIcon> = {
+  description: FileText,
+  priority: Flag,
+  confidence: Gauge,
+  baseline: ChartNoAxesColumn,
+  value: ChartNoAxesCombined,
+  target: Target,
+  measure: Ruler,
+  interpretation: MessageSquareText,
+  category: Tags,
+  quality: ShieldCheck,
+  source: Database,
+  rhythm: Repeat2,
+  method: ClipboardList,
+  level: Orbit,
+  assumption: Lightbulb,
+  evidence: Quote,
+  limits: TriangleAlert,
+  qualitative: ScanSearch,
+  proxy: Waypoints,
+};
 const date = (v: string) =>
   new Date(v).toLocaleDateString("de-DE", { dateStyle: "medium" });
 function Facts({ row }: { row: Entry }) {
   const { unit, name } = useApp();
   return (
-    <dl>
-      <dt>Verantwortlich</dt>
+    <dl className="facts">
+      <dt>
+        <UserRound />
+        Verantwortlich
+      </dt>
       <dd>{name(row.owner)}</dd>
-      <dt>Organisation</dt>
+      <dt>
+        <Building2 />
+        Organisation
+      </dt>
       <dd>{unit(row.unit)}</dd>
-      <dt>Zeitraum</dt>
+      <dt>
+        <CalendarDays />
+        Zeitraum
+      </dt>
       <dd>{row.period}</dd>
       {Object.entries(row.data)
         .filter(([k, v]) => v !== null && v !== false && v !== "" && labels[k])
-        .map(([k, v]) => (
-          <div key={k}>
-            <dt>{labels[k]}</dt>
-            <dd>
-              {v === true ? "Ja" : v}
-              {k === "confidence" ? " %" : ""}
-            </dd>
-          </div>
-        ))}
+        .map(([k, v]) => {
+          const Icon = factIcons[k] ?? FileText;
+          return (
+            <div key={k}>
+              <dt>
+                <Icon />
+                {labels[k]}
+              </dt>
+              <dd>
+                {v === true ? "Ja" : v}
+                {k === "confidence" ? " %" : ""}
+              </dd>
+            </div>
+          );
+        })}
     </dl>
   );
 }
@@ -129,13 +191,19 @@ function Detail({ row }: { row: Entry }) {
       <Facts row={row} />
       {!!links.length && (
         <>
-          <h2>Verknüpfungen</h2>
+          <h2 className="detailHeading">
+            <Link2 />
+            Verknüpfungen
+          </h2>
           <Rows rows={links} />
         </>
       )}
       {!!checks.length && (
         <>
-          <h2>Check-ins</h2>
+          <h2 className="detailHeading">
+            <Activity />
+            Check-ins
+          </h2>
           {checks.map((c) => (
             <div key={c.id} className="timeline">
               <small>
@@ -396,7 +464,10 @@ export default function Panels({
             <ArrowLeft />
           </button>
         )}
-        <h2>{title}</h2>
+        <h2>
+          {mode === "detail" && row && <EntryIcon item={row} />}
+          {title}
+        </h2>
         <button className="icon" aria-label="Schließen" onClick={dismiss}>
           <X />
         </button>
@@ -449,6 +520,19 @@ export default function Panels({
               übergeordnete Einheit im Formular. Prüfe vor dem Speichern die
               vererbten Rechte. VK zeigt die erfassten Vollzeitkräfte im
               sichtbaren Zweig an.
+            </p>
+            <h2>Organisation planen</h2>
+            <p>
+              Unter „Organisation“ öffnet die Administration „Planung mit
+              OrgadO“. Dort lassen sich Varianten anlegen und vergleichen.
+              „Planung speichern“ sichert den Entwurf. Mit „Übernahme prüfen“
+              siehst du vor der Bestätigung, was sich im aktiven Organigramm
+              ändern würde.
+            </p>
+            <p>
+              Stabsstellen direkt unter der Abteilungsleitung erscheinen links
+              am Leitungsstrang. Über die Karte kannst du sie in die Reihe der
+              Sachgebiete setzen.
             </p>
             <h2>Daten übernehmen</h2>
             <p>

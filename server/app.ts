@@ -5,10 +5,13 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { transaction, tokenHash, matches, audit, password } from "./db.ts";
 import { Failure, allow, context, cookie, type Scope } from "./access.ts";
+import { planning } from "./planning.ts";
 import { importOrgado } from "./orgado.ts";
 import { importStato } from "./stato.ts";
 import { administer } from "./admin.ts";
 import { save, change } from "./items.ts";
+const planJSON = express.json({ limit: "15mb" }),
+  normalJSON = express.json({ limit: "1mb" });
 const dummy = await password(randomBytes(32).toString("hex"));
 export const app = express();
 const origin = process.env.APP_ORIGIN || "http://localhost:5186";
@@ -28,6 +31,18 @@ app.use(
     },
   }),
 );
+// Only static OrgadO modules may be read by the opaque sandbox. The main
+// application and every API response keep their original framing policy.
+app.use("/orgado", (req, res, next) => {
+  res.set(
+    "Content-Security-Policy",
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+  );
+  res.set("X-Frame-Options", "SAMEORIGIN");
+  res.set("Cross-Origin-Resource-Policy", "cross-origin");
+  res.set("Access-Control-Allow-Origin", "*");
+  next();
+});
 app.use(
   "/api",
   (req, res, next) => {
@@ -45,7 +60,8 @@ app.use(
     }
     next();
   },
-  express.json({ limit: "1mb" }),
+  (req, res, next) =>
+    (req.path === "/org-planning" ? planJSON : normalJSON)(req, res, next),
 );
 app.get("/api/config", (req, res) =>
   res.json({ demo, session: !!req.headers.cookie?.match(/(?:^|; *)impacto=/) }),
@@ -116,6 +132,7 @@ app.use("/api", async (req, res) => {
     const [, resource, id, mode, extra] = req.path.split("/");
     allow(!extra);
     if (req.method === "GET") {
+      if (req.path === "/org-planning") return planning(db, s, "read");
       if (resource === "state") return s.state;
       if (resource === "history") {
         const item = s.items.find((r) => r.id === id);
@@ -147,6 +164,13 @@ app.use("/api", async (req, res) => {
         ).rows;
     }
     if (req.method === "POST") {
+      if (req.path === "/org-planning")
+        return planning(db, s, "save", req.body);
+      if (
+        req.path === "/org-planning/preview" ||
+        req.path === "/org-planning/apply"
+      )
+        return planning(db, s, id, req.body);
       if (req.path === "/integrations/orgado")
         return importOrgado(db, s, req.body);
       if (req.path === "/integrations/stato")
