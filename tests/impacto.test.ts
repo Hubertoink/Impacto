@@ -291,6 +291,84 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
     },
   );
   await t.test(
+    "Statistikreihe ohne Jahresziel mit unveränderter Frist und getrennten Messständen",
+    async () => {
+      const path = "integrations/stato";
+      const source = {
+        kind: "statistics",
+        organization: "Testhaus",
+        metric: "Öffnungsstunden (summiert)",
+        scope: "Offene Tür",
+        period: "2026-Q1",
+        from: "2026-01-01",
+        asOf: "2026-01-31",
+        value: 42.5,
+      };
+      const body = { source, version: 0, unit };
+      await editor(path, body, 403);
+      await demo(path, body, 403);
+      for (const patch of [
+        { scope: "Alle Angebote" },
+        { asOf: "2026-04-15" },
+        { value: -1 },
+        { title: "Person" },
+        { metric: "Besuche" },
+      ])
+        await other(path, { ...body, source: { ...source, ...patch } }, 400);
+      const { id } = await other(path, body);
+      const entry = ((await other("state")) as State).items.find(
+        (i) => i.id === id,
+      )!;
+      assert.equal(entry.data.measure, "h");
+      assert.equal(entry.data.value, 42.5);
+      assert.equal(entry.period, "2026-Q1");
+      const edit = {
+        ...entry,
+        data: { ...entry.data, due: "2026-04-15", target: 140 },
+      };
+      await other(
+        "items/" + id + "/edit",
+        { ...edit, data: { ...edit.data, due: "2026-02-29" } },
+        400,
+      );
+      await other("items/" + id + "/edit", edit);
+      await other(path, { ...body, version: 2 }, 409);
+      const next = {
+        ...body,
+        version: 2,
+        source: { ...source, asOf: "2026-02-28", value: 83 },
+      };
+      assert.equal((await other(path, next)).id, id);
+      await other(path, { ...body, version: 3 }, 409);
+      const state: State = await other("state");
+      const saved = state.items.find((i) => i.id === id)!;
+      assert.equal(saved.data.due, "2026-04-15");
+      assert.equal(saved.data.target, 140);
+      assert.equal(saved.data.value, 83);
+      assert.equal(
+        state.checks.filter((c) => c.item === id && c.note.startsWith("StatO"))
+          .length,
+        2,
+      );
+      await editor("items/" + id + "/unlink-stato", { version: 3 }, 403);
+      await other("items/" + id + "/unlink-stato", { version: 3 });
+      const detached: State = await other("state");
+      assert.equal(detached.items.find((i) => i.id === id)!.stato, null);
+      await other(
+        path,
+        {
+          ...next,
+          attach: id,
+          version: 4,
+          source: { ...next.source, metric: "Besuche", value: 15 },
+        },
+        400,
+      );
+      const reattached = await other(path, { ...next, attach: id, version: 4 });
+      assert.equal(reattached.id, id);
+    },
+  );
+  await t.test(
     "OrgadO ergänzt nur neue Einheiten, Vision und Entscheidungen bleiben geschützt",
     async () => {
       const path = "integrations/orgado";

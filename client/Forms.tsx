@@ -35,7 +35,13 @@ export function Edit({
 }) {
   const { state, active, filters } = useApp();
   const d = item?.data;
-  const linkedUnit = active.find((r) => r.id === parent)?.unit;
+  const linked = active.find((r) => r.id === parent);
+  const linkedUnit = linked?.unit;
+  const period =
+    item?.period ??
+    (linked?.period.startsWith(filters.period)
+      ? linked.period
+      : filters.period);
   const [qual, set] = useState(!!d?.qualitative);
   const numeric = kind === "kr" || kind === "kpi";
   const units = state.units.filter(
@@ -46,7 +52,7 @@ export function Edit({
   );
   const periods = [
     ...new Set([
-      item?.period || filters.period,
+      period,
       ...[year, year + 1, year - 1, year + 2].flatMap(cycles),
     ]),
   ];
@@ -155,12 +161,14 @@ export function Edit({
           </select>
         </label>
         <label>
-          Zeitraum
-          <select
-            name="period"
-            disabled={!!item?.stato}
-            defaultValue={item?.period || filters.period}
-          >
+          Frist bis
+          <input type="date" name="due" defaultValue={d?.due ?? ""} />
+        </label>
+      </div>
+      <div className="periodField">
+        <label>
+          Berichtszeitraum
+          <select name="period" disabled={!!item?.stato} defaultValue={period}>
             {periods.map((p) => (
               <option value={p} key={p}>
                 {labelPeriod(p)}
@@ -168,6 +176,10 @@ export function Edit({
             ))}
           </select>
         </label>
+        <small>
+          Jahr oder Quartal für Filter und Berichte. Die Frist ist optional und
+          davon unabhängig.
+        </small>
       </div>
       {kind === "objective" && (
         <label>
@@ -633,6 +645,7 @@ export function payload(
         links: form.getAll("links"),
         data: {
           ...data,
+          due: f.due || undefined,
           baseline: num("baseline") ?? undefined,
           target: num("target"),
           value: num("value"),

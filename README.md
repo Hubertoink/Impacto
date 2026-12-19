@@ -29,6 +29,12 @@ Die Seitenleiste bündelt Ziele, Initiativen, Kennzahlen, Wirkung und Entscheidu
 
 Unter **Organisation** kannst du Zweige ein- und ausklappen. Die Liste zeigt die Anzahl der direkten Mitgliedschaften. **VK** blendet Vollzeitkräfte auf den Karten ein oder aus. Die Summe umfasst die eigenen VK und die erfassten Werte der sichtbaren Untereinheiten. In der Administration berechtigte Personen können per Klick Name, Typ, Kürzel, Zuordnung, Farbe und eigene VK bearbeiten sowie über das Plus Untereinheiten anlegen. Ziehe eine Einheit auf die neue übergeordnete Karte oder wähle sie im Formular aus. Erst beim Speichern zieht der gesamte Zweig um. Dabei können sich die geerbten Rechte ändern. Beide Karten lassen sich verschieben, einpassen und als Liste nutzen.
 
+### Navigation und Termine
+
+Browser-Zurück und -Vorwärts funktionieren im aktuellen Arbeitsbereich für Seiten, Listen, Strategieansichten, einzelne Zweige und übereinander geöffnete Detailansichten. Die Einträge des Browserverlaufs enthalten nur eine zufällige Sitzungskennung und eine Position. Die Ansichten selbst bleiben im Speicher der geöffneten App.
+
+**Frist bis** ist ein optionaler Kalendertag. Nach Ablauf erscheinen offene Einträge unter „Hinweise“. Das ändert ihren fachlichen Status nicht automatisch. Der **Berichtszeitraum** ordnet die Einträge einem Jahr oder Quartal zu. Beide Angaben sind unabhängig, etwa bei einer Jahresauswertung mit Abgabefrist im Januar des Folgejahres.
+
 ### OrgadO
 
 **Organisation → Planung mit OrgadO** öffnet für die Administration einen eigenen Planungsbereich. Beim ersten Öffnen wird die aktive Struktur kopiert. Später öffnet sich die zuletzt gespeicherte Planung des Mandanten. „Aktiven Stand kopieren“ holt die in ImpactO geladene Struktur als weitere Variante dazu. Stabsstellen direkt unter der Abteilungsleitung stehen standardmäßig links am Leitungsstrang. Ihre Position lässt sich in beiden Ansichten auf die Sachgebietsreihe umstellen.
@@ -44,14 +50,29 @@ Die Webintegration basiert auf [OrgadO 0.5.6](https://github.com/Hubertoink/Orga
 
 ### StatO
 
-**Kennzahlen → Aus StatO** übernimmt für Leitung und Administration je ein Jahresziel aus dem unveränderten StatO-Excel-Export (getestet mit 1.27.3). Wähle den Messstand und die ImpactO-Einheit. Die Datei wird im Browser verarbeitet. Prüfe, dass die sichtbaren Bezeichnungen keine personenbezogenen Daten enthalten. Die ausgewählten Angaben werden nach Bestätigung im Mandanten gespeichert. Die mitgelieferte [Testdatei](tests/fixtures/Stato-Jahresziele-2026.xlsx) enthält ausschließlich fiktive Daten.
+**Kennzahlen → Aus StatO** steht Leitung und Administration für die jeweils berechtigten Einheiten zur Verfügung. Die Datei wird lokal verarbeitet. Nur die ausgewählte Kennzahl mit Quellenangaben wird nach Bestätigung übertragen.
+
+#### Laufende Statistik
+
+1. In der [StatO-Statistik](https://app.stato-okja.de/statistics) eine Einrichtung, den Messzeitraum und ausschließlich durchgeführte Aktivitäten auswählen. Die deutsche Aktivitätenliste ohne Zusatzmerkmale als CSV oder Excel exportieren. Die Datei darf bis zu 2 MB und 20.000 Aktivitäten umfassen. Für XLSX gelten zusätzlich die Begrenzungen beim Entpacken (4 MB XML).
+2. In ImpactO die [Beispieldatei](tests/fixtures/stato-testhaus-aktivitaeten-gefiltert-2026-01-01-bis-2026-03-31.csv) oder den eigenen Export auswählen. Einrichtung, Einheit, Messzeitraum und Angebotsart prüfen. Fehlen die Angaben im Dateinamen, schlägt ImpactO den ersten und letzten Aktivitätstag vor. Die normale StatO-Datei enthält keinen Durchführungsstatus. Bei Team-Exporten mit Status werden geplante und ausgefallene Angebote ausgelassen.
+3. Besuche, Aktivitäten, Aktivitätsstunden, summierte Öffnungsstunden, Öffnungstage oder Besuche je Öffnungstag auswählen. Die drei Öffnungskennzahlen beziehen sich auf „Offene Tür“. Jeder Tag zählt einmal. Bei den Stunden zählen parallele Angebote mehrfach. Fehlende Zeitangaben verhindern die Stundenübernahme. Besuche enthalten Mehrfachbesuche.
+4. Eine neue Kennzahl anlegen oder eine bestehende numerische Kennzahl derselben Einheit und Periode mit passender oder leerer Maßeinheit und Wirkungsebene Output oder ohne Zuordnung verknüpfen. Der Import ersetzt Quelle und Istwert und setzt die Maßeinheit sowie die Wirkungsebene Output. Ziel, Frist und strategische Verknüpfungen bleiben erhalten. Die Verknüpfung kann in der Detailansicht gelöst werden.
+5. Für neue Messstände den vollständigen kumulierten Export ab demselben Startdatum einlesen. ImpactO erkennt die Reihe anhand der StatO-Einrichtung, ImpactO-Einheit, Messgröße, Angebotsart, Berichtsperiode und des Beginns. Der Stichtag darf nicht zurückgehen. Bei geänderten Exportfiltern wie Projekten oder Wochentagen lässt sich die Vergleichbarkeit aus der Datei allein nicht prüfen.
+
+#### Jahresziele
+
+Alternativ übernimmt ImpactO ein Jahresziel aus dem unveränderten StatO-Excel-Export (getestet mit 1.27.3). Wähle den Messstand und die ImpactO-Einheit. Die Datei wird im Browser verarbeitet. Prüfe, dass die sichtbaren Bezeichnungen keine personenbezogenen Daten enthalten. Die ausgewählten Angaben werden nach Bestätigung im Mandanten gespeichert. Die mitgelieferte [Testdatei](tests/fixtures/Stato-Jahresziele-2026.xlsx) enthält ausschließlich fiktive Daten.
 
 - Der Import unterstützt volle Kalenderjahre und festgelegte oder abgeschlossene Ziele für Besuche, Anzahl der Aktivitäten und Aktivitätsstunden. Fehlende Werte, Entwürfe, uneindeutige Zeilen und aufgeschlüsselte Besuchsanteile werden ausgelassen. Maximal 2 MB und 1.000 Zielzeilen pro Datei.
 - Besuche zählen Teilnahmen einschließlich Mehrfachbesuchen. Die Kennzahl wird als Output eingeordnet. Der Stichtag steht im Check-in, der Zeitpunkt der Übernahme im Verlauf. Die StatO-Vorgabe bleibt im Quellenfeld erhalten. Obergrenzen und Korridore werden dadurch nicht als lineare Zielerreichung ausgegeben.
 - Die Zuordnung nutzt Organisation, Zieleinheit, Jahr, Titel, Bezug und Kennzahl. Abweichende Bezeichnungen können neue Reihen erzeugen. Bei identischer Zuordnung zeigt die Vorschau den bisherigen Wert. Ältere Stände, wiederholte Übernahmen und Überschreiben eines Abschlusses sind gesperrt. Die Spalte „Istwert“ bleibt auch bei nachträglichen Änderungen maßgeblich.
 - Unter **Bearbeiten** kann die importierte Kennzahl strategischen Zielen zugeordnet werden. Messdaten werden über einen erneuten Import aktualisiert. Der fachliche Status bleibt separat.
 
-**Empfehlung für die nächste Ausbaustufe.** StatO bleibt das führende System für die Leistungsdokumentation. Ein optionaler, nur lesender Zugang pro freigegebener StatO-Organisation sollte Monatsaggregate und Jahresziele mit stabilen Quell-IDs, Zeitraum, Stichtag und Revision liefern. ImpactO ordnet diese explizit einem Mandanten und einer Organisationseinheit zu. Der Abgleich sollte wiederholbar sein, Abweichungen vor der Übernahme anzeigen und Korrekturen abgeschlossener Ziele zur Prüfung vorlegen. Aktivitätslisten, personenbezogene Besuchsmerkmale, Teamdaten und Freitexte bleiben bei StatO. Die Dateischnittstelle bleibt für getrennt betriebene Installationen verfügbar. Ein automatischer Abgleich ist noch nicht eingerichtet.
+#### Geplante Direktverbindung
+
+Der [StatO-Controller](https://github.com/Hubertoink/stato_okja/blob/2e4c5ab30c067919e946e1d16b78014404222e42/backend/src/stats/stats.controller.ts) liefert über `stats/overview` bereits Statistiken nach Einrichtung, Zeitraum und Angebotsart. Die Route verwendet die Nutzersitzung und den Organisationskontext von StatO. Für eine automatische Verbindung sollte die StatO-Administration eine widerrufbare Lesefreigabe pro Einrichtung für ImpactO erteilen. Pro KPI werden Messgröße, Filter, Berechnungsart und Abrufintervall festgelegt. Für tatsächliche Öffnungszeit müsste StatO überlappende Zeitintervalle je Einrichtung und Tag vor dem Summieren vereinigen.
+ Ein optionaler, nur lesender Zugang pro freigegebener StatO-Organisation sollte Monatsaggregate und Jahresziele mit stabilen Quell-IDs, Zeitraum, Stichtag und Revision liefern. ImpactO ordnet diese explizit einem Mandanten und einer Organisationseinheit zu. Der Abgleich sollte wiederholbar sein, Abweichungen vor der Übernahme anzeigen und Korrekturen abgeschlossener Ziele zur Prüfung vorlegen. Aktivitätslisten, personenbezogene Besuchsmerkmale, Teamdaten und Freitexte bleiben bei StatO. Die Dateischnittstelle bleibt für getrennt betriebene Installationen verfügbar. Ein automatischer Abgleich ist noch nicht eingerichtet.
 
 ## Architektur und Grenzen
 

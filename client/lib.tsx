@@ -1,3 +1,4 @@
+import type { View } from "./useNavigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Menu, MenuItem, Tooltip } from "@mui/material";
 import {
@@ -58,6 +59,18 @@ export const cycles = (y: number) => [
 ];
 export const labelPeriod = (s: string) =>
   s.includes("-") ? s.slice(5) + " " + s.slice(0, 4) : "Jahr " + s;
+export function deadline(item: Entry) {
+  const due = item.data.due;
+  if (!due) return null;
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+  const late = !item.archived && item.status !== "Abgeschlossen" && due < today;
+  return { date: due.split("-").reverse().join("."), late };
+}
 export const pages = [
   "Übersicht",
   "Strategie",
@@ -112,6 +125,7 @@ export type Panel = {
   kind?: Kind;
   title?: string;
   ids?: string[];
+  query?: string;
   parent?: string;
 };
 export type Filters = {
@@ -172,6 +186,9 @@ export function derive(state: State, f: Filters) {
     state.people.find((p) => p.id === id)?.name || "–";
   const unit = (id: string) =>
     state.units.find((u) => u.id === id)?.name || "–";
+  const overdue = filtered
+    .filter((i) => deadline(i)?.late)
+    .sort((a, b) => a.data.due!.localeCompare(b.data.due!));
   const attention = filtered
     .filter(
       (i) =>
@@ -201,6 +218,7 @@ export function derive(state: State, f: Filters) {
     unit,
     name,
     attention,
+    overdue,
     decisions,
     editable,
   };
@@ -208,7 +226,9 @@ export function derive(state: State, f: Filters) {
 export type MapTarget = { root: string; goal: string; objective?: string };
 export type Workspace = ReturnType<typeof derive> & {
   go: (page: Page, target?: MapTarget) => void;
-  mapTarget?: MapTarget;
+  view: View;
+  changeView: (patch: View) => void;
+  setQuery: (query: string) => void;
   open: (panel: Panel) => void;
   close: () => void;
   detail: (item: Entry) => void;

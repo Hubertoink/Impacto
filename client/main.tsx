@@ -35,7 +35,6 @@ import {
   api,
   type Page,
   type MapTarget,
-  type Panel,
   Brand,
   Avatar,
   Ctx,
@@ -49,6 +48,7 @@ import {
 } from "./lib";
 import { mountLivingField } from "./livingField/mount";
 import { fieldAppearance } from "./livingField/appearance";
+import { useNavigation } from "./useNavigation";
 import Dashboard from "./Dashboard";
 import Section from "./Section";
 import Panels from "./Panels";
@@ -166,44 +166,34 @@ function Workspace({
   refresh: () => Promise<void>;
   exit: () => void;
 }) {
-  const [page, setPage] = useState<Page>("Übersicht"),
-    [mobile, show] = useState(false),
+  const nav = useNavigation(state);
+  const { page, view, changeView, filters, setFilters, panels, close } = nav;
+  const [mobile, show] = useState(false),
     [compact, toggle] = useState(false);
-  const [route, reroute] = useState(0);
-  const [mapTarget, locate] = useState<MapTarget>();
   const [listsOpen, expandLists] = useState<boolean>();
+  const [message, notify] = useState("");
   const expanded = listsOpen ?? page !== "Strategie";
-  const [panels, set] = useState<Panel[]>([]),
-    [message, notify] = useState(""),
-    [filters, setFilters] = useState(() => {
-      const example =
-        state.tenant.demo && state.items.find((i) => i.kind === "objective");
-      return example
-        ? { ...initial, period: example.period.slice(0, 4) }
-        : initial;
-    });
   const app = derive(state, filters);
-  const go = (p: Page, target?: MapTarget) => {
-    locate(target);
-    if (p === page && page === "Strategie") reroute((n) => n + 1);
-    if (collections.includes(p)) expandLists(true);
-    if (p === "Strategie") expandLists(undefined);
-    setPage(p);
+  useEffect(() => {
     show(false);
-    set([]);
-    window.scrollTo(0, 0);
-  };
-  const open = (p: Panel) => {
+    if (collections.includes(page)) expandLists(true);
+    if (page === "Strategie") expandLists(undefined);
+  }, [page]);
+  function go(p: Page, target?: MapTarget) {
     show(false);
-    set((stack) => [...stack, p]);
-  };
-  const close = () => set((stack) => stack.slice(0, -1));
+    nav.go(p, target);
+  }
+  function open(p: Parameters<typeof nav.open>[0]) {
+    show(false);
+    nav.open(p);
+  }
   const panel = panels.at(-1);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        open({ mode: "search" });
+        if (!document.querySelector('[role="dialog"]'))
+          open({ mode: "search" });
       }
     };
     window.addEventListener("keydown", key);
@@ -292,7 +282,9 @@ function Workspace({
     <Ctx.Provider
       value={{
         ...app,
-        mapTarget,
+        view,
+        changeView,
+        setQuery: nav.setQuery,
         open,
         go,
         close,
@@ -370,7 +362,11 @@ function Workspace({
               onClick={() => open({ mode: "notifications" })}
             >
               <Bell />
-              {!!(app.attention.length + app.decisions.length) && <i />}
+              {!!(
+                app.attention.length +
+                app.decisions.length +
+                app.overdue.length
+              ) && <i />}
             </button>
             <i />
             <Drop
@@ -455,7 +451,7 @@ function Workspace({
             {page === "Übersicht" ? (
               <Dashboard />
             ) : (
-              <Section key={page + route} page={page} />
+              <Section key={page} page={page} />
             )}
           </main>
         </div>
@@ -477,7 +473,7 @@ function Workspace({
             key={panels.length + panel.mode}
             panel={panel}
             back={panels.length > 1}
-            dismiss={() => set([])}
+            dismiss={nav.dismiss}
           />
         )}
       </Drawer>

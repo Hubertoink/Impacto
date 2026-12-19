@@ -3,7 +3,9 @@ import {
   UserRound,
   Building2,
   CalendarDays,
+  CalendarClock,
   Link2,
+  Unlink,
   Activity,
   FileText,
   Flag,
@@ -40,6 +42,8 @@ import {
   initial,
   Rows,
   EntryIcon,
+  deadline,
+  labelPeriod,
   useApp,
   type Panel,
   writable,
@@ -94,6 +98,7 @@ const date = (v: string) =>
   new Date(v).toLocaleDateString("de-DE", { dateStyle: "medium" });
 function Facts({ row }: { row: Entry }) {
   const { unit, name } = useApp();
+  const due = deadline(row);
   return (
     <dl className="facts">
       <dt>
@@ -106,11 +111,23 @@ function Facts({ row }: { row: Entry }) {
         Organisation
       </dt>
       <dd>{unit(row.unit)}</dd>
+      {due && (
+        <>
+          <dt>
+            <CalendarClock />
+            Frist bis
+          </dt>
+          <dd className={due.late ? "late" : undefined}>
+            {due.date}
+            {due.late ? " · Überfällig" : ""}
+          </dd>
+        </>
+      )}
       <dt>
         <CalendarDays />
-        Zeitraum
+        Berichtszeitraum
       </dt>
-      <dd>{row.period}</dd>
+      <dd>{labelPeriod(row.period)}</dd>
       {Object.entries(row.data)
         .filter(([k, v]) => v !== null && v !== false && v !== "" && labels[k])
         .map(([k, v]) => {
@@ -138,6 +155,21 @@ function Detail({ row }: { row: Entry }) {
   const links = state.items.filter(
     (i) => i.links.includes(row.id) || row.links.includes(i.id),
   );
+  async function unlink() {
+    if (
+      !window.confirm(
+        "StatO-Verknüpfung lösen und manuelle Check-ins aktivieren? Der letzte Messwert, seine Quellenangabe und der bisherige Verlauf bleiben erhalten.",
+      )
+    )
+      return;
+    try {
+      await api("items/" + row.id + "/unlink-stato", { version: row.version });
+      await refresh();
+      notify("StatO-Verknüpfung gelöst");
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
   async function archive() {
     try {
       await api("items/" + row.id + (row.archived ? "/restore" : "/archive"), {
@@ -225,6 +257,15 @@ function Detail({ row }: { row: Entry }) {
           ))}
         </>
       )}
+      {!row.archived &&
+        row.stato &&
+        "kind" in row.stato &&
+        ["manager", "admin"].includes(state.access[row.unit]) && (
+          <button className="btn" onClick={unlink}>
+            <Unlink />
+            StatO-Verknüpfung lösen
+          </button>
+        )}
       {editable(row) && (
         <button className="btn" onClick={archive}>
           {row.archived ? (
@@ -293,9 +334,9 @@ function HistoryList({ id }: { id?: string }) {
     </>
   );
 }
-function Search() {
-  const [q, set] = useState("");
-  const { active, name, unit } = useApp();
+function Search({ q: term = "" }: { q?: string }) {
+  const [q, set] = useState(term);
+  const { active, name, unit, setQuery } = useApp();
   return (
     <>
       <input
@@ -304,7 +345,10 @@ function Search() {
         autoFocus
         type="search"
         value={q}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => {
+          set(e.target.value);
+          setQuery(e.target.value);
+        }}
       />
       <Rows
         rows={active.filter((i) =>
@@ -324,7 +368,7 @@ function Search() {
   );
 }
 function Filter() {
-  const { filters, setFilters, close, active, state } = useApp();
+  const { filters, setFilters, active, state } = useApp();
   return (
     <form
       onSubmit={(e) => {
@@ -338,7 +382,6 @@ function Filter() {
           level: String(f.level),
           mine: !!f.mine,
         });
-        close();
       }}
     >
       <label>
@@ -390,7 +433,6 @@ function Filter() {
           className="btn"
           onClick={() => {
             setFilters({ ...initial, period: filters.period });
-            close();
           }}
         >
           Zurücksetzen
@@ -409,7 +451,8 @@ export default function Panels({
   dismiss: () => void;
 }) {
   const { mode, id } = panel;
-  const { close, state, refresh, attention, decisions, notify } = useApp();
+  const { close, state, refresh, attention, overdue, decisions, notify } =
+    useApp();
   const [error, fail] = useState(""),
     [busy, wait] = useState(false);
   const row = state.items.find((i) => i.id === id);
@@ -483,13 +526,22 @@ export default function Panels({
         ) : mode === "filters" ? (
           <Filter />
         ) : mode === "search" ? (
-          <Search />
+          <Search q={panel.query} />
         ) : mode === "list" ? (
           <Rows rows={state.items.filter((i) => panel.ids?.includes(i.id))} />
         ) : mode === "history" || mode === "audit" ? (
           <HistoryList id={id} />
         ) : mode === "notifications" ? (
           <>
+            {!!overdue.length && (
+              <>
+                <h2 className="detailHeading">
+                  <CalendarClock />
+                  Frist überschritten
+                </h2>
+                <Rows rows={overdue} />
+              </>
+            )}
             <h2>Aufmerksamkeit erforderlich</h2>
             <Rows rows={attention} />
             <h2>Offene Entscheidungen</h2>
@@ -537,15 +589,23 @@ export default function Panels({
             <h2>Daten übernehmen</h2>
             <p>
               Die Administration kann unter „Organisation“ einen OrgadO-Stand
-              ergänzen. Unter „Kennzahlen“ können Leitung und Administration ein
-              StatO-Jahresziel aus Excel übernehmen und einem strategischen Ziel
-              zuordnen.
+              ergänzen. Unter „Kennzahlen → Aus StatO“ können Leitung und
+              Administration Aktivitätenlisten aus CSV oder Excel auswerten,
+              einen Messwert mit einer Kennzahl verknüpfen oder ein Jahresziel
+              übernehmen. Zum Aktualisieren dieselbe Auswahl ab dem gleichen
+              Startdatum erneut importieren.
             </p>
             <h2>Strategie und Ziele anlegen</h2>
             <p>
               Beginne unter „Erstellen“ mit einem Handlungsfeld. Verknüpfe ein
               strategisches Ziel damit und lege darunter ein Objective mit
               messbaren Key Results an.
+            </p>
+            <h2>Fristen und Berichte</h2>
+            <p>
+              Der Berichtszeitraum steuert die Jahres- und Quartalsfilter. Unter
+              „Frist bis“ kannst du ein unabhängiges Fälligkeitsdatum setzen.
+              Offene Einträge mit abgelaufener Frist stehen unter „Hinweise“.
             </p>
             <h2>Fortschritt aktualisieren</h2>
             <p>
@@ -568,7 +628,12 @@ export default function Panels({
             </p>
           </>
         ) : (
-          <form onSubmit={submit}>
+          <form
+            onSubmit={submit}
+            onChange={(e) => {
+              e.currentTarget.dataset.changed = "true";
+            }}
+          >
             {["edit", "new", "check"].includes(mode) ? (
               <>
                 <p className="notice">

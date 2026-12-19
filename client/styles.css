@@ -1675,3 +1675,65 @@ nav .collectionToggle:hover {
     font-size: 11px;
   }
 }
+.periodField small {
+  display: block;
+  line-height: 1.45;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.late {
+  color: #b33721;
+  font-weight: 550;
+}
+.panelBody .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.panelBody .pair input,
+.panelBody .pair select {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 390px) {
+  .panelBody .pair {
+    grid-template-columns: 1fr;
+  }
+}
+.statoLink {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.statsPicker {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.statsPicker small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.statPreview {
+  background: #f6f5fd;
+  padding: 15px;
+  border: 1px solid #e6e2fc;
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+}
+.statPreview strong,
+.statPreview small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.statPreview strong {
+  font-size: 19px;
+  color: var(--purple);
+}
+.statsPicker .tick {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.statsPicker .tick input {
+  flex-shrink: 0;
+  margin-top: 3px;
+}

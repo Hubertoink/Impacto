@@ -1813,6 +1813,19 @@ $("upload").onchange = async () => {
     notify("Die Datei ist kein lesbares OrgadO-Projekt. Der aktuelle Stand bleibt erhalten.");
   }
 };
+// The parent guards browser navigation even before a form is committed.
+let editing = false;
+function reportEditing() {
+  const active = !!document.querySelector("dialog:modal") || !!tasks.pending();
+  if (editing === active) return;
+  editing = active;
+  port.postMessage({ type: "editing", active });
+}
+new MutationObserver(reportEditing).observe(document.body, {
+  subtree: true, attributes: true, attributeFilter: ["open"],
+});
+document.addEventListener("input", reportEditing);
+document.addEventListener("click", () => queueMicrotask(reportEditing));
 port.onmessage = ({ data }) => {
   if (["leave", "preview", "snapshot"].includes(data.type)) {
     if (document.querySelector("dialog:modal") || tasks.pending()) {

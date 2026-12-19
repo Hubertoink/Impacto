@@ -1,4 +1,4 @@
-import { sourceNote, type AnnualValue } from "../shared/stato.ts";
+import { sourceNote, type StatoSource } from "../shared/stato.ts";
 import { z } from "zod";
 import { input, parents, update, type Entry } from "../shared/domain.ts";
 import { audit, type Db } from "./db.ts";
@@ -8,7 +8,7 @@ export async function save(
   s: Scope,
   body: unknown,
   existing?: Entry,
-  source?: AnnualValue,
+  source?: StatoSource,
 ) {
   const { t, me, write, items, state } = s;
   const r = input.parse(body);
@@ -22,7 +22,7 @@ export async function save(
         r.data.level === "Output" &&
         !r.data.qualitative &&
         r.data.value === existing.data.value,
-      "Einheit, Zeitraum und Messwert sind mit StatO verknüpft.",
+      "Einheit, Berichtszeitraum und Messwert sind mit StatO verknüpft.",
       409,
     );
   }
@@ -167,7 +167,18 @@ export async function change(
     "Der Eintrag wurde geändert. Bitte neu laden.",
     409,
   );
-  if (mode === "check") {
+  if (mode === "unlink-stato") {
+    allow(
+      !r.archived &&
+        r.stato &&
+        "kind" in r.stato &&
+        ["manager", "admin"].includes(s.access[r.unit]),
+    );
+    await db.query(
+      "UPDATE item SET stato=NULL,version=version+1 WHERE tenant=$1 AND id=$2",
+      [t, id],
+    );
+  } else if (mode === "check") {
     allow(!r.stato, "Messwerte über den StatO-Import aktualisieren.", 409);
     allow(!r.archived && ["objective", "kr", "kpi"].includes(r.kind));
     const c = update.parse(body);
@@ -224,11 +235,13 @@ export async function change(
     db,
     t,
     me,
-    mode === "check"
-      ? "Check-in"
-      : mode === "archive"
-        ? "Archiviert"
-        : "Wiederhergestellt",
+    mode === "unlink-stato"
+      ? "StatO-Verknüpfung gelöst"
+      : mode === "check"
+        ? "Check-in"
+        : mode === "archive"
+          ? "Archiviert"
+          : "Wiederhergestellt",
     id,
     { ...result, links: s.rows.find((x) => x.id === id)!.links },
   );

@@ -1,3 +1,4 @@
+import { zipSync, strToU8 } from "fflate";
 import { chromium } from "playwright";
 import pg from "pg";
 import assert from "node:assert/strict";
@@ -33,6 +34,20 @@ try {
   await click("Demo öffnen");
   await p.locator(".chart").waitFor();
   await click("Strategie");
+  await p.goBack();
+  await p.locator(".chart").waitFor();
+  await p.goForward();
+  await p.locator(".strategyTree").waitFor();
+  await click("Suchen");
+  await p.getByLabel("Suche", { exact: true }).fill("Jugendbeteiligung");
+  await p.locator(".entryLink").first().click();
+  await p.locator(".facts").waitFor();
+  await p.goBack();
+  assert.equal(
+    await p.getByLabel("Suche", { exact: true }).inputValue(),
+    "Jugendbeteiligung",
+  );
+  await click("Schließen");
   await p.locator(".visionText").click();
   await p.getByLabel("Unsere Vision").fill("Jugendliche bestimmen mit.");
   await click("Speichern");
@@ -43,6 +58,13 @@ try {
   await p.locator(".goalNode .nodeContent").first().click();
   await p.locator(".facts dt svg").first().waitFor();
   await p.locator(".entryLink .fieldIcon svg").first().waitFor();
+  const firstHeading = await p.locator(".panelBody h1").innerText();
+  await p.locator(".entryLink").first().click();
+  await p.getByRole("button", { name: "Zurück", exact: true }).waitFor();
+  await p.goBack();
+  await p.locator(".panelBody h1").filter({ hasText: firstHeading }).waitFor();
+  await p.goForward();
+  await p.getByRole("button", { name: "Zurück", exact: true }).waitFor();
   await click("Schließen");
   const vision = await p.locator(".visionText").elementHandle();
   const laneAdd = p.locator(".pillarNode>.mapAdd").first();
@@ -62,6 +84,10 @@ try {
   const count = await branches.count();
   await p.locator(".goalExpand").last().click();
   await p.locator(".mapGroup.objective").waitFor();
+  await p.goBack();
+  await p.locator(".selectedGoal").waitFor({ state: "detached" });
+  await p.goForward();
+  await p.locator(".selectedGoal").waitFor();
   assert.ok(await vision.isVisible());
   assert.equal(await branches.count(), count);
   await p.locator(".objectiveLabel button").first().click();
@@ -91,14 +117,33 @@ try {
       .isChecked(),
   );
   await p.getByLabel("Titel").fill("Zweiter Workshop");
+  await p.getByLabel("Frist bis").fill("2025-11-15");
+  const reject = p.waitForEvent("dialog").then((d) => d.dismiss());
+  await p.goBack();
+  await reject;
+  assert.equal(await p.getByLabel("Titel").inputValue(), "Zweiter Workshop");
   await click("Speichern");
   await p.locator(".mapGroup.project").getByText("Zweiter Workshop").waitFor();
+  await p.locator(".mapGroup.project").getByText("Zweiter Workshop").click();
+  await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
+  await click("Bearbeiten");
+  await p.getByLabel("Frist bis").fill("");
+  await click("Speichern");
+  await p.locator(".facts").waitFor();
+  assert.equal(await p.locator(".facts").getByText("Frist bis").count(), 0);
+  await click("Schließen");
   await p.getByTitle("Einpassen").click();
   await p.keyboard.press("Escape");
   await p.locator(".selectedGoal").waitFor({ state: "detached" });
   await click("Liste");
   await click("Strategische Ziele");
   await p.locator(".strategyLink").first().click();
+  await p.locator(".selectedGoal").waitFor();
+  await p.goBack();
+  await p
+    .getByRole("button", { name: "Strategische Ziele", exact: true })
+    .waitFor();
+  await p.goForward();
   await p.locator(".selectedGoal").waitFor();
   await click("Listenansichten");
   await click("Ziele");
@@ -163,6 +208,10 @@ try {
   }
   await frame.locator("#copy").click();
   await frame.locator("#pop-name").fill("Entwurf");
+  const keepPlan = p.waitForEvent("dialog").then((d) => d.dismiss());
+  await p.goBack();
+  await keepPlan;
+  assert.equal(await frame.locator("#pop-name").inputValue(), "Entwurf");
   await frame.locator("#pop-ok").click();
   await frame.locator("#add").click();
   await frame.locator("#name").fill("Qualitätsstelle");
@@ -315,6 +364,141 @@ try {
     .or(p.getByText("Dieser Stand wurde bereits übernommen."))
     .waitFor();
   await click("Schließen");
+  await click("Aus StatO");
+  await file.setInputFiles(
+    "tests/fixtures/stato-testhaus-aktivitaeten-gefiltert-2026-01-01-bis-2026-03-31.csv",
+  );
+  const metric = p.getByRole("combobox", { name: "Messgröße" });
+  await p.locator(".statPreview").getByText("95 Besuche").waitFor();
+  for (const [key, total] of [
+    ["Öffnungstage", "2 Tage"],
+    ["Besuche je Öffnungstag", "22,5 Besuche/Tag"],
+    ["Öffnungsstunden (summiert)", "4,5 h"],
+  ]) {
+    await metric.selectOption(key);
+    assert.equal(await p.locator(".statPreview strong").innerText(), total);
+  }
+  await p
+    .getByLabel("ImpactO-Einheit")
+    .selectOption({ label: "Jugendförderung" });
+  await p.getByLabel(/Die Datei enthält/).check();
+  const statsPosted = p.waitForRequest((r) =>
+    r.url().endsWith("/integrations/stato"),
+  );
+  await click("Als Kennzahl anlegen");
+  const source = (await statsPosted).postDataJSON().source;
+  assert.equal(source.from, "2026-01-01");
+  assert.equal(source.value, 4.5);
+  assert.equal(source.scope, "Offene Tür");
+  assert.doesNotMatch(JSON.stringify(source), /VERTRAULICH|Intern|Fest/);
+  const hoursRow = p.locator(".record").filter({ hasText: "Öffnungsstunden" });
+  await hoursRow.waitFor();
+  await click("Aus StatO");
+  const excelRows = [
+    [
+      "Datum",
+      "Typ",
+      "Titel",
+      "Projekt",
+      "TN ges.",
+      "m",
+      "w",
+      "d",
+      "Dauer (min)",
+      "Team-Mitglieder",
+      "Status",
+    ],
+    [
+      "02.01.2026",
+      "Offene Tür",
+      "VERTRAULICH",
+      "",
+      20,
+      8,
+      10,
+      2,
+      300,
+      "Privat",
+      "Durchgeführt",
+    ],
+    [
+      "03.01.2026",
+      "Offene Tür",
+      "Verworfen",
+      "",
+      75,
+      35,
+      40,
+      0,
+      500,
+      "Privat",
+      "Ausgefallen",
+    ],
+  ]
+    .map(
+      (row, i) =>
+        "<row>" +
+        row
+          .map(
+            (v, j) =>
+              '<c r="' +
+              String.fromCharCode(65 + j) +
+              (i + 1) +
+              '" t="' +
+              (typeof v === "string" ? "str" : "n") +
+              '"><v>' +
+              v +
+              "</v></c>",
+          )
+          .join("") +
+        "</row>",
+    )
+    .join("");
+  await file.setInputFiles({
+    name: "stato-testhaus-aktivitaeten-gefiltert-2026-01-01-bis-2026-04-30.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(
+      zipSync({
+        "xl/workbook.xml": strToU8(
+          '<workbook><sheets><sheet name="Aktivitäten"/></sheets></workbook>',
+        ),
+        "xl/worksheets/sheet1.xml": strToU8(
+          "<worksheet><sheetData>" + excelRows + "</sheetData></worksheet>",
+        ),
+      }),
+    ),
+  });
+  await metric.selectOption("Öffnungsstunden (summiert)");
+  await p
+    .getByLabel("ImpactO-Einheit")
+    .selectOption({ label: "Jugendförderung" });
+  await p.getByText(/Aktualisiert „Öffnungsstunden/).waitFor();
+  await p.getByLabel(/Die Datei enthält/).check();
+  await click("Messstand übernehmen");
+  await hoursRow.getByText("5 h", { exact: true }).waitFor();
+  assert.equal(await hoursRow.count(), 1);
+  await hoursRow.click();
+  p.once("dialog", (d) => d.accept());
+  await click("StatO-Verknüpfung lösen");
+  await p.getByRole("button", { name: "Check-in", exact: true }).waitFor();
+  await click("Schließen");
+  await click("Aus StatO");
+  await file.setInputFiles(
+    "tests/fixtures/stato-testhaus-aktivitaeten-gefiltert-2026-01-01-bis-2026-03-31.csv",
+  );
+  await metric.selectOption("Öffnungsstunden (summiert)");
+  await p
+    .getByLabel("ImpactO-Einheit")
+    .selectOption({ label: "Jugendförderung" });
+  await p
+    .locator(".statsPicker select")
+    .last()
+    .selectOption({ label: "Öffnungsstunden (summiert) · Offene Tür" });
+  await p.getByLabel(/Die Datei enthält/).check();
+  await click("Kennzahl verknüpfen");
+  await hoursRow.getByText("4.5 h", { exact: true }).waitFor();
+  assert.equal(await hoursRow.count(), 1);
   await click("Kennzahl erstellen");
   await p.getByLabel("Titel").fill("Testwert");
   await p.getByLabel("Zielwert").fill("100");

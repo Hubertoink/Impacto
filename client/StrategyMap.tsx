@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -130,10 +130,12 @@ function Contributions({
   objective?: string;
 }) {
   const { filtered, active, detail, score } = useApp();
-  const [selected, choose] = useState<string | undefined>(objective);
+  const { view, changeView } = useApp();
+  const choose = (id: string) =>
+    changeView({ target: { ...view.target!, objective: id } });
   const rows = filtered.filter((i) => ancestors(i, active).has(goal.id));
   const objectives = rows.filter((i) => i.kind === "objective");
-  const chosen = selected ?? objectives[0]?.id;
+  const chosen = objective ?? objectives[0]?.id;
   function group(kind: Kind, label: string, Icon: LucideIcon) {
     const entries = rows.filter((i) => i.kind === kind);
     return (
@@ -247,12 +249,14 @@ function Contributions({
   );
 }
 export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
-  const { active, pillars, filtered, detail, filters, mapTarget } = useApp();
-  const [focus, update] = useState<MapTarget | undefined>(mapTarget),
-    [mode, setMode] = useState<"Strategie" | "Wirkung">("Strategie");
+  const { active, pillars, filtered, detail, filters, view, changeView } =
+    useApp();
+  const focus = view.target,
+    mode = view.impact ? "Wirkung" : "Strategie";
+  const setMode = (next: string) => changeView({ impact: next === "Wirkung" });
   const { tree, change } = useBranchMotion(focus?.root + "/" + focus?.goal);
   function setFocus(next?: MapTarget) {
-    change(() => update(next));
+    change(() => changeView({ target: next }));
   }
   const context = new Set(
     filtered.flatMap((i) => [i.id, ...ancestors(i, active)]),

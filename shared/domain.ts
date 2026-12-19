@@ -106,7 +106,7 @@ export const update = z.object({
   version: z.int().positive(),
 });
 export type Entry = z.infer<typeof input> & {
-  stato?: import("./stato.ts").AnnualValue | null;
+  stato?: import("./stato.ts").StatoSource | null;
   id: string;
   archived: boolean;
   version: number;

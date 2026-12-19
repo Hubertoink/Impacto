@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, ExternalLink } from "lucide-react";
 import { api, useApp, initial } from "./lib";
 import {
   blocked,
@@ -7,13 +7,16 @@ import {
   sourceNote,
   unitsByMetric,
 } from "../shared/stato";
+import { StatisticsPicker } from "./StatisticsPicker";
+import { statisticsFile, type StatisticsFile } from "./statoStatistics";
 import type { readStatoWorkbook } from "./statoWorkbook";
 
 export function StatoImport() {
-  const { state, filters, setFilters, refresh, close, notify } = useApp();
+  const { state, filters, setFilters, refresh, notify } = useApp();
   const units = state.units.filter((u) =>
     ["admin", "manager"].includes(state.access[u.id]),
   );
+  const [stats, setStats] = useState<StatisticsFile>();
   const [book, setBook] =
     useState<Awaited<ReturnType<typeof readStatoWorkbook>>>();
   const [selected, setSelected] = useState(0),
@@ -33,16 +36,28 @@ export function StatoImport() {
     : old?.stato && blocked(old.stato, source!);
   async function choose(file?: File) {
     setBook(undefined);
+    setStats(undefined);
     setError("");
     setSelected(0);
     if (!file) return;
     wait(true);
     try {
       const reader = await import("./statoWorkbook");
-      setBook(await reader.readStatoWorkbook(file));
+      if (/\.csv$/i.test(file.name)) setStats(await statisticsFile(file));
+      else {
+        const docs = await reader.documents(file);
+        if (
+          docs
+            .get("xl/workbook.xml")
+            ?.querySelector("sheet")
+            ?.getAttribute("name") === "Aktivitäten"
+        )
+          setStats(await statisticsFile(file, docs));
+        else setBook(await reader.readStatoWorkbook(file, docs));
+      }
     } catch {
       setError(
-        "Kein passender StatO-Export. Bitte die unveränderte Jahresziele-Datei auswählen (XLSX, maximal 2 MB).",
+        "Kein passender StatO-Export. Bitte die deutsche Aktivitätenliste ohne Zusatzmerkmale (CSV, XLSX) oder Jahresziele (XLSX) auswählen, maximal 2 MB.",
       );
     } finally {
       wait(false);
@@ -60,7 +75,6 @@ export function StatoImport() {
       });
       await refresh();
       setFilters({ ...initial, unit, period: source.year });
-      close();
       notify(
         old ? "StatO-Messstand aktualisiert" : "Kennzahl aus StatO angelegt",
       );
@@ -73,24 +87,50 @@ export function StatoImport() {
     <>
       <h2>
         <FileSpreadsheet />
-        Jahresziele aus StatO
+        Statistik aus StatO
       </h2>
       <p>
-        Exportiere in StatO die Jahresziele als Excel-Datei. Sie bleibt im
-        Browser. Nur der ausgewählte Messstand und die angezeigten Quelldaten
-        gelangen beim Bestätigen zu ImpactO.
+        Wähle in StatO die Einrichtung, den Zeitraum und nur durchgeführte
+        Aktivitäten aus. Exportiere die Aktivitätenliste als CSV oder Excel. Ein
+        Jahresziel ist dafür nicht nötig.
       </p>
+      <a
+        className="btn statoLink"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://app.stato-okja.de/statistics"
+      >
+        <ExternalLink />
+        Statistik in StatO öffnen
+      </a>
       <label>
         StatO-Export
         <input
           type="file"
-          accept=".xlsx"
+          accept=".xlsx,.csv"
           disabled={busy}
           onChange={(e) => choose(e.target.files?.[0])}
         />
       </label>
+      {stats ? (
+        <StatisticsPicker
+          book={stats}
+          busy={busy}
+          wait={wait}
+          fail={setError}
+        />
+      ) : (
+        !book && (
+          <small>
+            Auch Jahresziele aus Excel werden unterstützt. Die Datei bleibt im
+            Browser. Nur die bestätigte Kennzahl mit Quellenangaben wird
+            gespeichert.
+          </small>
+        )
+      )}
       {book && (
         <>
+          <h2>Jahresziele aus StatO</h2>
           <small>
             {book.organization} · {book.year} · {book.valid.length} geeignet ·{" "}
             {book.skipped} ausgelassen

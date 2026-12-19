@@ -18,6 +18,7 @@ export function Planning({ close }: { close: () => void }) {
   const [ready, setReady] = useState(false),
     [busy, wait] = useState(false),
     [dirty, mark] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, fail] = useState(""),
     [review, show] = useState<Review>();
   const port = useRef<MessagePort | null>(null),
@@ -44,14 +45,14 @@ export function Planning({ close }: { close: () => void }) {
     };
   }, []);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !editing) return;
     function warn(e: BeforeUnloadEvent) {
       e.preventDefault();
       e.returnValue = true;
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, editing]);
   useEffect(() => {
     if (!stored || ready) return;
     const timeout = setTimeout(
@@ -63,6 +64,23 @@ export function Planning({ close }: { close: () => void }) {
     );
     return () => clearTimeout(timeout);
   }, [stored, ready]);
+  useEffect(() => {
+    function guard(e: Event) {
+      if (review) {
+        e.preventDefault();
+        if (!busy) show(undefined);
+        return;
+      }
+      if (
+        busy ||
+        ((dirty || editing) &&
+          !window.confirm("Ungespeicherte Änderungen der Planung verwerfen?"))
+      )
+        e.preventDefault();
+    }
+    window.addEventListener("impacto:leave", guard);
+    return () => window.removeEventListener("impacto:leave", guard);
+  }, [dirty, editing, busy, review]);
   function leave() {
     if (busy) return;
     if (!ready) close();
@@ -75,6 +93,10 @@ export function Planning({ close }: { close: () => void }) {
     channel.port1.onmessage = async ({ data }) => {
       if (data.type === "ready") {
         setReady(true);
+        return;
+      }
+      if (data.type === "editing") {
+        setEditing(data.active);
         return;
       }
       if (data.type === "change") {

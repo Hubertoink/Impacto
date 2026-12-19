@@ -61,7 +61,7 @@ function cardStyle({ color, scope = "Dezentral" }: Appearance, type: string) {
 
 export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
   const { state, open } = useApp();
-  const [planning, plan] = useState(false);
+  const { view, changeView, close } = useApp();
   const [fold, collapse] = useState<Set<string>>(new Set());
   const [drag, pick] = useState<Unit>(),
     [target, over] = useState<string>(),
@@ -248,7 +248,7 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
   }
   return (
     <>
-      {planning && state.admin && <Planning close={() => plan(false)} />}
+      {view.planning && state.admin && <Planning close={close} />}
       <MapStage
         reset="org"
         org
@@ -267,7 +267,10 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
             </button>
             {state.admin && (
               <>
-                <button className="btn" onClick={() => plan(true)}>
+                <button
+                  className="btn"
+                  onClick={() => changeView({ planning: true })}
+                >
                   <GitFork />
                   Planung mit OrgadO
                 </button>

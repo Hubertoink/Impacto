@@ -1,3 +1,4 @@
+import { useApp } from "./lib";
 import {
   useState,
   useRef,
@@ -76,8 +77,10 @@ export function MapStage({
   const frame = useRef<HTMLDivElement>(null),
     tree = useRef<HTMLDivElement>(null);
   const pan = useRef<{ x: number; y: number } | null>(null);
-  const [full, expand] = useState(false),
-    [scale, zoom] = useState<number | null>(null),
+  const { view, changeView } = useApp();
+  const full = !!view.full,
+    expand = (v: boolean) => changeView({ full: v });
+  const [scale, zoom] = useState<number | null>(null),
     [auto, fit] = useState(1);
   const level = scale ?? auto;
   useLayoutEffect(() => {

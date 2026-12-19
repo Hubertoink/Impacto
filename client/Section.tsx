@@ -1,7 +1,7 @@
 import { OrgMap } from "./OrgMap";
 import { StrategyMap } from "./StrategyMap";
 import { ViewSwitch } from "./MapStage";
-import { useState } from "react";
+
 import {
   Archive,
   MapPinned,
@@ -33,6 +33,8 @@ import {
   FieldIcon,
   Avatar,
   pageKinds,
+  deadline,
+  labelPeriod,
   type Page,
   useApp,
   writable,
@@ -179,7 +181,8 @@ function Report() {
       "Typ",
       "Titel",
       "Organisation",
-      "Zeitraum",
+      "Berichtszeitraum",
+      "Frist bis",
       "Verantwortlich",
       "Status",
       "Fortschritt",
@@ -193,6 +196,7 @@ function Report() {
       i.title,
       unit(i.unit),
       i.period,
+      deadline(i)?.date ?? "",
       name(i.owner),
       i.status,
       score(i) == null ? "" : score(i) + " %",
@@ -328,9 +332,11 @@ function StrategyLink({ item }: { item: Entry }) {
 export default function Section({ page }: { page: Page }) {
   const { filtered, detail, state, score, name, unit, open } = useApp();
   const types = pageKinds[page] || [];
-  const [kind, select] = useState<Kind>(types[0]),
-    [archive, show] = useState(false);
-  const [list, setList] = useState(false);
+  const { view, changeView } = useApp();
+  const kind = view.kind ?? types[0],
+    archive = view.archive,
+    list = view.list;
+  const setList = (value: boolean) => changeView({ list: value, full: false });
   if (page === "Strategie" && !list) return <StrategyMap setList={setList} />;
   if (page === "Organisation")
     return list ? (
@@ -353,7 +359,7 @@ export default function Section({ page }: { page: Page }) {
           <button
             key={k}
             className={kind === k ? "active" : ""}
-            onClick={() => select(k)}
+            onClick={() => changeView({ kind: k })}
           >
             {
               {
@@ -386,7 +392,7 @@ export default function Section({ page }: { page: Page }) {
           <>
             <button
               className={"btn " + (archive ? "on" : "")}
-              onClick={() => show(!archive)}
+              onClick={() => changeView({ archive: !archive })}
             >
               <Archive />
               Archiv
@@ -410,7 +416,14 @@ export default function Section({ page }: { page: Page }) {
               <div className="grow">
                 <strong>{i.title}</strong>
                 <small>
-                  {unit(i.unit)} · {name(i.owner)} · {i.period}
+                  {unit(i.unit)} · {name(i.owner)} · {labelPeriod(i.period)}
+                  {i.data.due && (
+                    <span className={deadline(i)?.late ? "late" : undefined}>
+                      {" "}
+                      · Frist bis {deadline(i)?.date}
+                      {deadline(i)?.late ? " (überfällig)" : ""}
+                    </span>
+                  )}
                 </small>
               </div>
               {i.data.value != null && (

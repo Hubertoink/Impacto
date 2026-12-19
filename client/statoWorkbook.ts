@@ -9,7 +9,7 @@ function ensure(ok: unknown): asserts ok {
 
 // Read only the workbook name, shared strings and the first worksheet. Never
 // execute formulas, follow workbook links or upload the workbook itself.
-async function documents(file: File) {
+export async function documents(file: File) {
   ensure(file.size > 0 && file.size <= 2_000_000);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const result = new Map<string, Document>();
@@ -81,8 +81,11 @@ function parseRow(
   });
   return parsed.success ? parsed.data : undefined;
 }
-export async function readStatoWorkbook(file: File) {
-  const docs = await documents(file);
+export async function readStatoWorkbook(
+  file: File,
+  docs?: Map<string, Document>,
+) {
+  docs ??= await documents(file);
   ensure(
     docs
       .get("xl/workbook.xml")
