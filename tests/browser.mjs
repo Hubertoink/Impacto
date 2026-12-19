@@ -32,7 +32,115 @@ try {
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Demo öffnen");
   await p.locator(".chart").waitFor();
+  await click("Strategie");
+  await p.locator(".visionText").click();
+  await p.getByLabel("Unsere Vision").fill("Jugendliche bestimmen mit.");
+  await click("Speichern");
+  await p
+    .locator(".visionText")
+    .getByText("Jugendliche bestimmen mit.")
+    .waitFor();
+  await p.locator(".goalExpand").first().click();
+  await p
+    .locator(".mapGroup.decision")
+    .getByText("Jugendforen auf weitere Standorte ausweiten?")
+    .waitFor();
+  await p.locator(".mapGroup.kpi").getByText(/72 %/).waitFor();
+  await p.locator(".mapGroup.project .mapAdd").click();
+  assert.ok(
+    await p
+      .getByLabel("Jugendbeteiligung stärken", { exact: true })
+      .isChecked(),
+  );
+  await p.getByLabel("Titel").fill("Zweiter Workshop");
+  await click("Speichern");
+  await p.locator(".mapGroup.project").getByText("Zweiter Workshop").waitFor();
+  await p.getByTitle("Einpassen").click();
+  await click("Liste");
+  await click("Strategiekarte");
+  await click("Organisation");
+  await click("Aus OrgadO");
+  const orgado = {
+    format: "OrgadO-1",
+    variants: [
+      {
+        id: "ist",
+        name: "Ist-Stand",
+        units: [
+          { id: "root", name: "Organisation", parent: null },
+          {
+            id: "area",
+            name: "Bereich",
+            parent: "root",
+            people: [{ name: "VERTRAULICH" }],
+            tasks: "GESPERRT",
+          },
+        ],
+      },
+    ],
+  };
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "Test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(orgado)),
+    });
+  const request = p.waitForRequest((r) =>
+    r.url().endsWith("/integrations/orgado"),
+  );
+  await click("Struktur ergänzen");
+  assert.doesNotMatch((await request).postData(), /VERTRAULICH|GESPERRT/);
+  await p
+    .getByTitle("Untereinheit von Bereich anlegen", { exact: true })
+    .click();
+  assert.equal(
+    await p.locator("select[name=parent] option:checked").innerText(),
+    "Bereich",
+  );
+  await click("Abbrechen");
   await click("Kennzahlen");
+  await click("Aus StatO");
+  const file = p.locator("input[type=file]");
+  await file.setInputFiles({
+    name: "invalid.xlsx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("keine Daten"),
+  });
+  await p.getByRole("alert").waitFor();
+  await file.setInputFiles("tests/fixtures/Stato-Jahresziele-2026.xlsx");
+  await p.getByText(/3 geeignet · 1 ausgelassen/).waitFor();
+  await p
+    .getByRole("combobox", { name: "Jahresziel" })
+    .selectOption({ index: 1 });
+  await p.getByText("17,5 h", { exact: true }).waitFor();
+  await p
+    .getByRole("combobox", { name: "Jahresziel" })
+    .selectOption({ index: 0 });
+  await p
+    .getByLabel("In Jugendförderung zuordnen")
+    .selectOption({ label: "Jugendförderung" });
+  await p.getByText(/Abschlusswert beibehalten/).waitFor();
+  const posted = p.waitForRequest((r) =>
+    r.url().endsWith("/integrations/stato"),
+  );
+  await click("Als Kennzahl anlegen");
+  const payload = (await posted).postDataJSON();
+  assert.equal(payload.source.value, 1234);
+  assert.doesNotMatch(JSON.stringify(payload), /VERTRAULICH|GESPERRT|2234/);
+  await p
+    .locator(".record")
+    .filter({ hasText: "Besuche im Jugendtreff" })
+    .click();
+  await p.getByText("1234 Besuche", { exact: true }).last().waitFor();
+  await click("Schließen");
+  await click("Aus StatO");
+  await file.setInputFiles("tests/fixtures/Stato-Jahresziele-2026.xlsx");
+  await p
+    .getByText("Der gespeicherte StatO-Abschluss bleibt erhalten.")
+    .or(p.getByText("Dieser Stand wurde bereits übernommen."))
+    .waitFor();
+  await click("Schließen");
   await click("Kennzahl erstellen");
   await p.getByLabel("Titel").fill("Testwert");
   await p.getByLabel("Zielwert").fill("100");
@@ -78,7 +186,7 @@ try {
   }
   await click("Menü");
   await click("Organisation");
-  await p.getByText("Organisationseinheiten", { exact: true }).waitFor();
+  await p.locator(".orgNode").first().waitFor();
   await click("Mein Konto");
   await p.getByRole("menuitem", { name: "Abmelden" }).click();
   await p.getByRole("heading", { name: "Anmelden" }).waitFor();

@@ -19,7 +19,7 @@ export const parents: Record<Kind, Kind[]> = {
   kr: ["objective", "kpi"],
   kpi: ["impact", "goal"],
   impact: ["goal"],
-  project: ["objective", "impact"],
+  project: ["objective", "goal", "impact"],
   model: ["impact", "project"],
   observation: ["impact", "kpi"],
   decision: ["project", "goal", "observation"],
@@ -106,6 +106,7 @@ export const update = z.object({
   version: z.int().positive(),
 });
 export type Entry = z.infer<typeof input> & {
+  stato?: import("./stato.ts").AnnualValue | null;
   id: string;
   archived: boolean;
   version: number;
@@ -119,6 +120,7 @@ export type Check = Omit<z.infer<typeof update>, "version"> & {
 };
 export type Role = keyof typeof roles;
 export type Tenant = {
+  vision: string | null;
   id: string;
   name: string;
   slug: string;

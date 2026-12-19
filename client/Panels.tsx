@@ -19,6 +19,8 @@ import {
   writable,
 } from "./lib";
 import { states, kinds, type Entry } from "../shared/domain";
+import { OrgadoImport } from "./OrgadoImport";
+import { StatoImport } from "./StatoImport";
 import { AdminForm, Edit, Options, payload } from "./Forms";
 const labels: Record<string, string> = {
   description: "Beschreibung",
@@ -96,7 +98,7 @@ function Detail({ row }: { row: Entry }) {
       <div className="inline">
         {editable(row) && !row.archived && (
           <>
-            {["objective", "kr", "kpi"].includes(row.kind) && (
+            {!row.stato && ["objective", "kr", "kpi"].includes(row.kind) && (
               <button
                 className="btn primary"
                 onClick={() => open({ mode: "check", id: row.id })}
@@ -356,6 +358,9 @@ export default function Panels({
       tenant: "Mandant anlegen",
       search: "Globale Suche",
       notifications: "Hinweise",
+      vision: "Vision bearbeiten",
+      orgado: "OrgadO-Projekt übernehmen",
+      stato: "Aus StatO übernehmen",
       filters: "Filter",
       history: "Versionsverlauf",
       audit: "Änderungsprotokoll",
@@ -369,7 +374,12 @@ export default function Panels({
     fail("");
     try {
       const [path, data] = payload(panel, row, new FormData(e.currentTarget));
-      await api(path, data);
+      if (mode === "vision")
+        await api("admin/vision", {
+          vision: new FormData(e.currentTarget).get("vision"),
+          before: state.tenant.vision,
+        });
+      else await api(path, data);
       await refresh();
       close();
       notify("Gespeichert");
@@ -393,7 +403,11 @@ export default function Panels({
       </div>
       <div className="panelBody">
         {state.tenant.demo && <small>Fiktive Beispieldaten</small>}
-        {mode === "detail" && row ? (
+        {mode === "orgado" ? (
+          <OrgadoImport />
+        ) : mode === "stato" ? (
+          <StatoImport />
+        ) : mode === "detail" && row ? (
           <Detail row={row} />
         ) : mode === "filters" ? (
           <Filter />
@@ -412,6 +426,21 @@ export default function Panels({
           </>
         ) : mode === "help" ? (
           <>
+            <h2>Von der Vision zur Maßnahme</h2>
+            <p>
+              Öffne „Strategie“. Über das Plus an der Vision legst du ein
+              Handlungsfeld an. Das Plus darunter ergänzt ein strategisches
+              Ziel. Der Pfeil bei „Objectives“ zeigt Entscheidungen,
+              Initiativen, Ziele und Kennzahlen. Klappe die Beiträge eines
+              Objectives auf, um seine Key Results zu sehen.
+            </p>
+            <h2>Daten übernehmen</h2>
+            <p>
+              Die Administration kann unter „Organisation“ einen OrgadO-Stand
+              ergänzen. Unter „Kennzahlen“ können Leitung und Administration ein
+              StatO-Jahresziel aus Excel übernehmen und einem strategischen Ziel
+              zuordnen.
+            </p>
             <h2>Strategie und Ziele anlegen</h2>
             <p>
               Beginne unter „Erstellen“ mit einem Handlungsfeld. Verknüpfe ein
@@ -445,7 +474,12 @@ export default function Panels({
                 <p className="notice">
                   Bitte nur anonymisierte oder aggregierte Angaben erfassen.
                 </p>
-                <Edit item={row} kind={kind} check={mode === "check"} />
+                <Edit
+                  parent={panel.parent}
+                  item={row}
+                  kind={kind}
+                  check={mode === "check"}
+                />
               </>
             ) : (
               <AdminForm panel={panel} />

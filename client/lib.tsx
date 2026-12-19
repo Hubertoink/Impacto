@@ -63,7 +63,15 @@ export const pages = [
   "Administration",
 ] as const;
 export type Page = (typeof pages)[number];
-export const writable: Kind[] = ["pillar", "goal", "objective", "kr", "kpi"];
+export const writable: Kind[] = [
+  "pillar",
+  "goal",
+  "objective",
+  "kr",
+  "kpi",
+  "project",
+  "decision",
+];
 export const pageKinds: Partial<Record<Page, Kind[]>> = {
   Strategie: ["pillar", "goal"],
   Ziele: ["objective", "kr"],
@@ -80,6 +88,9 @@ export type Panel = {
     | "new"
     | "search"
     | "notifications"
+    | "vision"
+    | "orgado"
+    | "stato"
     | "filters"
     | "person"
     | "unit"
@@ -93,6 +104,7 @@ export type Panel = {
   kind?: Kind;
   title?: string;
   ids?: string[];
+  parent?: string;
 };
 export type Filters = {
   unit: string;
@@ -163,7 +175,8 @@ export function derive(state: State, f: Filters) {
   );
   const editable = (i: Entry) =>
     !(
-      state.access[i.unit] === "editor" && ["pillar", "goal"].includes(i.kind)
+      state.access[i.unit] === "editor" &&
+      ["pillar", "goal", "decision"].includes(i.kind)
     ) &&
     writable.includes(i.kind) &&
     !!state.access[i.unit] &&
@@ -260,7 +273,7 @@ export function Create({ kind }: { kind?: Kind }) {
   const make = (k: Kind) => open({ mode: "new", kind: k });
   const available = writable.filter(
     (k) =>
-      !["pillar", "goal"].includes(k) ||
+      !["pillar", "goal", "decision"].includes(k) ||
       Object.values(state.access).some((x) => x === "admin" || x === "manager"),
   );
   if (kind && !available.includes(kind)) return null;

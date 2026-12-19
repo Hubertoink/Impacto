@@ -17,6 +17,7 @@
     "@mui/material": "^7",
     "express": "^5",
     "express-rate-limit": "^8",
+    "fflate": "^0.8.4",
     "helmet": "^8",
     "lucide-react": "^0.577",
     "pg": "^8",

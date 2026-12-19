@@ -5,6 +5,8 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { transaction, tokenHash, matches, audit, password } from "./db.ts";
 import { Failure, allow, context, cookie, type Scope } from "./access.ts";
+import { importOrgado } from "./orgado.ts";
+import { importStato } from "./stato.ts";
 import { administer } from "./admin.ts";
 import { save, change } from "./items.ts";
 const dummy = await password(randomBytes(32).toString("hex"));
@@ -43,7 +45,7 @@ app.use(
     }
     next();
   },
-  express.json({ limit: "80kb" }),
+  express.json({ limit: "1mb" }),
 );
 app.get("/api/config", (req, res) =>
   res.json({ demo, session: !!req.headers.cookie?.match(/(?:^|; *)impacto=/) }),
@@ -145,6 +147,10 @@ app.use("/api", async (req, res) => {
         ).rows;
     }
     if (req.method === "POST") {
+      if (req.path === "/integrations/orgado")
+        return importOrgado(db, s, req.body);
+      if (req.path === "/integrations/stato")
+        return importStato(db, s, req.body);
       if (resource === "items")
         return id ? change(db, s, id, mode, req.body) : save(db, s, req.body);
       if (resource === "admin") return administer(db, s, id, req.body);

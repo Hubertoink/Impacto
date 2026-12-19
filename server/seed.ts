@@ -140,6 +140,12 @@ export async function initialize() {
       !(await db.query("SELECT 1 FROM tenant WHERE slug='demo'")).rowCount
     )
       await seedDemo(db);
+    await db.query(
+      "UPDATE tenant SET vision=$1 WHERE demo AND vision IS NULL",
+      [
+        "Junge Menschen gestalten ihre Stadt mit und haben die gleichen Chancen, sich zu entfalten.",
+      ],
+    );
   });
 }
 async function seedDemo(db: Db) {

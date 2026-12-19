@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS tenant (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), slug text UNIQUE NOT NULL, name text NOT NULL,
  demo boolean NOT NULL DEFAULT false, active boolean NOT NULL DEFAULT true
 );
+ALTER TABLE tenant ADD COLUMN IF NOT EXISTS vision text;
 CREATE TABLE IF NOT EXISTS org_unit (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL REFERENCES tenant,
  name text NOT NULL, parent uuid, UNIQUE(tenant,id), FOREIGN KEY (tenant,parent) REFERENCES org_unit(tenant,id)
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS checkin (
  at timestamptz NOT NULL DEFAULT now(), value double precision, status text NOT NULL, confidence int, note text NOT NULL,
  FOREIGN KEY(tenant,item) REFERENCES item(tenant,id), FOREIGN KEY(tenant,author) REFERENCES account(tenant,id)
 );
+ALTER TABLE item ADD COLUMN IF NOT EXISTS stato jsonb;
 ALTER TABLE item ADD COLUMN IF NOT EXISTS position bigint GENERATED ALWAYS AS IDENTITY;
 ALTER TABLE checkin ADD COLUMN IF NOT EXISTS definition jsonb;
 UPDATE checkin c SET definition = i.data - 'value' - 'interpretation' FROM item i WHERE c.tenant=i.tenant AND c.item=i.id AND c.definition IS NULL;

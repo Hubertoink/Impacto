@@ -13,6 +13,26 @@ export async function administer(
 ) {
   allow(s.admin);
   const { t, me, state } = s;
+  if (action === "vision") {
+    const { vision, before } = z
+      .object({
+        vision: z.string().trim().min(1).max(400),
+        before: z.string().nullable(),
+      })
+      .parse(body);
+    allow(
+      (
+        await db.query(
+          "UPDATE tenant SET vision=$2 WHERE id=$1 AND vision IS NOT DISTINCT FROM $3",
+          [t, vision, before],
+        )
+      ).rowCount,
+      "Die Vision wurde bereits geändert. Bitte neu laden.",
+      409,
+    );
+    await audit(db, t, me, "Vision geändert", t, { vision, before });
+    return { id: t };
+  }
   if (action === "tenant") {
     allow(s.platform);
     const r = z

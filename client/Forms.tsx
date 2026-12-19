@@ -24,19 +24,23 @@ export function Edit({
   item,
   kind,
   check,
+  parent,
 }: {
+  parent?: string;
   item?: Entry;
   kind: Kind;
   check: boolean;
 }) {
   const { state, active, filters } = useApp();
   const d = item?.data;
+  const linkedUnit = active.find((r) => r.id === parent)?.unit;
   const [qual, set] = useState(!!d?.qualitative);
   const numeric = kind === "kr" || kind === "kpi";
   const units = state.units.filter(
     (u) =>
       state.access[u.id] !== "reader" &&
-      (!["pillar", "goal"].includes(kind) || state.access[u.id] !== "editor"),
+      (!["pillar", "goal", "decision"].includes(kind) ||
+        state.access[u.id] !== "editor"),
   );
   const periods = [
     ...new Set([
@@ -51,6 +55,7 @@ export function Edit({
           Aktueller Wert
           <input
             name="value"
+            readOnly={!!item?.stato}
             type="number"
             step="any"
             defaultValue={d?.value ?? ""}
@@ -96,6 +101,12 @@ export function Edit({
     );
   return (
     <>
+      {item?.stato && (
+        <p>
+          Die Messung ist mit StatO verknüpft. Aktualisiere sie unter
+          „Kennzahlen → Aus StatO“.
+        </p>
+      )}
       <label>
         Titel
         <input
@@ -113,8 +124,12 @@ export function Edit({
         Organisationseinheit
         <select
           name="unit"
+          disabled={!!item?.stato}
           defaultValue={
-            item?.unit || filters.unit || units.find((u) => !u.parent)?.id
+            item?.unit ||
+            (units.some((u) => u.id === linkedUnit) ? linkedUnit : undefined) ||
+            filters.unit ||
+            units.find((u) => !u.parent)?.id
           }
         >
           {units.map((u) => (
@@ -139,7 +154,11 @@ export function Edit({
         </label>
         <label>
           Zeitraum
-          <select name="period" defaultValue={item?.period || filters.period}>
+          <select
+            name="period"
+            disabled={!!item?.stato}
+            defaultValue={item?.period || filters.period}
+          >
             {periods.map((p) => (
               <option value={p} key={p}>
                 {labelPeriod(p)}
@@ -158,9 +177,16 @@ export function Edit({
       )}
       {parents[kind].map((k, index) => {
         const choices = active.filter((i) => i.kind === k);
-        const required = index === 0 && kind !== "kpi";
+        const required =
+          index === 0 && ["kr", "objective", "goal"].includes(kind);
         return (
-          <details key={k} open={required}>
+          <details
+            key={k}
+            open={
+              required ||
+              choices.some((c) => c.id === parent || item?.links.includes(c.id))
+            }
+          >
             <summary>
               {kinds[k]} zuordnen {required ? "*" : "(optional)"}
             </summary>
@@ -173,7 +199,7 @@ export function Edit({
                     value={i.id}
                     defaultChecked={
                       item?.links.includes(i.id) ||
-                      (!item && filters.pillar === i.id)
+                      (!item && (parent || filters.pillar) === i.id)
                     }
                   />
                   {i.title}
@@ -194,7 +220,11 @@ export function Edit({
           </label>
           <label>
             Wirkungsebene
-            <select name="level" defaultValue={d?.level}>
+            <select
+              name="level"
+              disabled={!!item?.stato}
+              defaultValue={d?.level}
+            >
               <option value="">Ohne Zuordnung</option>
               <Options values={["Input", "Output", "Outcome", "Impact"]} />
             </select>
@@ -203,6 +233,7 @@ export function Edit({
             <input
               type="checkbox"
               name="qualitative"
+              disabled={!!item?.stato}
               checked={qual}
               onChange={(e) => set(e.target.checked)}
             />
@@ -242,6 +273,7 @@ export function Edit({
             Einheit
             <input
               name="measure"
+              readOnly={!!item?.stato}
               defaultValue={d?.measure}
               placeholder="z. B. Einrichtungen"
             />
@@ -258,7 +290,11 @@ export function Edit({
           </label>
           <label>
             Datenquelle
-            <input name="source" defaultValue={d?.source} />
+            <input
+              name="source"
+              readOnly={!!item?.stato}
+              defaultValue={d?.source}
+            />
           </label>
           <label>
             Rhythmus
@@ -296,6 +332,25 @@ export function AdminForm({ panel }: { panel: Panel }) {
       ? state.memberships.filter((m) => m.person === id)
       : [{ unit: root?.id, role: "reader" }],
   );
+  if (mode === "vision")
+    return (
+      <>
+        <label>
+          Unsere Vision
+          <textarea
+            required
+            maxLength={400}
+            rows={5}
+            name="vision"
+            defaultValue={state.tenant.vision ?? ""}
+          />
+        </label>
+        <p>
+          Das gemeinsame Zukunftsbild steht über den Handlungsfeldern und gilt
+          für den gesamten Mandanten.
+        </p>
+      </>
+    );
   if (mode === "password")
     return (
       <>
@@ -332,7 +387,10 @@ export function AdminForm({ panel }: { panel: Panel }) {
           {unit?.parent !== null && (
             <label>
               Übergeordnete Einheit
-              <select name="parent" defaultValue={unit?.parent || root.id}>
+              <select
+                name="parent"
+                defaultValue={unit?.parent || panel.parent || root.id}
+              >
                 {state.units
                   .filter((u) => u.id !== id)
                   .map((u) => (
@@ -462,6 +520,11 @@ export function payload(
       },
     ];
   if (mode === "new" || mode === "edit") {
+    if (row?.stato) {
+      f.unit = row.unit;
+      f.period = row.period;
+      f.level = "Output";
+    }
     const { title, owner, unit, period, status, ...data } = f;
     return [
       id ? "items/" + id + "/edit" : "items",

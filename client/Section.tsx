@@ -1,6 +1,10 @@
+import { OrgMap } from "./OrgMap";
+import { StrategyMap } from "./StrategyMap";
+import { ViewSwitch } from "./MapStage";
 import { useState } from "react";
 import {
   Archive,
+  FileInput,
   ChevronRight,
   Plus,
   Download,
@@ -23,7 +27,7 @@ import {
   useApp,
   writable,
 } from "./lib";
-function Organization() {
+function Organization({ setList }: { setList: (v: boolean) => void }) {
   const { state, open } = useApp();
   function branch(unit: Unit): React.ReactNode {
     const children = state.units.filter((u) => u.parent === unit.id);
@@ -47,7 +51,8 @@ function Organization() {
   return (
     <section className="card">
       <div className="cardHead">
-        <h2>Organisationseinheiten</h2>
+        <ViewSwitch list org onChange={setList} />
+        <div className="grow" />
         {state.admin && (
           <button
             className="btn primary"
@@ -262,11 +267,18 @@ function Report() {
   );
 }
 export default function Section({ page }: { page: Page }) {
-  const { filtered, detail, state, score, name, unit } = useApp();
+  const { filtered, detail, state, score, name, unit, open } = useApp();
   const types = pageKinds[page] || [];
   const [kind, select] = useState<Kind>(types[0]),
     [archive, show] = useState(false);
-  if (page === "Organisation") return <Organization />;
+  const [list, setList] = useState(false);
+  if (page === "Strategie" && !list) return <StrategyMap setList={setList} />;
+  if (page === "Organisation")
+    return list ? (
+      <Organization setList={setList} />
+    ) : (
+      <OrgMap setList={setList} />
+    );
   if (page === "Administration") return <Administration />;
   if (page === "Berichte") return <Report />;
   const items = (
@@ -275,6 +287,9 @@ export default function Section({ page }: { page: Page }) {
   return (
     <section className="card">
       <div className="cardHead tabs">
+        {page === "Strategie" && (
+          <ViewSwitch org={false} list onChange={setList} />
+        )}
         {types.map((k) => (
           <button
             key={k}
@@ -298,6 +313,16 @@ export default function Section({ page }: { page: Page }) {
           </button>
         ))}
         <div className="grow" />
+        {kind === "kpi" &&
+          !archive &&
+          Object.values(state.access).some((role) =>
+            ["manager", "admin"].includes(role),
+          ) && (
+            <button className="btn" onClick={() => open({ mode: "stato" })}>
+              <FileInput />
+              Aus StatO
+            </button>
+          )}
         {writable.includes(kind) && (
           <>
             <button

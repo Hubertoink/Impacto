@@ -74,7 +74,7 @@ export async function context(db: Db, req: Request) {
   ).rows;
   const rows = (
     await db.query<Entry>(
-      `SELECT i.id,kind,title,unit,owner,status,period,data,archived,version,
+      `SELECT i.id,kind,title,unit,owner,status,period,data,archived,version,stato,
  ARRAY(SELECT target FROM link WHERE tenant=i.tenant AND source=i.id) AS links
  FROM item i WHERE tenant=$1 ORDER BY i.position`,
       [t],

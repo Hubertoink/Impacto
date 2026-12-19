@@ -219,6 +219,123 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
     await reader("logout", {});
     await reader("state", undefined, 401);
   });
+  await t.test(
+    "StatO verweigert Fremdzugriff und schützt Stichtage und Abschlüsse",
+    async () => {
+      const path = "integrations/stato";
+      const source = {
+        organization: "Nord",
+        title: "Treff",
+        scope: "Offene Tür",
+        metric: "Besuche",
+        year: "2026",
+        asOf: "2026-03-31",
+        value: 1234,
+        status: "Festgelegt",
+        changed: false,
+        requirement: "Mindestens 2.000",
+      };
+      const body = { unit, source, version: 0 };
+      await demo(path, body, 403);
+      await editor(path, body, 403);
+      await other(
+        path,
+        { ...body, source: { ...source, review: "intern" } },
+        400,
+      );
+      await other(path, { ...body, source: { ...source, value: null } }, 400);
+      const result = await other(path, body);
+      const first = ((await other("state")) as State).items.find(
+        (r) => r.id === result.id,
+      )!;
+      assert.equal(first.data.value, 1234);
+      assert.equal(first.data.level, "Output");
+      assert.equal(first.data.target, undefined);
+      assert.equal(first.status, "Offen");
+      await other(path, body, 409);
+      await other(path, { ...body, version: 1 }, 409);
+      await other(
+        path,
+        { ...body, version: 1, source: { ...source, asOf: "2026-01-31" } },
+        409,
+      );
+      await other(
+        "items/" + result.id + "/check",
+        { version: 1, value: 8, note: "", status: "Offen", confidence: null },
+        409,
+      );
+      const closed = {
+        ...source,
+        asOf: "2026-12-31",
+        status: "Abgeschlossen",
+        value: 2000,
+        changed: true,
+      };
+      await other(path, { ...body, version: 1, source: closed });
+      await other(
+        path,
+        { ...body, version: 2, source: { ...closed, value: 2001 } },
+        409,
+      );
+      const latest: State = await other("state");
+      assert.equal(
+        latest.items.find((r) => r.id === result.id)?.data.value,
+        2000,
+      );
+      assert.equal(latest.checks.filter((r) => r.item === result.id).length, 2);
+      assert.equal(
+        (await other("history/" + result.id))[0].action,
+        "StatO-Import",
+      );
+    },
+  );
+  await t.test(
+    "OrgadO ergänzt nur neue Einheiten, Vision und Entscheidungen bleiben geschützt",
+    async () => {
+      const path = "integrations/orgado";
+      const nodes = [
+        { id: "root", parent: null, name: "Externe Wurzel" },
+        { id: "a", parent: "root", name: "Nord" },
+        { id: "b", parent: "a", name: "Offener Treff" },
+      ];
+      const body = { parent: unit, units: nodes, count: 1 };
+      await editor(path, body, 403);
+      await demo(path, body, 400);
+      await other(
+        path,
+        {
+          ...body,
+          units: [...nodes, { id: "loop", name: "Kreis", parent: "loop" }],
+        },
+        400,
+      );
+      await other(
+        path,
+        { ...body, units: [{ ...nodes[0], people: ["x"] }] },
+        400,
+      );
+      await other(path, body);
+      await other(path, body, 409);
+      const result: State = await other("state");
+      const north = result.units.filter((u) => u.name === "Nord");
+      assert.equal(north.length, 1);
+      assert.equal(
+        result.units.find((u) => u.name === "Offener Treff")?.parent,
+        north[0].id,
+      );
+      const vision = { vision: "Junge Menschen gestalten mit.", before: null };
+      await editor("admin/vision", vision, 403);
+      await other("admin/vision", vision);
+      await other("admin/vision", vision, 409);
+      assert.equal((await other("state")).tenant.vision, vision.vision);
+      assert.notEqual((await demo("state")).tenant.vision, vision.vision);
+      await editor(
+        "items",
+        { ...item, kind: "decision", unit: north[0].id },
+        403,
+      );
+    },
+  );
   await t.test("Mandantensperre beendet bestehende Sitzungen", async () => {
     await platform("admin/toggle", { id: b.tenant.id, active: false });
     await other("state", undefined, 401);

@@ -1,17 +1,47 @@
+import { sourceNote, type AnnualValue } from "../shared/stato.ts";
 import { z } from "zod";
 import { input, parents, update, type Entry } from "../shared/domain.ts";
 import { audit, type Db } from "./db.ts";
 import { allow, type Scope } from "./access.ts";
-export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
+export async function save(
+  db: Db,
+  s: Scope,
+  body: unknown,
+  existing?: Entry,
+  source?: AnnualValue,
+) {
   const { t, me, write, items, state } = s;
   const r = input.parse(body);
   write(r.unit);
-  if (["goal", "pillar"].includes(r.kind))
+  if (existing?.stato && !source) {
+    allow(
+      r.unit === existing.unit &&
+        r.period === existing.period &&
+        r.data.measure === existing.data.measure &&
+        r.data.source === existing.data.source &&
+        r.data.level === "Output" &&
+        !r.data.qualitative &&
+        r.data.value === existing.data.value,
+      "Einheit, Zeitraum und Messwert sind mit StatO verknüpft.",
+      409,
+    );
+  }
+  if (["goal", "pillar", "decision"].includes(r.kind))
     allow(
       s.access[r.unit] !== "editor" &&
         (!existing || s.access[existing.unit] !== "editor"),
     );
-  allow(["pillar", "goal", "objective", "kr", "kpi"].includes(r.kind));
+  allow(
+    [
+      "pillar",
+      "goal",
+      "objective",
+      "kr",
+      "kpi",
+      "project",
+      "decision",
+    ].includes(r.kind),
+  );
   if (existing) {
     write(existing.unit);
     allow(
@@ -60,12 +90,13 @@ export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
     r.status,
     r.period,
     r.data,
+    source ?? existing?.stato ?? null,
   ];
   const saved = (
     await db.query(
       existing
-        ? "UPDATE item SET unit=$2,owner=$3,kind=$4,title=$5,status=$6,period=$7,data=$8,version=version+1 WHERE tenant=$1 AND id=$9 RETURNING *"
-        : "INSERT INTO item(tenant,unit,owner,kind,title,status,period,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+        ? "UPDATE item SET unit=$2,owner=$3,kind=$4,title=$5,status=$6,period=$7,data=$8,stato=$9,version=version+1 WHERE tenant=$1 AND id=$10 RETURNING *"
+        : "INSERT INTO item(tenant,unit,owner,kind,title,status,period,data,stato) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
       existing ? [...args, existing.id] : args,
     )
   ).rows[0];
@@ -78,7 +109,8 @@ export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
     await db.query("INSERT INTO link VALUES($1,$2,$3)", [t, saved.id, target]);
   if (
     (r.kind === "kr" || r.kind === "kpi") &&
-    (!existing ||
+    (source ||
+      !existing ||
       r.data.value !== existing.data.value ||
       r.status !== existing.status ||
       r.data.target !== existing.data.target ||
@@ -96,15 +128,24 @@ export async function save(db: Db, s: Scope, body: unknown, existing?: Entry) {
         r.data.value,
         r.status,
         r.data.confidence,
-        r.data.interpretation || "Messstand erfasst",
+        source
+          ? sourceNote(source)
+          : r.data.interpretation || "Messstand erfasst",
         r.data,
       ],
     );
   }
-  await audit(db, t, me, existing ? "Bearbeitet" : "Angelegt", saved.id, {
-    ...saved,
-    links,
-  });
+  await audit(
+    db,
+    t,
+    me,
+    source ? "StatO-Import" : existing ? "Bearbeitet" : "Angelegt",
+    saved.id,
+    {
+      ...saved,
+      links,
+    },
+  );
   return { id: saved.id };
 }
 export async function change(
@@ -117,7 +158,8 @@ export async function change(
   const r = s.items.find((x) => x.id === id);
   allow(r);
   s.write(r.unit);
-  if (["goal", "pillar"].includes(r.kind)) allow(s.access[r.unit] !== "editor");
+  if (["goal", "pillar", "decision"].includes(r.kind))
+    allow(s.access[r.unit] !== "editor");
   if (mode === "edit") return save(db, s, body, r);
   const { t, me } = s;
   allow(
@@ -126,6 +168,7 @@ export async function change(
     409,
   );
   if (mode === "check") {
+    allow(!r.stato, "Messwerte über den StatO-Import aktualisieren.", 409);
     allow(!r.archived && ["objective", "kr", "kpi"].includes(r.kind));
     const c = update.parse(body);
     const numeric = r.kind !== "objective" && !r.data.qualitative;
