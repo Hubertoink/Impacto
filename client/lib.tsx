@@ -1,3 +1,4 @@
+import { localDay } from "../shared/personal";
 import type { View } from "./useNavigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Menu, MenuItem, Tooltip } from "@mui/material";
@@ -26,6 +27,7 @@ import {
   type Entry,
   type State,
   type Kind,
+  writable,
   kinds,
   impactStage,
   ownerIds,
@@ -65,16 +67,12 @@ export const labelPeriod = (s: string) =>
 export function deadline(item: Entry) {
   const due = item.data.due;
   if (!due) return null;
-  const now = new Date();
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
+  const today = localDay(new Date());
   const late = !item.archived && item.status !== "Abgeschlossen" && due < today;
   return { date: due.split("-").reverse().join("."), late };
 }
 export const pages = [
+  "Mein Bereich",
   "Übersicht",
   "Strategie",
   "Ziele",
@@ -87,15 +85,7 @@ export const pages = [
   "Team",
 ] as const;
 export type Page = (typeof pages)[number];
-export const writable: Kind[] = [
-  "pillar",
-  "goal",
-  "objective",
-  "kr",
-  "kpi",
-  "project",
-  "decision",
-];
+export { writable };
 export const pageKinds: Partial<Record<Page, Kind[]>> = {
   Strategie: ["pillar", "goal"],
   Ziele: ["objective", "kr"],

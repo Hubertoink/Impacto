@@ -12,6 +12,20 @@ export const kinds = {
   decision: "Entscheidung",
 };
 export type Kind = keyof typeof kinds;
+export const writable: Kind[] = [
+  "pillar",
+  "goal",
+  "objective",
+  "kr",
+  "kpi",
+  "project",
+  "decision",
+];
+export const requiredParent: Partial<Record<Kind, Kind>> = {
+  goal: "pillar",
+  objective: "goal",
+  kr: "objective",
+};
 export const parents: Record<Kind, Kind[]> = {
   pillar: [],
   goal: ["pillar"],

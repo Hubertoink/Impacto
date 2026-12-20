@@ -1,3 +1,4 @@
+import { QuickStatus } from "./StatusPill";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -13,7 +14,6 @@ import {
 import { mean, states, below, unitIds } from "../shared/domain";
 import {
   useApp,
-  Badge,
   FieldIcon,
   Avatar,
   Empty,
@@ -409,20 +409,22 @@ export default function Dashboard() {
           <span />
         </div>
         {pillars.map((i) => (
-          <button className="fieldRow" key={i.id} onClick={() => detail(i)}>
-            <strong>
-              <FieldIcon item={i} />
-              {i.title}
-            </strong>
+          <div className="fieldRow fieldItem" key={i.id}>
+            <button onClick={() => detail(i)}>
+              <strong>
+                <FieldIcon item={i} />
+                {i.title}
+              </strong>
+            </button>
             <span>{group(i).length}</span>
             <Bar v={score(i)} />
-            <Badge s={i.status} />
+            <QuickStatus item={i} />
             <span className="person">
               <Avatar id={i.owner} />
               <span title={owners(i)}>{owners(i)}</span>
             </span>
             <ChevronRight size={16} />
-          </button>
+          </div>
         ))}
         {!pillars.length && <Empty />}
       </section>

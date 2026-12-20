@@ -32,6 +32,29 @@ try {
   await p.goto(process.env.APP_ORIGIN);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Demo öffnen");
+  await p.locator(".nextTask").waitFor();
+  await p.locator(".nextTask .primary").click();
+  await p.locator(".checking .statusField .statusPill").click();
+  await p.getByRole("menuitem", { name: "Im Plan" }).click();
+  await p.locator(".checking .statusPill").getByText("Im Plan").waitFor();
+  await click("Abbrechen");
+  await p.locator(".nextTask .statusPill").getByText("Gefährdet").waitFor();
+  await p.locator(".myKeys").getByText("Gefährdet").click();
+  await p.locator(".statusReset").waitFor();
+  assert.equal(await p.locator(".taskCard .badge").count(), 4);
+  await p.locator(".statusReset").click();
+  await p.locator(".taskTabs").getByText("Messwerte").click();
+  await p.locator(".taskCard .bar").first().waitFor();
+  for (const width of [360, 390, 810, 1024, 1366]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Mein Bereich " + width,
+    );
+  }
+  await click("Übersicht");
   await p.locator(".chart").waitFor();
   await click("Strategie");
   await p.goBack();
@@ -157,11 +180,37 @@ try {
       ).stroke === "rgb(255, 255, 255)",
   );
   await p.locator(".mapGroup.project .mapAdd").click();
-  assert.ok(
-    await p
-      .getByLabel("Jugendbeteiligung stärken", { exact: true })
-      .isChecked(),
-  );
+  await p
+    .locator(".pickedLink")
+    .getByText("Jugendbeteiligung stärken")
+    .waitFor();
+  await click("Arbeitsziel hinzufügen");
+  assert.equal(await p.locator(".linkResults .fieldIcon").count(), 3);
+  await p.getByLabel("Arbeitsziel suchen").fill("Beteiligung und Demokratie");
+  await p.locator(".linkResults button").first().click();
+  assert.equal(await p.locator(".pickedLink").count(), 2);
+  await p.locator(".linkSuggestion").click();
+  assert.equal(await p.locator(".pickedLink").count(), 3);
+  await p.locator(".pickedLink button").last().click();
+  await click("Zielpfade");
+  await p
+    .locator(".goalPaths summary")
+    .getByText("Beteiligung und Demokratie")
+    .click();
+  await p
+    .locator(".goalPaths button")
+    .filter({ hasText: "Wirkungsziel" })
+    .first()
+    .click();
+  assert.equal(await p.locator(".pickedLink").count(), 3);
+  await click("Zielpfade schließen");
+  await p.locator(".statusField .statusPill").click();
+  await p.getByRole("menuitem", { name: "Gefährdet" }).click();
+  await p.getByTitle("Person hinzufügen", { exact: true }).click();
+  await p.locator(".assignPick").getByText("Sarah Klein").click();
+  await p.getByTitle("Miriam Weber entfernen").click();
+  await p.getByTitle("Person hinzufügen", { exact: true }).click();
+  await p.locator(".assignPick").getByText("Miriam Weber").click();
   await p.getByLabel("Titel").fill("Zweiter Workshop");
   await p.getByLabel("Frist bis").fill("2025-11-15");
   const reject = p.waitForEvent("dialog").then((d) => d.dismiss());
@@ -173,6 +222,8 @@ try {
   await p.locator(".mapGroup.project").getByText("Zweiter Workshop").click();
   await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
   await click("Bearbeiten");
+  assert.equal(await p.locator(".pickedLink").count(), 3);
+  await p.locator(".statusField .statusPill").getByText("Gefährdet").waitFor();
   await p.getByLabel("Frist bis").fill("");
   await click("Speichern");
   await p.locator(".facts").waitFor();
@@ -603,6 +654,16 @@ try {
   await p.getByLabel("Aktueller Wert").fill("3");
   await p.locator(".metricValues").getByText("70 %").waitFor();
   await click("Schließen");
+  await click("Mein Bereich");
+  await p.locator(".taskTabs").getByText("Maßnahmen").click();
+  const workshop = p
+    .locator(".taskCard")
+    .filter({ hasText: "Zweiter Workshop" });
+  await p.locator(".nextTask").getByText("Zweiter Workshop").waitFor();
+  assert.equal(await workshop.locator(".taskPeople .avatar").count(), 2);
+  await workshop.locator(".statusPill").click();
+  await p.getByRole("menuitem", { name: "Abgeschlossen" }).click();
+  await workshop.locator(".statusPill").getByText("Abgeschlossen").waitFor();
   await click("Team");
   await p.getByText("Profilbild ändern", { exact: true }).click();
   await p

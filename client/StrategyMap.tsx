@@ -1,3 +1,4 @@
+import { QuickStatus } from "./StatusPill";
 import { ImpactChain, StageLabel } from "./ImpactChain";
 import { useEffect, type CSSProperties } from "react";
 import {
@@ -20,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ancestors, kinds, type Entry, type Kind } from "../shared/domain";
-import { useApp, FieldIcon, Avatar, Bar, Badge, Empty } from "./lib";
+import { useApp, FieldIcon, Avatar, Bar, Empty } from "./lib";
 import { useBranchMotion } from "./useBranchMotion";
 import type { MapTarget } from "./lib";
 import { Branches, MapStage } from "./MapStage";
@@ -216,7 +217,11 @@ function Contributions({
                   )}
                 </p>
               )}
-              {kind === "decision" && <Badge s={item.status} />}
+              {kind !== "impact" && (
+                <div className="mapStatus">
+                  <QuickStatus item={item} />
+                </div>
+              )}
               {kind === "objective" && (
                 <>
                   <button

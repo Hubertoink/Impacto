@@ -1,3 +1,5 @@
+import { acceptsCheck } from "../shared/personal";
+import { QuickStatus } from "./StatusPill";
 import { Formatted, coverOf } from "./Media";
 import { ImpactChain, LevelOptions } from "./ImpactChain";
 import { useEffect, useState, type FormEvent } from "react";
@@ -217,13 +219,13 @@ function Detail({ row }: { row: Entry }) {
     <>
       <h1>{row.title}</h1>
       <div className="inline">
-        {writable.includes(row.kind) && <Badge s={row.status} />}
+        {writable.includes(row.kind) && <QuickStatus item={row} />}
         {score(row) != null && <Bar v={score(row)} />}
       </div>
       <div className="inline">
         {editable(row) && !row.archived && (
           <>
-            {!row.stato && ["objective", "kr", "kpi"].includes(row.kind) && (
+            {acceptsCheck(row) && (
               <button
                 className="btn primary"
                 onClick={() => open({ mode: "check", id: row.id })}
@@ -580,6 +582,20 @@ export default function Panels({
           </>
         ) : mode === "help" ? (
           <>
+            <h2>Mein Bereich</h2>
+            <p>
+              Hier findest du alles, wofür du allein oder gemeinsam
+              verantwortlich bist. Prüfe zuerst überfällige Fristen und
+              anstehende Termine. Mit einem Check-in hältst du den Stand fest.
+              Über die farbige Statusanzeige kannst du auch nur den Status
+              ändern.
+            </p>
+            <h2>Ziele zuordnen</h2>
+            <p>
+              Suche über das Plus nach einem Titel oder Handlungsfeld.
+              „Zielpfade“ zeigt, wie die Ziele zusammenhängen. Vorschläge
+              übernimmst du einzeln. Mit dem Kreuz löst du die Zuordnung.
+            </p>
             <h2>Von der Vision zur Maßnahme</h2>
             <p>
               Öffne „Strategie“. Über das Plus an der Vision legst du ein

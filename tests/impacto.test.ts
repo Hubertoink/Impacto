@@ -1,3 +1,4 @@
+import { personalWork } from "../shared/personal.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -216,6 +217,21 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
       owner: (await editor("state")).me,
     });
     assert.equal((await reader("state")).items.length, 1);
+    const before: State = await reader("state");
+    const path = "items/" + before.items[0].id + "/status";
+    const status = { version: before.items[0].version, status: "Gefährdet" };
+    await reader(path, status, 403);
+    await editor(path, { ...status, status: "ungültig" }, 400);
+    await editor(path, status);
+    await editor(path, status, 409);
+    const after: State = await reader("state");
+    assert.equal(after.items[0].status, "Gefährdet");
+    assert.deepEqual(after.items[0].data, before.items[0].data);
+    assert.deepEqual(after.checks, before.checks);
+    assert.equal(
+      (await editor("history/" + before.items[0].id))[0].action,
+      "Status geändert",
+    );
     await reader("org-planning", undefined, 403);
     await reader("logout", {});
     await reader("state", undefined, 401);
@@ -575,4 +591,43 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
     await other("state", undefined, 401);
     await other("login", { slug: "test", email, password }, 401);
   });
+});
+
+test("Eigene Fristen, geteilte Verantwortung und Status über den Jahreswechsel", () => {
+  const task = (
+    id: string,
+    due?: string,
+    status: Entry["status"] = "Offen",
+  ): Entry => ({
+    id,
+    title: id,
+    owner: "me",
+    unit: "here",
+    data: { due },
+    kind: "project",
+    period: "2026",
+    archived: false,
+    version: 1,
+    links: [],
+    status,
+  });
+  const rows = personalWork(
+    [
+      task("finished", "2026-01-01", "Abgeschlossen"),
+      task("critical", undefined, "Kritisch"),
+      task("soon", "2027-01-04"),
+      task("later", "2027-01-05"),
+      task("today", "2026-12-28"),
+      { ...task("other"), owner: "other" },
+      { ...task("archive"), archived: true },
+      { ...task("shared", "2026-12-27"), owner: "other", extraOwners: ["me"] },
+    ],
+    "me",
+    [],
+    new Date(2026, 11, 28, 23, 59),
+  );
+  assert.deepEqual(
+    rows.map((t) => t.item.id),
+    ["shared", "today", "soon", "critical", "later", "finished"],
+  );
 });

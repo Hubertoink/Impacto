@@ -1,13 +1,12 @@
+import { StatusField } from "./StatusPill";
+import { LinkPicker } from "./LinkPicker";
 import { ImagePicker, Description } from "./Media";
 import { LevelOptions } from "./ImpactChain";
 import { Assignments, readAssignments } from "./Assignments";
 import { CheckSummary } from "./CheckSummary";
 import { useState } from "react";
 import {
-  kinds,
   below,
-  parents,
-  states,
   categories,
   roles,
   type Kind,
@@ -42,11 +41,12 @@ export function Edit({
   const [value, setValue] = useState(d?.value ?? null);
   const linked = active.find((r) => r.id === parent);
   const linkedUnit = linked?.unit;
-  const period =
+  const [period, selectPeriod] = useState(
     item?.period ??
-    (linked?.period.startsWith(filters.period)
-      ? linked.period
-      : filters.period);
+      (linked?.period.startsWith(filters.period)
+        ? linked.period
+        : filters.period),
+  );
   const [qual, set] = useState(!!d?.qualitative);
   const numeric = kind === "kr" || kind === "kpi";
   const units = state.units.filter(
@@ -82,12 +82,7 @@ export function Edit({
           />
         </label>
       )}
-      <label>
-        Status
-        <select name="status" defaultValue={item?.status || "Offen"}>
-          <Options values={states} />
-        </select>
-      </label>
+      {check && <StatusField item={item} />}
       {["objective", "kr"].includes(kind) && (
         <details>
           <summary>Zuversicht einschätzen (optional)</summary>
@@ -159,69 +154,9 @@ export function Edit({
           Frist bis
           <input type="date" name="due" defaultValue={d?.due ?? ""} />
         </label>
-        <label>
-          Berichtszeitraum
-          <select name="period" disabled={!!item?.stato} defaultValue={period}>
-            {periods.map((p) => (
-              <option value={p} key={p}>
-                {labelPeriod(p)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <StatusField item={item} />
       </div>
-      {kind === "objective" && (
-        <label>
-          Priorität
-          <select name="priority" defaultValue={d?.priority || "Normal"}>
-            <Options values={["Hoch", "Normal", "Niedrig"]} />
-          </select>
-        </label>
-      )}
-      {parents[kind].map((k, index) => {
-        const choices = active.filter((i) => i.kind === k);
-        const required =
-          index === 0 && ["kr", "objective", "goal"].includes(kind);
-        return (
-          <details
-            key={k}
-            open={
-              required ||
-              choices.some((c) => c.id === parent || item?.links.includes(c.id))
-            }
-          >
-            <summary>
-              {kinds[k]} zuordnen {required ? "*" : "(optional)"}
-            </summary>
-            <div className="choices">
-              {choices.map((i) => (
-                <label key={i.id} className="tick">
-                  <input
-                    name="links"
-                    type="checkbox"
-                    value={i.id}
-                    defaultChecked={
-                      item?.links.includes(i.id) ||
-                      (!item && (parent || filters.pillar) === i.id)
-                    }
-                  />
-                  {i.title}
-                </label>
-              ))}
-              {!choices.length && <p>Noch kein Eintrag vorhanden.</p>}
-            </div>
-          </details>
-        );
-      })}
-      {numeric && (
-        <label>
-          Wirkungsebene
-          <select name="level" disabled={!!item?.stato} defaultValue={d?.level}>
-            <option value="">Ohne Zuordnung</option>
-            <LevelOptions />
-          </select>
-        </label>
-      )}
+      <LinkPicker kind={kind} item={item} parent={parent} period={period} />
       {kind === "kpi" && (
         <label className="tick">
           <input
@@ -317,10 +252,49 @@ export function Edit({
           </label>
         </details>
       )}
-      <label>
-        Fachliche Einschätzung
-        <textarea name="interpretation" defaultValue={d?.interpretation} />
-      </label>
+      <details className="advanced">
+        <summary>Weitere Angaben · {labelPeriod(period)}</summary>
+        <label>
+          Berichtszeitraum
+          <select
+            name="period"
+            disabled={!!item?.stato}
+            value={period}
+            onChange={(e) => selectPeriod(e.target.value)}
+          >
+            {periods.map((p) => (
+              <option value={p} key={p}>
+                {labelPeriod(p)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {kind === "objective" && (
+          <label>
+            Priorität
+            <select name="priority" defaultValue={d?.priority || "Normal"}>
+              <Options values={["Hoch", "Normal", "Niedrig"]} />
+            </select>
+          </label>
+        )}
+        {numeric && (
+          <label>
+            Wirkungsebene
+            <select
+              name="level"
+              disabled={!!item?.stato}
+              defaultValue={d?.level}
+            >
+              <option value="">Ohne Zuordnung</option>
+              <LevelOptions />
+            </select>
+          </label>
+        )}
+        <label>
+          Fachliche Einschätzung
+          <textarea name="interpretation" defaultValue={d?.interpretation} />
+        </label>
+      </details>
     </>
   );
 }

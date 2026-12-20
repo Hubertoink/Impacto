@@ -9,6 +9,9 @@ import {
 } from "./lib";
 
 export type View = {
+  personalGroup?: string;
+  personalStatus?: string;
+  personalLimit?: number;
   list?: boolean;
   gallery?: boolean;
   kind?: Kind;
@@ -28,7 +31,7 @@ export function useNavigation(state: State) {
     const example =
       state.tenant.demo && state.items.find((i) => i.kind === "objective");
     return {
-      page: "Übersicht",
+      page: "Mein Bereich",
       view: {},
       panels: [],
       filters: example

@@ -13,6 +13,15 @@ ImpactO verbindet Strategie, Ziele und fachliche Einschätzungen für die Kinder
 
 ## Bedienung
 
+**Leitlinie für den Alltag (80/20)**
+
+- **Mein Bereich** öffnet sich nach der Anmeldung. Die persönliche Ansicht enthält eigene und gemeinsam verantwortete Einträge innerhalb des gewählten Zeitraums und der gesetzten Filter. Die Organisation siehst du unter **Übersicht**.
+- **Als Nächstes** schlägt einen Schritt vor. Zuerst kommen überfällige Fristen, dann heute und in den nächsten sieben Tagen fällige Einträge. Danach folgen kritische und gefährdete Einträge, offene Entscheidungen und noch ausstehende erste Check-ins. Ohne eingetragene Frist entsteht keine Fälligkeit. Abgeschlossene Einträge bleiben in der Liste sichtbar.
+- **Mein Stand** lässt sich nach Status anklicken. Einträge wie Wirkungsziele haben keinen eigenen bearbeitbaren Status. Mit den Reitern über den Karten grenzt du die Auswahl weiter ein. Der Titel öffnet die Details, der Kartenlink führt zur Strategie.
+- **Status** lässt sich über die farbige Schaltfläche direkt aktualisieren. Die Änderung erscheint im Versionsverlauf, ohne einen neuen Messwert anzulegen. In Formularen gelten Änderungen erst nach dem Speichern.
+- **Ziele zuordnen** geht über das Plus mit Suche nach Titel, Handlungsfeld oder Einheit. Alternativ öffnest du die **Zielpfade**. Verwandte Ziele kannst du einzeln übernehmen. Das Kreuz entfernt nur die Zuordnung.
+- **Weitere Angaben** bündelt seltenere Einstellungen wie Berichtszeitraum, Priorität und Wirkungsebene. Die Messmethodik bleibt separat aufklappbar. Zeige bei neuen Funktionen zuerst den nächsten Handlungsschritt und lasse vertiefende Angaben bei Bedarf aufklappen.
+
 - **Organisation** bildet die Struktur unter einer Wurzel ab. Einheiten lassen sich anlegen, umbenennen, verschieben und ohne Verknüpfungen löschen. Eine Verschiebung ändert den Bereich der geerbten Rechte. Unter **Team** verwaltest du Konten, Mitgliedschaften, Sperren und Rollen.
 - **Strategie** beginnt mit einem Handlungsfeld und einem strategischen Ziel. Über **Erstellen** ergänzt du ein Arbeitsziel und ein oder mehrere Schlüsselergebnisse. Die Auswahl der verknüpften Ziele erlaubt mehrere Zuordnungen. Jahresziele sind auch in den zugehörigen Quartalen sichtbar.
 - **Kennzahlen** können unabhängig von Zielen bestehen. Quantitative Messreihen haben einen Ausgangswert und optional einen Zielwert. Qualitative Indikatoren erhalten Text statt Prozentwerten. Eine Verknüpfung zwischen Kennzahl und Schlüsselergebnis beschreibt den Bezug. Beide haben eigene Messreihen.

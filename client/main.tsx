@@ -4,6 +4,7 @@ import { ThemeProvider, createTheme, Drawer, Snackbar } from "@mui/material";
 import {
   ChevronDown,
   LayoutDashboard,
+  Home,
   Map,
   Target,
   ChartNoAxesCombined,
@@ -51,6 +52,8 @@ import {
 import { mountLivingField } from "./livingField/mount";
 import { fieldAppearance } from "./livingField/appearance";
 import { useNavigation } from "./useNavigation";
+import "./personal.css";
+import Personal from "./Personal";
 import Dashboard from "./Dashboard";
 import Section from "./Section";
 import Panels from "./Panels";
@@ -60,6 +63,7 @@ const theme = createTheme({
   palette: { primary: { main: "#6840dc" } },
 });
 const icons = {
+  "Mein Bereich": Home,
   Übersicht: LayoutDashboard,
   Strategie: Map,
   Ziele: Target,
@@ -174,7 +178,8 @@ function Workspace({
     [compact, toggle] = useState(false);
   const [listsOpen, expandLists] = useState<boolean>();
   const [message, notify] = useState("");
-  const expanded = listsOpen ?? page !== "Strategie";
+  const expanded =
+    listsOpen ?? (page !== "Strategie" && page !== "Mein Bereich");
   const app = derive(state, filters);
   useEffect(() => {
     show(false);
@@ -236,6 +241,7 @@ function Workspace({
       </div>
       <nav aria-label="Hauptnavigation">
         <h3>Arbeitsbereich</h3>
+        {navItem("Mein Bereich")}
         {navItem("Übersicht")}
         {navItem("Strategie")}
         {navItem("Berichte")}
@@ -433,7 +439,13 @@ function Workspace({
                     <SlidersHorizontal />
                     Filter{filtered ? " •" : ""}
                   </button>
-                  <Create />
+                  {![
+                    "Ziele",
+                    "Maßnahmen",
+                    "Kennzahlen",
+                    "Entscheidungen",
+                  ].includes(page) &&
+                    !(page === "Strategie" && view.list) && <Create />}
                 </div>
               )}
             </div>
@@ -458,7 +470,9 @@ function Workspace({
                   </button>
                 </div>
               )}
-            {page === "Übersicht" ? (
+            {page === "Mein Bereich" ? (
+              <Personal />
+            ) : page === "Übersicht" ? (
               <Dashboard />
             ) : (
               <Section key={page} page={page} />

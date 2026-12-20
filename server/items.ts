@@ -3,6 +3,9 @@ import { z } from "zod";
 import {
   input,
   parents,
+  writable,
+  requiredParent,
+  states,
   update,
   unitIds,
   ownerIds,
@@ -104,17 +107,7 @@ export async function save(
       s.access[r.unit] !== "editor" &&
         (!existing || s.access[existing.unit] !== "editor"),
     );
-  allow(
-    [
-      "pillar",
-      "goal",
-      "objective",
-      "kr",
-      "kpi",
-      "project",
-      "decision",
-    ].includes(r.kind),
-  );
+  allow(writable.includes(r.kind));
   if (existing) {
     write(existing.unit);
     allow(
@@ -136,9 +129,7 @@ export async function save(
       "Ungültige Verknüpfung.",
       400,
     );
-  const required = { goal: "pillar", objective: "goal", kr: "objective" }[
-    r.kind as string
-  ] as string | undefined;
+  const required = requiredParent[r.kind];
   if (required)
     allow(
       targets.some((p) => p!.kind === required),
@@ -239,7 +230,14 @@ export async function change(
     409,
   );
   let extra: Assignment = s.rows.find((i) => i.id === id)!;
-  if (mode === "unlink-stato") {
+  if (mode === "status") {
+    allow(!r.archived && writable.includes(r.kind));
+    const { status } = z.object({ status: z.enum(states) }).parse(body);
+    await db.query(
+      "UPDATE item SET status=$3,version=version+1 WHERE tenant=$1 AND id=$2",
+      [t, id, status],
+    );
+  } else if (mode === "unlink-stato") {
     allow(
       !r.archived &&
         r.stato &&
@@ -314,13 +312,15 @@ export async function change(
     db,
     t,
     me,
-    mode === "unlink-stato"
-      ? "StatO-Verknüpfung gelöst"
-      : mode === "check"
-        ? "Check-in"
-        : mode === "archive"
-          ? "Archiviert"
-          : "Wiederhergestellt",
+    mode === "status"
+      ? "Status geändert"
+      : mode === "unlink-stato"
+        ? "StatO-Verknüpfung gelöst"
+        : mode === "check"
+          ? "Check-in"
+          : mode === "archive"
+            ? "Archiviert"
+            : "Wiederhergestellt",
     id,
     {
       ...result,

@@ -554,7 +554,7 @@
 .checkFields details summary {
   font-size: 12px;
 }
-.checkFields label:only-of-type {
+.checkFields > .statusField:first-child {
   grid-column: 1/-1;
 }
 .checking .assignments {
@@ -637,4 +637,192 @@
 .chainNote {
   display: block;
   margin-top: 12px;
+}
+
+.badge,
+.btn.statusPill {
+  border-radius: 999px;
+}
+.btn.statusPill {
+  min-height: 28px;
+  width: max-content;
+  justify-self: start;
+  line-height: 1.45;
+  box-shadow: none;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid transparent;
+  gap: 3px;
+  padding: 0 7px 0 0;
+}
+.btn.statusPill .badge {
+  margin: 0;
+  padding: 4px 3px 4px 9px;
+}
+.btn.statusPill:hover,
+.btn.statusPill[aria-expanded="true"] {
+  border-color: currentColor;
+}
+.btn.statusPill svg {
+  width: 13px;
+  height: 13px;
+}
+.statusField {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  font-weight: 530;
+  font-size: 13px;
+}
+.statusField .statusPill {
+  min-height: 38px;
+  padding-inline: 5px 12px;
+}
+.statusField .badge {
+  font-size: 13px;
+}
+.mapStatus {
+  margin-top: 7px;
+}
+.fieldItem {
+  position: relative;
+}
+.fieldItem > button:first-child {
+  text-align: left;
+}
+.fieldItem > button:first-child:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.fieldItem .statusPill {
+  position: relative;
+}
+.fieldItem:hover {
+  background: #fafafd;
+}
+.recordLine > .badge,
+.recordLine > .statusPill {
+  margin-right: 12px;
+}
+.linkPicker,
+.linkGroup,
+.linkResults,
+.goalPaths {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.linkPicker {
+  border-block: 1px solid var(--thin);
+  padding: 14px 0;
+  gap: 12px;
+  font-size: 13px;
+}
+.linkHead,
+.pickedLink,
+.pickedLink button,
+.pathSwitch,
+.linkSuggestion,
+.linkResults button,
+.goalPaths button,
+.pathNode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.linkHead {
+  justify-content: space-between;
+}
+.pathSwitch,
+.linkSuggestion {
+  font-size: 12px;
+  font-weight: 530;
+  color: var(--purple);
+}
+.pickedLink,
+.goalPaths button,
+.pathNode,
+.linkResults button {
+  padding: 7px 9px;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 12.5px;
+}
+.pickedLink {
+  background: #f7f8fc;
+}
+.pickedLink button {
+  padding: 4px;
+  color: #686e82;
+  margin-left: auto;
+}
+.pickedLink button:hover,
+.linkResults button:hover,
+.goalPaths button:hover,
+.goalPaths button[aria-pressed="true"] {
+  color: var(--purple);
+  background: #f1edff;
+}
+.linkResults {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  max-height: 310px;
+  overflow: auto;
+  gap: 3px;
+}
+.linkResults small,
+.goalPaths small {
+  display: block;
+  font-size: 11.5px;
+}
+.linkResults > small {
+  padding: 8px;
+}
+.linkResults button > svg,
+.goalPaths button > svg {
+  margin-left: auto;
+  width: 16px;
+}
+.linkPicker .fieldIcon {
+  width: 25px;
+  height: 25px;
+}
+.linkPicker .fieldIcon svg {
+  width: 15px;
+}
+.goalPaths {
+  max-height: 350px;
+  overflow: auto;
+}
+.goalPaths details {
+  padding: 10px;
+  gap: 0;
+}
+.pathBranch {
+  margin-left: 11px;
+  border-left: 1px solid #d5c9f9;
+  padding-left: 7px;
+}
+.advanced[open] > * + * {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .recordLine > .statusPill,
+  .recordLine > .badge {
+    margin-right: 5px;
+  }
+  .recordLine .record {
+    padding-inline: 10px;
+  }
+  .recordLine .record > svg {
+    display: none;
+  }
+  .recordLine .grow {
+    min-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }

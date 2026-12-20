@@ -1,3 +1,4 @@
+import { QuickStatus } from "./StatusPill";
 import { StrategyCards } from "./StrategyCards";
 import { ImpactChain, StageLabel } from "./ImpactChain";
 import { OrgMap } from "./OrgMap";
@@ -28,7 +29,6 @@ import {
   api,
   Drop,
   type MapTarget,
-  Badge,
   Bar,
   Create,
   Empty,
@@ -288,7 +288,7 @@ function Report() {
     </section>
   );
 }
-function StrategyLink({ item }: { item: Entry }) {
+export function StrategyLink({ item }: { item: Entry }) {
   const { active, filtered, pillars, go } = useApp();
   const links = ancestors(item, active);
   links.add(item.id);
@@ -446,9 +446,10 @@ export default function Section({ page }: { page: Page }) {
                   </span>
                 )}
                 {score(i) != null && <Bar v={score(i)} />}
-                {writable.includes(kind) && <Badge s={i.status} />}
+
                 <ChevronRight />
               </button>
+              {writable.includes(kind) && <QuickStatus item={i} />}
               {!archive && <StrategyLink item={i} />}
             </div>
           ))

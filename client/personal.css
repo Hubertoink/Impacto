@@ -1,0 +1,375 @@
+.personal,
+.personalIntro,
+.taskGrid,
+.focusText,
+.taskCard,
+.personalEmpty,
+.myStatus {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.personal {
+  container-type: inline-size;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.personalIntro {
+  grid-template-columns: 1.75fr 1fr;
+}
+.nextTask {
+  display: flex;
+  justify-content: space-between;
+}
+.focusText,
+.myStatus,
+.personalEmpty {
+  padding: 22px 24px;
+}
+.focusText {
+  align-content: space-between;
+}
+.focusText h2,
+.pathSwitch,
+.taskAction,
+.taskTitle:hover,
+.focusTitle:hover {
+  color: var(--purple);
+}
+.focusText h2 {
+  font-size: 14px;
+}
+.focusTitle,
+.taskTitle {
+  text-align: left;
+  display: block;
+  font-weight: 630;
+  line-height: 1.32;
+  letter-spacing: -0.4px;
+  margin: 4px 0;
+}
+.focusTitle {
+  font-size: clamp(19px, 2.2cqw, 25px);
+}
+.focusText p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.personal .late {
+  color: #b32b42;
+}
+.focusButtons,
+.taskLine,
+.taskBottom,
+.taskPeople,
+.taskData small,
+.taskKind,
+.taskAction,
+.taskHeader,
+.taskTabs,
+.mySegments,
+.myKeys,
+.myKeys button,
+.statusReset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.focusButtons,
+.taskHeader,
+.taskTabs,
+.myKeys,
+.taskLine {
+  flex-wrap: wrap;
+}
+.focusButtons {
+  gap: 14px;
+}
+.nextTask img,
+.focusArt {
+  width: 32%;
+  min-width: 0;
+  flex: none;
+  object-fit: cover;
+}
+.focusArt {
+  background:
+    radial-gradient(circle at 85% 13%, #dfcbfe, transparent 58%),
+    linear-gradient(145deg, #f6f5ff, #dbdfff);
+  display: grid;
+  place-items: center;
+  color: #7955d6;
+}
+.focusArt svg,
+.personalEmpty > svg,
+.clearTask > svg {
+  width: 48px;
+  height: 48px;
+  stroke-width: 1.3;
+}
+.personalEmpty,
+.clearTask {
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 36px 22px;
+}
+.clearTask {
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.personalEmpty p {
+  max-width: 480px;
+  color: var(--muted);
+}
+.personalEmpty > svg,
+.clearTask > svg {
+  color: var(--purple);
+}
+.myStatus {
+  align-content: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.myStatus strong {
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 640;
+  letter-spacing: -1px;
+  margin-right: 4px;
+}
+.mySegments {
+  height: 12px;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.mySegments i,
+.myKeys i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+}
+.myKeys {
+  gap: 3px 8px;
+}
+.myKeys i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.myKeys button,
+.taskTabs button,
+.statusReset {
+  font-size: 12px;
+  padding: 6px;
+  border-radius: 6px;
+  color: #565c6c;
+}
+.myKeys b,
+.taskTabs b {
+  color: var(--ink);
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.myKeys button:hover,
+.myKeys [aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--fg);
+}
+.myKeys [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.taskHeader {
+  margin: 8px 0 -5px;
+}
+.taskTabs {
+  margin-left: auto;
+  gap: 4px;
+}
+.taskTabs button {
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.taskTabs b {
+  font-size: 11px;
+  margin-left: 4px;
+  color: inherit;
+}
+.taskTabs button:hover,
+.taskTabs [aria-pressed="true"],
+.statusReset {
+  color: #5d38c2;
+  background: var(--lilac);
+}
+.taskGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.taskCard {
+  padding: 17px 18px 12px;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.taskLine,
+.taskBottom {
+  justify-content: space-between;
+}
+.taskKind,
+.taskAction {
+  font-weight: 550;
+  font-size: 12px;
+}
+.taskKind {
+  color: #61677a;
+}
+.taskKind .fieldIcon {
+  width: 27px;
+  height: 27px;
+}
+.taskTitle {
+  font-size: 16px;
+}
+.taskData {
+  display: grid;
+  gap: 6px;
+}
+.taskData .bar span {
+  flex: 1;
+}
+.taskBottom {
+  padding-top: 9px;
+  border-top: 1px solid var(--thin);
+  min-height: 44px;
+}
+.taskPeople {
+  gap: 0;
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+.taskPeople .avatar {
+  width: 25px;
+  height: 25px;
+  font-size: 10px;
+}
+.taskPeople .avatar + .avatar {
+  margin-left: -7px;
+  outline: 2px solid white;
+  margin-right: 3px;
+}
+.taskAction {
+  margin-left: auto;
+  flex: none;
+  min-height: 30px;
+  gap: 5px;
+}
+.taskAction:hover {
+  text-decoration: underline;
+}
+.taskCard .strategyLink {
+  min-width: 0;
+  min-height: 30px;
+  font-size: 12px;
+  padding: 0 4px;
+  color: #686e82;
+}
+@container (max-width:950px) {
+  .taskGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nextTask img,
+  .focusArt {
+    width: 26%;
+  }
+  .focusText,
+  .myStatus {
+    padding: 18px;
+  }
+}
+@container (max-width:735px) {
+  .personalIntro {
+    grid-template-columns: 100%;
+  }
+  .taskTabs {
+    margin-left: 0;
+  }
+  .taskHeader {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+  }
+  .taskTabs {
+    grid-column: 1/-1;
+  }
+  .taskTabs button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .myStatus {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 9px;
+  }
+  .myStatus strong {
+    font-size: 19px;
+  }
+  .mySegments,
+  .myKeys {
+    grid-column: 1/-1;
+  }
+  .nextTask img,
+  .focusArt {
+    width: 32%;
+  }
+}
+@container (max-width:580px) {
+  .personal {
+    gap: 14px;
+  }
+  .taskGrid {
+    grid-template-columns: 100%;
+  }
+  .focusButtons {
+    gap: 8px;
+  }
+  .nextTask img,
+  .focusArt {
+    width: 23%;
+  }
+  .focusText {
+    gap: 11px;
+    padding: 16px;
+  }
+  .myKeys {
+    gap: 1px;
+  }
+  .taskCard {
+    gap: 9px;
+  }
+  .taskCard .strategyLink span {
+    display: inline;
+  }
+}
+@container (max-width:365px) {
+  .nextTask img,
+  .focusArt {
+    display: none;
+  }
+  .myStatus {
+    padding: 14px;
+  }
+  .taskCard .strategyLink span {
+    display: none;
+  }
+}
+
+.myStatus .s5 {
+  --tone: #8c99ae;
+  --bg: #edf2f8;
+  --fg: #394a63;
+}
