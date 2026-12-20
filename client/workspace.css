@@ -790,8 +790,40 @@
   border-left: 1px solid #d5c9f9;
   padding-left: 7px;
 }
-.advanced[open] > * + * {
+.optionalFields {
+  border: 0;
+  padding: 0;
+}
+.optionalFields[open] > * + * {
   margin: 0;
+}
+.optionalFields:not([open]) + .optionalFields {
+  margin-top: -7px;
+}
+.optionalFields > summary {
+  width: fit-content;
+  list-style: none;
+}
+.optionalFields > summary::-webkit-details-marker {
+  display: none;
+}
+.optionalFields > summary small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.optionalFields > summary:hover .assignAdd {
+  background: #e8e4fc;
+}
+.optionalFields > summary:focus-visible {
+  outline: none;
+}
+.optionalFields > summary:focus-visible .assignAdd {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.optionalFields[open] > summary svg {
+  transform: rotate(45deg);
 }
 @media (max-width: 600px) {
   .recordLine > .statusPill,

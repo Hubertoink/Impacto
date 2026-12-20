@@ -138,6 +138,28 @@ export type Workspace = ReturnType<typeof derive> & {
 };
 export const Ctx = createContext<Workspace>(null!);
 export const useApp = () => useContext(Ctx);
+export function OptionalFields({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="optionalFields">
+      <summary className="assignLabel">
+        <span>{label}</span>
+        <span className="assignAdd" aria-hidden="true">
+          <Plus size={16} />
+        </span>
+        {hint && <small>{hint}</small>}
+      </summary>
+      {children}
+    </details>
+  );
+}
 export function Brand() {
   return (
     <div className="brand">

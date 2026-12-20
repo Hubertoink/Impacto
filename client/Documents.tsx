@@ -17,7 +17,7 @@ import {
   type ProjectDocument,
   type Upload,
 } from "../shared/documents";
-import { api, useApp } from "./lib";
+import { api, useApp, OptionalFields } from "./lib";
 import type { Entry } from "../shared/domain";
 import "./documents.css";
 
@@ -39,10 +39,7 @@ export async function encodeFile(file: File): Promise<Upload> {
 }
 export function NewDocuments() {
   return (
-    <details className="addDocuments">
-      <summary>
-        <Paperclip size={16} /> Dateien & Links
-      </summary>
+    <OptionalFields label="Dateien & Links">
       <label>
         Datei bis 10 MB
         <input type="file" name="projectFile" accept={acceptFiles} />
@@ -55,7 +52,7 @@ export function NewDocuments() {
         Linkname (optional)
         <input name="projectLinkTitle" maxLength={200} />
       </label>
-    </details>
+    </OptionalFields>
   );
 }
 export async function withDocuments(form: FormData, data: unknown) {

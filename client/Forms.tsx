@@ -14,7 +14,14 @@ import {
   type Role,
   type Membership,
 } from "../shared/domain";
-import { useApp, cycles, year, type Panel, labelPeriod } from "./lib";
+import {
+  useApp,
+  cycles,
+  year,
+  type Panel,
+  labelPeriod,
+  OptionalFields,
+} from "./lib";
 import { unitTypes, scopes, colors } from "../shared/orgado";
 export function Options({ values }: { values: readonly string[] }) {
   return (
@@ -252,8 +259,7 @@ export function Edit({
           </label>
         </details>
       )}
-      <details className="advanced">
-        <summary>Weitere Angaben · {labelPeriod(period)}</summary>
+      <OptionalFields label="Weitere Angaben" hint={labelPeriod(period)}>
         <label>
           Berichtszeitraum
           <select
@@ -294,7 +300,7 @@ export function Edit({
           Fachliche Einschätzung
           <textarea name="interpretation" defaultValue={d?.interpretation} />
         </label>
-      </details>
+      </OptionalFields>
     </>
   );
 }

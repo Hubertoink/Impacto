@@ -409,6 +409,22 @@ try {
   await p.getByTitle("Miriam Weber entfernen").click();
   await p.getByTitle("Person hinzufügen", { exact: true }).click();
   await p.locator(".assignPick").getByText("Miriam Weber").click();
+  const optional = p.locator(".panel .optionalFields");
+  assert.equal(await optional.count(), 2);
+  for (const section of await optional.all()) {
+    assert.equal(
+      await section.evaluate((el) => getComputedStyle(el).borderTopWidth),
+      "0px",
+    );
+    await section.locator("summary .assignAdd").click();
+    assert.ok(await section.locator("label").first().isVisible());
+  }
+  await p
+    .locator("input[name=projectUrl]")
+    .fill("https://example.org/workshop");
+  await optional.last().locator("summary").press("Space");
+  await optional.first().locator("summary").press("Enter");
+  assert.equal(await p.locator(".optionalFields[open]").count(), 0);
   await p.getByLabel("Titel").fill("Zweiter Workshop");
   await p.getByLabel("Frist bis").fill("2025-11-15");
   const reject = p.waitForEvent("dialog").then((d) => d.dismiss());
@@ -425,6 +441,9 @@ try {
     .getByText("Zweiter Workshop")
     .click();
   await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
+  await p
+    .locator('.projectFiles a[href="https://example.org/workshop"]')
+    .waitFor();
   await click("Bearbeiten");
   assert.equal(await p.locator(".pickedLink").count(), 3);
   await p.locator(".statusField .statusPill").getByText("Gefährdet").waitFor();
