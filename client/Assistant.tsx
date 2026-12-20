@@ -1,8 +1,11 @@
 import { Description, Formatted } from "./Description";
+import { sourceLink } from "../shared/assistant";
 import {
   askStream,
   References,
   InlineQuestions,
+  WebApproval,
+  AnswerText,
   AttachmentEditor,
 } from "./ChatParts";
 import { encodeFile, checkFile } from "./Documents";
@@ -396,6 +399,33 @@ function Review({
             </label>
             {parent && <small>↳ {parent}</small>}
             {item && <strong>{item.title}</strong>}
+
+            {included &&
+              d.attachment?.type === "link" &&
+              a.web &&
+              a.web.sources.length > 1 && (
+                <label>
+                  Quelle für den Link
+                  <select
+                    value={d.attachment.url}
+                    onChange={(e) => {
+                      const source = a.web?.sources.find(
+                        (s) => s.url === e.target.value,
+                      );
+                      if (source) patch(i, { attachment: sourceLink(source) });
+                    }}
+                  >
+                    <option value="" disabled>
+                      Quelle wählen
+                    </option>
+                    {a.web.sources.map((s, j) => (
+                      <option key={s.url} value={s.url}>
+                        [{j + 1}] {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             {included && d.attachment && (
               <AttachmentEditor
                 attachment={d.attachment}
@@ -539,7 +569,7 @@ function Reply({
   initialFile,
 }: {
   latest: boolean;
-  send: (v: string) => void;
+  send: (v: string, approvedQuery?: string) => void;
   pending: boolean;
   initialFile?: File;
   thread: Thread;
@@ -555,7 +585,7 @@ function Reply({
   return (
     <div className="aiReply">
       <div className="aiQuestion">{a.question}</div>
-      <div className="aiAnswer">{a.text}</div>
+      <AnswerText answer={a} />
       {!!chart.length && (
         <div className="aiChart">
           <strong>Fortschritt · {labelPeriod(thread.filter.period)}</strong>
@@ -578,7 +608,20 @@ function Reply({
           initialFile={initialFile}
         />
       )}
-      {latest && <InlineQuestions answer={a} send={send} busy={pending} />}
+      {latest &&
+        !a.web &&
+        (a.research ? (
+          <WebApproval
+            query={a.research.query}
+            project={
+              app.active.find((x) => x.id === a.research?.project)?.title
+            }
+            send={send}
+            busy={pending}
+          />
+        ) : (
+          <InlineQuestions answer={a} send={send} busy={pending} />
+        ))}
       <References answer={a} entries={entries} />
       <small>{a.model}</small>
     </div>
@@ -652,7 +695,7 @@ export function Assistant({
     const el = scroll.current;
     if (el && partial && pinned.current) el.scrollTop = el.scrollHeight;
   }, [partial]);
-  async function send(inline?: string) {
+  async function send(inline?: string, approvedQuery?: string) {
     const question =
       inline ||
       text.trim() ||
@@ -675,6 +718,9 @@ export function Assistant({
           page,
           focus: focus?.id,
           hasFile: !!file,
+          web: approvedQuery
+            ? { approved: true, query: approvedQuery }
+            : undefined,
         },
         ctrl.signal,
         (delta) => {
@@ -860,7 +906,10 @@ export function Assistant({
                   <div className="aiAnswer aiPartial">{partial}</div>
                 ) : (
                   <span className="aiThinking" role="status">
-                    <Sparkles /> Ich arbeite daran …
+                    <Sparkles />{" "}
+                    {pending.startsWith("Websuche · ")
+                      ? "Ich prüfe öffentliche Quellen …"
+                      : "Ich arbeite daran …"}
                   </span>
                 )}
               </>

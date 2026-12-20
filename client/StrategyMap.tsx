@@ -1,5 +1,5 @@
 import { GoalProjects } from "./GoalProjects";
-import { Add, MapOwners, MapUnit } from "./MapActions";
+import { Add, ImpactAdd, MapOwners, MapUnit } from "./MapActions";
 import { coverOf } from "./Media";
 import { GoalDetail, GoalHeader } from "./GoalDetail";
 import { ImpactChain, StageLabel } from "./ImpactChain";
@@ -65,7 +65,7 @@ function FieldCard({ item }: { item: Entry }) {
           <MapUnit item={item} />
         </span>
       </button>
-      <Add kind={impact ? "kpi" : "goal"} parent={item} />
+      {impact ? <ImpactAdd parent={item} /> : <Add kind="goal" parent={item} />}
     </div>
   );
 }

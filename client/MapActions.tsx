@@ -1,6 +1,38 @@
-import { Building2, Plus } from "lucide-react";
+import {
+  Building2,
+  Plus,
+  Flag,
+  Layers,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import { ownerIds, kinds, type Entry, type Kind } from "../shared/domain";
-import { Avatar, useApp } from "./lib";
+import { Avatar, useApp, Drop } from "./lib";
+export function ImpactAdd({ parent }: { parent: Entry }) {
+  const { open, state } = useApp();
+  if (!Object.values(state.access).some((role) => role !== "reader"))
+    return null;
+  const choices = [
+    ["objective", Flag],
+    ["project", Layers],
+    ["kpi", ChartNoAxesCombined],
+  ] as const;
+  return (
+    <Drop
+      label={<Plus />}
+      arrow={false}
+      variant="mapAdd impactAdd"
+      menuClass="impactChoices"
+      title={"Beitrag hinzufügen · " + parent.title}
+      items={choices.map(([kind, Icon]) => [
+        <>
+          <Icon />
+          {kinds[kind]}
+        </>,
+        () => open({ mode: "new", kind, parent: parent.id }),
+      ])}
+    />
+  );
+}
 export function Add({
   kind,
   parent,

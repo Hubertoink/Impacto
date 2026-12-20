@@ -67,3 +67,48 @@ test("Stream trennt Werkzeuge, UTF-8 und Entwürfe vom sichtbaren Text", async (
     /unterbrochen/,
   );
 });
+
+import { researchWeb } from "../server/research.ts";
+test("Websuche verwirft unbelegte Links und meldet eine fehlende Suche", async (t) => {
+  const run = () =>
+    researchWeb(
+      "test",
+      "gpt-6.3-astra",
+      "medium",
+      new AbortController().signal,
+      "Handbuch",
+    );
+  const cite = {
+    type: "url_citation",
+    start_index: 0,
+    end_index: 1,
+    url: "https://example.org/",
+    title: "Handbuch",
+  };
+  let complete = true;
+  let text = "PDF https://example.org/";
+  let annotations: object[] = [];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      status: "completed",
+      output: [
+        { type: "web_search_call", status: complete ? "completed" : "failed" },
+        {
+          type: "message",
+          content: [{ type: "output_text", text, annotations }],
+        },
+      ],
+    }),
+  );
+  assert.deepEqual((await run()).sources, []);
+  annotations = [
+    { ...cite, url: "https://user:pass@example.org/" },
+    { ...cite, end_index: 999 },
+  ];
+  assert.deepEqual((await run()).sources, []);
+  annotations = [cite];
+  text = "KEIN_TREFFER";
+  assert.deepEqual((await run()).sources, []);
+  complete = false;
+  await assert.rejects(run, /Keine Websuche abgeschlossen/);
+});

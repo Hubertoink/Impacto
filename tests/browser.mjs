@@ -542,6 +542,23 @@ try {
   await p.locator(".selectedGoal .goalExpand").click();
   await click("Wirkungskarte");
   await p.locator(".impactEntries").first().waitFor();
+  const field = p.locator(".fieldBranch .pillarNode").first();
+  const impactTitle = await field.locator("strong").first().innerText();
+  for (const name of ["Arbeitsziel", "Maßnahme", "Kennzahl"]) {
+    await field.hover();
+    await field.locator(".impactAdd").click();
+    await p.getByRole("menuitem", { name, exact: true }).click();
+    await p.getByRole("heading", { name: name + " erstellen" }).waitFor();
+    await p
+      .locator(".pickedLink")
+      .getByText(impactTitle, { exact: true })
+      .waitFor();
+    assert.equal(
+      await p.locator(".pickedLink").count(),
+      name === "Arbeitsziel" ? 2 : 1,
+    );
+    await click("Schließen");
+  }
   await p.locator(".chain [data-stage=Output]").click();
   await p
     .locator(".panelBody .entryLink")

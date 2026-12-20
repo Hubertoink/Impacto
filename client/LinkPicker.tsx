@@ -98,16 +98,20 @@ export function LinkPicker({
 }) {
   const { active, state, filters, locations } = useApp();
   const allowed = parents[kind];
-  const [selected, set] = useState(
-    () =>
-      item?.links ??
-      active
-        .filter(
-          (i) =>
-            i.id === (parent || filters.pillar) && allowed.includes(i.kind),
-        )
-        .map((i) => i.id),
-  );
+  const [selected, set] = useState(() => {
+    if (item) return item.links;
+    const source = active.find(
+      (i) => i.id === (parent || filters.pillar) && allowed.includes(i.kind),
+    );
+    if (!source) return [];
+    if (kind === "objective" && source.kind === "impact") {
+      const goals = active.filter(
+        (i) => i.kind === "goal" && source.links.includes(i.id),
+      );
+      if (goals.length === 1) return [source.id, goals[0].id];
+    }
+    return [source.id];
+  });
   const [adding, add] = useState<Kind>();
   const [tree, show] = useState(false);
   const [query, search] = useState("");

@@ -359,6 +359,20 @@ body:has(.fullscreen) {
   background: #693ad9;
   color: white;
 }
+.mapAdd.impactAdd {
+  min-height: 23px;
+  padding: 0;
+  border-radius: 50%;
+}
+.fieldBranch > .pillarNode > .impactAdd[aria-expanded="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--purple);
+  color: white;
+}
+.impactChoices svg {
+  color: var(--purple);
+}
 .mapAdd svg {
   width: 14px;
   height: 14px;

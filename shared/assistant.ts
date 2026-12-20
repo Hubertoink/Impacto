@@ -59,7 +59,25 @@ export type Applied = {
   action: Draft["action"];
   attachment?: string;
 };
+export const searchQuery = z.string().trim().min(2).max(350);
+export const research = z.object({
+  query: searchQuery,
+  project: z.string().max(80).optional(),
+});
+export type WebSource = { title: string; url: string };
+export function sourceLink(source: WebSource) {
+  return {
+    type: "link" as const,
+    url: source.url,
+    title: source.title
+      .replace(/[\\/\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]+/g, " – ")
+      .trim()
+      .slice(0, 200),
+  };
+}
 export type Answer = {
+  research?: z.infer<typeof research>;
+  web?: { query: string; sources: WebSource[] };
   actions?: Applied[];
   followups?: Followup[];
   question: string;

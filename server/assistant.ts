@@ -1,3 +1,4 @@
+import { researchWeb } from "./research.ts";
 import { attach } from "./documents.ts";
 import { upload } from "../shared/documents.ts";
 import { derive } from "../shared/workspace.ts";
@@ -10,6 +11,9 @@ import { transaction, tokenHash, type Db, audit } from "./db.ts";
 import { change, save } from "./items.ts";
 import {
   options,
+  research,
+  searchQuery,
+  sourceLink,
   followup,
   defaults,
   selection,
@@ -223,9 +227,11 @@ const chat = z.object({
   page: z.string().max(80),
   focus: z.uuid().optional(),
   hasFile: z.boolean().optional(),
+  web: z.object({ approved: z.literal(true), query: searchQuery }).optional(),
 });
 const args = z.object({
   text: z.string().trim().min(1).max(16000),
+  research: research.nullish(),
   sources: z.array(z.string()).default([]),
   chart: z.array(z.string()).default([]),
   followups: z.array(followup).max(4).optional(),
@@ -246,13 +252,49 @@ async function ask(
       ? selected(await models(key, signal), "auto")
       : c.options.model;
   const tools = workspaceTools(s.state, q.filter, c.options);
+  if (q.web) {
+    const proposal = prior.at(-1)?.research;
+    allow(proposal, "Bitte zuerst die Websuche vorbereiten.", 409);
+    const { query } = q.web;
+    const { text, sources } = await researchWeb(
+      key,
+      model,
+      effort,
+      signal,
+      query,
+    );
+    const project = proposal.project;
+    const first = sources[0];
+    const drafts =
+      project && first
+        ? tools.prepare([
+            {
+              action: "attach",
+              ref: project,
+              kind: "project",
+              attachment: sourceLink(first),
+            },
+          ])
+        : [];
+    return {
+      question: "Websuche · " + query,
+      text,
+      model,
+      sources: project && tools.visible(project) ? [project] : [],
+      chart: [],
+      web: { query, sources },
+      drafts,
+    };
+  }
   const input: unknown[] = [
     ...prior.slice(-4).flatMap((a) => [
       { role: "user", content: a.question },
       {
         role: "assistant",
         content: JSON.stringify({
-          answer: a.text,
+          answer: a.web ? "Websuche abgeschlossen" : a.text,
+          webSources: a.web?.sources,
+          research: a.research,
           followups: a.followups,
           sources: a.sources,
           drafts: a.drafts.map(({ attachment, ...rest }) => ({
@@ -315,19 +357,47 @@ async function ask(
         );
         const ids = (list: string[], n: number) =>
           [...new Set(list.filter(tools.visible))].slice(0, n);
-        const drafts = tools.prepare(a.data.drafts);
+        const search = a.data.research;
+        if (
+          search?.project &&
+          !s.items.some(
+            (i) =>
+              i.kind === "project" &&
+              i.id === search.project &&
+              tools.visible(i.id),
+          )
+        )
+          delete search.project;
+        const drafts = search ? [] : tools.prepare(a.data.drafts);
+        const provided = new Set([
+          ...prior.flatMap(
+            (m) => m.web?.sources.map((source) => source.url) ?? [],
+          ),
+          ...[...prior.map((m) => m.question), q.question].flatMap((input) =>
+            (input.match(/https:\/\/[^\s<>"„“]+/gi) ?? []).flatMap((url) => [
+              url,
+              url.replace(/[).,!?]+$/, ""),
+            ]),
+          ),
+        ]);
+        const safeDrafts = drafts.filter((d) => {
+          if (d.attachment?.type !== "link") return true;
+          const url = d.attachment.url;
+          return !!url && provided.has(url);
+        });
         return {
           question: q.question,
           text:
             a.data.text +
-            (drafts.length < a.data.drafts.length
-              ? "\n\nEinige Entwürfe fehlen wegen unklarer Zuordnung oder fehlender Rechte."
+            (!search && safeDrafts.length < a.data.drafts.length
+              ? "\n\nEinige Entwürfe fehlen wegen unklarer Zuordnung, fehlender Rechte oder unbelegter Links."
               : ""),
           model,
-          followups: a.data.followups,
+          followups: search ? undefined : a.data.followups,
+          research: search ?? undefined,
           sources: ids(a.data.sources, 16),
           chart: ids(a.data.chart, 8),
-          drafts,
+          drafts: safeDrafts,
         };
       }
       input.push(...output, {
@@ -346,6 +416,12 @@ async function session(db: Db, req: Request, q: z.infer<typeof chat>) {
     c = await settings(db, s);
   allow(c && s.state.aiEnabled, "Keine KI-Verbindung eingerichtet.", 409);
   const old = q.id ? await thread(db, s, q.id) : undefined;
+  if (q.web)
+    allow(
+      old?.messages.at(-1)?.research,
+      "Diese Websuche ist nicht mehr offen.",
+      409,
+    );
   allow(
     (old?.messages.length ?? 0) === q.count &&
       (!old ||

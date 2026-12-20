@@ -693,6 +693,14 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         status: "",
         level: "",
       };
+      const project = before.items.find(
+        (i) =>
+          i.kind === "project" &&
+          !i.archived &&
+          i.period.startsWith(filter.period),
+      )!;
+      const publicQuery = "Berliner Qualitätshandbuch Jugendarbeit Original";
+      let searches = 0;
       const ask = {
         filter,
         page: "Strategie",
@@ -733,7 +741,63 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
               ],
             });
           if (data.tools[0].name === "ping") return fn("ping", {});
+
+          if (data.tools[0].type === "web_search") {
+            searches++;
+            assert.equal(data.tools.length, 1);
+            assert.equal(data.input, publicQuery);
+            assert.equal(data.tool_choice, "required");
+            assert.ok(!JSON.stringify(data).includes(project.id));
+            assert.ok(!JSON.stringify(data).includes(project.title));
+            const cite = {
+              type: "url_citation",
+              start_index: 7,
+              end_index: 10,
+              url: "https://example.org/handbuch",
+              title: "Handbuch",
+            };
+            return Response.json({
+              status: "completed",
+              output: [
+                { type: "web_search_call", status: "completed" },
+                {
+                  type: "message",
+                  content: [
+                    {
+                      type: "output_text",
+                      text: "Quelle (1)",
+                      annotations: [
+                        cite,
+                        { ...cite, url: "http://example.org/insecure" },
+                        cite,
+                      ],
+                    },
+                  ],
+                },
+              ],
+            });
+          }
           const last = data.input.at(-1);
+          if (
+            last.role === "user" &&
+            JSON.parse(last.content).question === "Handbuch verlinken"
+          )
+            return fn("answer", {
+              text: "Bitte prüfen.",
+              sources: [project.id],
+              research: { query: "Handbuch", project: project.id },
+              drafts: [
+                {
+                  action: "attach",
+                  ref: project.id,
+                  kind: "project",
+                  attachment: {
+                    type: "link",
+                    url: "https://example.org/unverified",
+                  },
+                },
+              ],
+            });
           if (last.type !== "function_call_output")
             return fn("detail", { id: metric.id });
           const item = JSON.parse(last.output);
@@ -821,6 +885,43 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
           7,
         );
         assert.equal((await demo("ai/history")).length, 1);
+
+        const web = { approved: true, query: publicQuery };
+        await demo("ai/chat", { ...ask, web }, 409);
+        const plan = await demo("ai/chat", {
+          ...ask,
+          question: "Handbuch verlinken",
+        });
+        assert.equal(plan.messages[0].research.project, project.id);
+        assert.equal(plan.messages[0].drafts.length, 0);
+        const confirm = {
+          ...ask,
+          id: plan.id,
+          count: 1,
+          question: "Websuche",
+          web,
+        };
+        await demo(
+          "ai/chat",
+          { ...confirm, web: { ...web, approved: false } },
+          400,
+        );
+        assert.equal(searches, 0);
+        const docs = "documents/" + project.id;
+        const initial = (await demo(docs)).length;
+        const result = (await demo("ai/chat", confirm)).messages[1];
+        assert.equal(searches, 1);
+        assert.equal(result.text, "Quelle [1]");
+        assert.equal(result.web.sources.length, 1);
+        assert.equal(
+          result.drafts[0].attachment.url,
+          "https://example.org/handbuch",
+        );
+        await demo("ai/chat", confirm, 409);
+        assert.equal(searches, 1);
+        assert.equal((await demo(docs)).length, initial);
+        await demo("ai/apply", { id: plan.id, index: 1, rows: result.drafts });
+        assert.equal((await demo(docs)).length, initial + 1);
         await demo("ai/remove", {});
         assert.equal((await demo("state")).aiEnabled, false);
         assert.equal(

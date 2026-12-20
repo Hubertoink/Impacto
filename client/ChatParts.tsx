@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import {
+  Globe,
   ArrowUpRight,
   BookOpen,
   Check,
@@ -195,6 +196,22 @@ export function InlineQuestions({
           />
         </div>
       ))}
+      {questions.some((f) =>
+        /https:|\b(?:url|link|webadresse)\b/i.test(f.question),
+      ) && (
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() =>
+            send(
+              "Bitte bereite eine Websuche nach der fehlenden Quelle zur Freigabe vor. Falls es um eine Maßnahme geht, schlage den gefundenen Link als Anhang vor.",
+            )
+          }
+        >
+          <Globe /> Websuche vorbereiten
+        </button>
+      )}
       <button className="btn primary" disabled={busy || !reply}>
         <CornerDownLeft />
         {questions.length === 1 ? "Antwort senden" : "Antworten senden"}
@@ -274,5 +291,108 @@ export function AttachmentEditor({
         </label>
       )}
     </div>
+  );
+}
+
+export function WebApproval({
+  query,
+  project,
+  send,
+  busy,
+}: {
+  query: string;
+  project?: string;
+  send: (message: string, query: string) => void;
+  busy: boolean;
+}) {
+  const [value, setValue] = useState(query);
+  const [hidden, hide] = useState(false);
+  const term = value.trim();
+  if (hidden)
+    return (
+      <button className="btn" onClick={() => hide(false)} disabled={busy}>
+        <Globe /> Suchauftrag anzeigen
+      </button>
+    );
+  return (
+    <section className="aiInline aiResearch">
+      <label>
+        <strong>
+          <Globe /> Websuche
+        </strong>
+        <textarea
+          aria-label="Suchauftrag"
+          rows={3}
+          maxLength={350}
+          disabled={busy}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </label>
+      {project && <small>Link vorschlagen für „{project}“</small>}
+      <small>
+        Nur dieser Suchauftrag geht an die OpenAI-Websuche. Bitte entferne
+        interne Angaben. Es können API-Kosten entstehen.
+      </small>
+      <footer>
+        <button
+          className="btn ghost"
+          disabled={busy}
+          onClick={() => hide(true)}
+        >
+          Überspringen
+        </button>
+        <button
+          className="btn primary"
+          disabled={busy || term.length < 2}
+          onClick={() => send("Websuche · " + term, term)}
+        >
+          Suche freigeben
+        </button>
+      </footer>
+    </section>
+  );
+}
+
+export function AnswerText({ answer }: { answer: Answer }) {
+  const sources = answer.web?.sources;
+  if (!sources?.length) return <div className="aiAnswer">{answer.text}</div>;
+  return (
+    <>
+      <div className="aiAnswer">
+        {answer.text.split(/(\[\d+\])/g).map((part, i) => {
+          const source = i % 2 ? sources[Number(part.slice(1, -1)) - 1] : null;
+          return source ? (
+            <a
+              className="aiCitation"
+              key={i}
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={source.title}
+            >
+              {part}
+            </a>
+          ) : (
+            part
+          );
+        })}
+      </div>
+      <section className="aiWebSources">
+        <strong>
+          <Globe /> Webquellen
+        </strong>
+        {sources.map((s, i) => (
+          <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">
+            <b>[{i + 1}]</b>
+            <span>
+              {s.title}
+              <small>{new URL(s.url).hostname}</small>
+            </span>
+            <ArrowUpRight />
+          </a>
+        ))}
+      </section>
+    </>
   );
 }

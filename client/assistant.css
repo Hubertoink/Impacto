@@ -606,3 +606,60 @@ html:has(.aiDock) {
 html:has(.aiDock):not(:has(body:hover)) {
   scrollbar-color: #9685ce99 transparent;
 }
+
+.aiResearch,
+.aiWebSources {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.aiResearch strong,
+.aiWebSources strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5530ba;
+}
+.aiResearch textarea {
+  border-radius: 10px;
+  resize: vertical;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.aiResearch small,
+.aiWebSources small {
+  display: block;
+  color: #615b7d;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.aiResearch footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.aiWebSources a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 9px;
+  border-radius: 12px;
+  padding: 10px;
+  background: #ffffffa8;
+  text-decoration: none;
+}
+.aiCitation,
+.aiWebSources a {
+  color: #512cba;
+}
+.aiCitation {
+  font-weight: 600;
+  margin-inline: 3px;
+  text-underline-offset: 2px;
+}
+.aiWebSources a:hover {
+  background: #fff;
+  text-decoration: underline;
+}
