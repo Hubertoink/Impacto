@@ -76,6 +76,8 @@ Unter **Organisation** kannst du Zweige ein- und ausklappen. Die Liste zeigt die
 
 ### Navigation und Termine
 
+Am Desktop kannst du die Seitenleiste über das Symbol neben **Arbeitsbereich** ein- und ausklappen. **Filter** öffnet die Auswahl direkt am Button. Du kannst mehrere Kriterien kombinieren und mit **Anwenden** übernehmen. Escape oder ein Klick außerhalb verwirft die Änderungen. **Zurücksetzen** entfernt alle Filter und behält den gewählten Zeitraum bei.
+
 Browser-Zurück und -Vorwärts funktionieren im aktuellen Arbeitsbereich für Seiten, Listen, Strategieansichten, einzelne Zweige und übereinander geöffnete Detailansichten. Beim Neuladen im selben Tab bleiben die aktuelle Seite, Filter, Unteransichten und geöffnete Eintragsdetails erhalten. Dazu enthält der Browserverlauf die Ansichtseinstellungen und IDs für Arbeitsbereich, Konto und Einträge. Titel, Suchtexte, Chatnachrichten und ungespeicherte Formulareingaben werden dort nicht abgelegt. Beim erneuten Laden prüft ImpactO die verfügbaren Einträge anhand der aktuellen Berechtigungen.
 
 **Frist bis** ist ein optionaler Kalendertag. Nach Ablauf erscheinen offene Einträge unter „Hinweise“. Das ändert ihren fachlichen Status nicht automatisch. Der **Berichtszeitraum** ordnet die Einträge einem Jahr oder Quartal zu. Beide Angaben sind unabhängig, etwa bei einer Jahresauswertung mit Abgabefrist im Januar des Folgejahres.

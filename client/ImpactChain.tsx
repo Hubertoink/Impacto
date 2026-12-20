@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useApp } from "./lib";
 import { impactStage, type Entry } from "../shared/domain";
 
-const levels = [
+export const levels = [
   ["Input", "Ressourcen", "Was setzen wir ein?"],
   ["Output", "Leistungen", "Was bieten wir an?"],
   ["Outcome", "Veränderung", "Was verändert sich für junge Menschen?"],

@@ -16,11 +16,9 @@ import {
   Network,
   Users,
   Gavel,
-  PanelLeft,
   Search,
   Bell,
   CalendarDays,
-  SlidersHorizontal,
   LogOut,
   Building2,
   KeyRound,
@@ -60,6 +58,7 @@ import Personal from "./Personal";
 import Dashboard from "./Dashboard";
 import Section from "./Section";
 import Panels from "./Panels";
+import FilterMenu from "./FilterMenu";
 const theme = createTheme({
   typography: { fontFamily: '"Inter Variable",sans-serif', fontSize: 13 },
   shape: { borderRadius: 7 },
@@ -244,7 +243,21 @@ function Workspace({
         </button>
       </div>
       <nav aria-label="Hauptnavigation">
-        <h3>Arbeitsbereich</h3>
+        <h3 className="workspaceLabel">
+          <span>Arbeitsbereich</span>
+          <button
+            type="button"
+            className="icon railToggle desktop"
+            aria-label="Seitenleiste umschalten"
+            title={
+              compact ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"
+            }
+            aria-expanded={!compact}
+            onClick={() => toggle(!compact)}
+          >
+            <PanelLeftClose />
+          </button>
+        </h3>
         {navItem("Mein Bereich")}
         {navItem("Übersicht")}
         {navItem("Strategie")}
@@ -314,13 +327,7 @@ function Workspace({
         </Drawer>
         <div className="workspace">
           <header>
-            <button
-              className="icon desktop"
-              aria-label="Seitenleiste umschalten"
-              onClick={() => toggle(!compact)}
-            >
-              {compact ? <PanelLeft /> : <PanelLeftClose />}
-            </button>
+            <div className="headerSplash" aria-hidden="true" />
             <button
               className="icon mobile"
               aria-label="Menü"
@@ -328,7 +335,6 @@ function Workspace({
             >
               <Menu />
             </button>
-            <i />
             <Drop
               variant="flat org"
               label={
@@ -442,13 +448,7 @@ function Workspace({
                       filters.period === p,
                     ])}
                   />
-                  <button
-                    className={"btn" + (filtered ? " on" : "")}
-                    onClick={() => open({ mode: "filters" })}
-                  >
-                    <SlidersHorizontal />
-                    Filter{filtered ? " •" : ""}
-                  </button>
+                  <FilterMenu key={page + JSON.stringify(filters)} />
                   {![
                     "Ziele",
                     "Maßnahmen",

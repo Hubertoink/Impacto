@@ -97,7 +97,6 @@ export type Panel = {
     | "vision"
     | "orgado"
     | "stato"
-    | "filters"
     | "person"
     | "unit"
     | "tenant"

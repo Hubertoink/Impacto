@@ -46,6 +46,32 @@ try {
       return [r.left, r.right];
     });
   const initialPosition = await position();
+  const header = p.locator("header");
+  const toggleRail = p.locator(".workspaceLabel .railToggle");
+  assert.equal(
+    await header.evaluate((el) => getComputedStyle(el).backgroundColor),
+    await p
+      .locator(".rail aside")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  assert.equal(
+    await p
+      .locator(".rail aside")
+      .evaluate((el) => getComputedStyle(el).borderRightWidth),
+    "0px",
+  );
+  await header.locator(".headerSplash").waitFor();
+  await toggleRail.click();
+  await p.waitForFunction(
+    () => document.querySelector(".rail").offsetWidth === 72,
+  );
+  assert.equal(await toggleRail.getAttribute("aria-expanded"), "false");
+  await toggleRail.click();
+  await p.waitForFunction(
+    () => document.querySelector(".rail").offsetWidth === 236,
+  );
+  await p.waitForTimeout(100);
+
   const overflows = () =>
     p.evaluate(() => document.documentElement.scrollHeight > innerHeight);
   assert.ok(await overflows());
@@ -1121,11 +1147,24 @@ try {
     .waitFor();
   assert.equal(await workProjects.count(), 1);
   await click("Übersicht");
+  const previousFilters = await p.locator(".chips").allTextContents();
+  const previousCount = await p.locator(".filterToggle").innerText();
   await click("Filter");
-  await p
-    .getByLabel("Zielstatus", { exact: false })
-    .first()
-    .selectOption({ label: "Kritisch" });
+  const filter = p.getByRole("dialog", { name: "Filter", exact: true });
+  await filter.waitFor();
+  assert.equal(await p.locator(".panelBody").count(), 0);
+  await click("Zielstatus");
+  await click("Kritisch");
+  await p.keyboard.press("Escape");
+  await filter.waitFor({ state: "detached" });
+  assert.equal(await p.locator(".filterToggle").innerText(), previousCount);
+  assert.deepEqual(
+    await p.locator(".chips").allTextContents(),
+    previousFilters,
+  );
+  await click("Filter");
+  await click("Zielstatus");
+  await click("Kritisch");
   await click("Anwenden");
   await p.locator(".ring strong").getByText("2", { exact: true }).waitFor();
   for (const width of [1440, 1024, 810, 390, 360]) {
@@ -1137,6 +1176,13 @@ try {
       "Überbreite bei " + width,
     );
   }
+  await click("Filter");
+  await click("Wirkungsebene");
+  const bounds = await filter.boundingBox();
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 360);
+  await click("Zurücksetzen");
+  await filter.waitFor({ state: "detached" });
+  assert.equal(await p.locator(".filterToggle b").count(), 0);
   await click("Menü");
   await click("Organisation");
   await p.locator(".orgNode").first().waitFor();

@@ -4,7 +4,7 @@ import { acceptsCheck } from "../shared/personal";
 import { QuickStatus } from "./StatusPill";
 import { coverOf } from "./Media";
 import { Formatted } from "./Description";
-import { ImpactChain, LevelOptions } from "./ImpactChain";
+import { ImpactChain } from "./ImpactChain";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   UserRound,
@@ -47,7 +47,6 @@ import {
   Avatar,
   Badge,
   Bar,
-  initial,
   Rows,
   EntryIcon,
   deadline,
@@ -56,10 +55,10 @@ import {
   type Panel,
   writable,
 } from "./lib";
-import { states, kinds, ownerIds, type Entry } from "../shared/domain";
+import { kinds, ownerIds, type Entry } from "../shared/domain";
 import { OrgadoImport } from "./OrgadoImport";
 import { StatoImport } from "./StatoImport";
-import { AdminForm, Edit, Options, payload } from "./Forms";
+import { AdminForm, Edit, payload } from "./Forms";
 const labels: Record<string, string> = {
   description: "Beschreibung",
   priority: "Priorität",
@@ -403,80 +402,6 @@ function Search({ q: term = "" }: { q?: string }) {
     </>
   );
 }
-function Filter() {
-  const { filters, setFilters, active, state } = useApp();
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const f = Object.fromEntries(new FormData(e.currentTarget));
-        setFilters({
-          ...filters,
-          unit: String(f.unit),
-          pillar: String(f.pillar),
-          status: String(f.status),
-          level: String(f.level),
-          mine: !!f.mine,
-        });
-      }}
-    >
-      <label>
-        Organisationseinheit
-        <select name="unit" defaultValue={filters.unit}>
-          <option value="">Alle Einheiten</option>
-          {state.units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Handlungsfeld
-        <select name="pillar" defaultValue={filters.pillar}>
-          <option value="">Alle Handlungsfelder</option>
-          {active
-            .filter((i) => i.kind === "pillar")
-            .map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.title}
-              </option>
-            ))}
-        </select>
-      </label>
-      <label>
-        Zielstatus
-        <select name="status" defaultValue={filters.status}>
-          <option value="">Alle</option>
-          <Options values={states} />
-        </select>
-      </label>
-      <label>
-        Wirkungsebene
-        <select name="level" defaultValue={filters.level}>
-          <option value="">Alle</option>
-          <LevelOptions />
-        </select>
-      </label>
-      <label className="tick">
-        <input type="checkbox" name="mine" defaultChecked={filters.mine} />
-        Nur meine Verantwortlichkeiten
-      </label>
-      <div className="inline">
-        <button className="btn primary">Anwenden</button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setFilters({ ...initial, period: filters.period });
-          }}
-        >
-          Zurücksetzen
-        </button>
-      </div>
-    </form>
-  );
-}
 export default function Panels({
   panel,
   back,
@@ -508,7 +433,6 @@ export default function Panels({
       vision: "Vision bearbeiten",
       orgado: "OrgadO-Projekt übernehmen",
       stato: "Aus StatO übernehmen",
-      filters: "Filter",
       history: "Versionsverlauf",
       audit: "Änderungsprotokoll",
       password: "Passwort ändern",
@@ -569,8 +493,6 @@ export default function Panels({
           <StatoImport />
         ) : mode === "detail" && row ? (
           <Detail row={row} />
-        ) : mode === "filters" ? (
-          <Filter />
         ) : mode === "search" ? (
           <Search q={panel.query} />
         ) : mode === "list" ? (
