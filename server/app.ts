@@ -1,3 +1,4 @@
+import { assistant } from "./assistant.ts";
 import { searchPhotos } from "./photos.ts";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -150,6 +151,7 @@ app.post(
     res.json(await searchPhotos(req.body));
   },
 );
+app.use("/api/ai", assistant);
 app.use("/api", async (req, res) => {
   const result = await transaction(async (db) => {
     if (req.method === "GET")

@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { states } from "./domain.ts";
+
+export const options = z.object({
+  provider: z.literal("openai"),
+  model: z.string().min(1).max(100),
+  effort: z.enum(["low", "medium", "high"]),
+  names: z.boolean(),
+  notes: z.boolean(),
+});
+export type Options = z.infer<typeof options>;
+export const defaults: Options = {
+  provider: "openai",
+  model: "auto",
+  effort: "medium",
+  names: false,
+  notes: false,
+};
+export const selection = z.object({
+  period: z.string().regex(/^20\d\d(-Q[1-4])?$/),
+  unit: z.union([z.uuid(), z.literal("")]),
+  pillar: z.union([z.uuid(), z.literal("")]),
+  mine: z.boolean(),
+  status: z.string().max(30),
+  level: z.string().max(30),
+});
+export type Selection = z.infer<typeof selection>;
+export const draft = z.object({
+  action: z.enum(["create", "check", "edit"]),
+  ref: z.string().max(80),
+  kind: z.enum([
+    "pillar",
+    "goal",
+    "objective",
+    "kr",
+    "kpi",
+    "project",
+    "decision",
+  ]),
+  parent: z.string().max(80).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
+  note: z.string().max(4000).optional(),
+  status: z.enum(states).optional(),
+  value: z.number().optional(),
+  baseline: z.number().optional(),
+  target: z.number().optional(),
+  measure: z.string().max(60).optional(),
+});
+export type Draft = z.infer<typeof draft> & { version?: number; unit?: string };
+export type Answer = {
+  question: string;
+  text: string;
+  model: string;
+  sources: string[];
+  chart: string[];
+  drafts: Draft[];
+  applied?: string[];
+};
+export type Thread = { id: string; filter: Selection; messages: Answer[] };
+export type HistoryItem = { id: string; title: string };

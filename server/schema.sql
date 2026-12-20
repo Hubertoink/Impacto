@@ -66,3 +66,15 @@ CREATE TABLE IF NOT EXISTS item_owner (
  FOREIGN KEY(tenant,item) REFERENCES item(tenant,id) ON DELETE CASCADE,
  FOREIGN KEY(tenant,person) REFERENCES account(tenant,id)
 );
+
+CREATE TABLE IF NOT EXISTS ai_settings (
+ tenant uuid NOT NULL, person uuid NOT NULL, secret text NOT NULL,
+ revision uuid NOT NULL DEFAULT gen_random_uuid(), options jsonb NOT NULL,
+ PRIMARY KEY (tenant,person), FOREIGN KEY (tenant,person) REFERENCES account(tenant,id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ai_thread (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL, person uuid NOT NULL,
+ context jsonb NOT NULL, messages jsonb NOT NULL, touched timestamptz NOT NULL DEFAULT now(),
+ FOREIGN KEY (tenant,person) REFERENCES ai_settings(tenant,person) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ai_history ON ai_thread(tenant,person,touched);

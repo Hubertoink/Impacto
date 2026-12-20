@@ -1,3 +1,5 @@
+import { Assistant, AssistantSettings } from "./Assistant";
+import { Settings } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ThemeProvider, createTheme, Drawer, Snackbar } from "@mui/material";
@@ -177,6 +179,7 @@ function Workspace({
   const [mobile, show] = useState(false),
     [compact, toggle] = useState(false);
   const [listsOpen, expandLists] = useState<boolean>();
+  const [settings, setSettings] = useState(false);
   const [message, notify] = useState("");
   const expanded =
     listsOpen ?? (page !== "Strategie" && page !== "Mein Bereich");
@@ -389,6 +392,12 @@ function Workspace({
               items={[
                 [
                   <>
+                    <Settings /> Einstellungen
+                  </>,
+                  () => setSettings(true),
+                ],
+                [
+                  <>
                     <UserRound /> Profilbild ändern
                   </>,
                   () => open({ mode: "avatar" }),
@@ -480,6 +489,10 @@ function Workspace({
           </main>
         </div>
       </div>
+      {state.aiEnabled && (
+        <Assistant page={page} settings={() => setSettings(true)} />
+      )}
+      {settings && <AssistantSettings close={() => setSettings(false)} />}
       <Drawer
         anchor="right"
         open={!!panel}

@@ -14,6 +14,7 @@
     "@emotion/react": "^11",
     "@emotion/styled": "^11",
     "@fontsource-variable/inter": "^5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@mui/material": "^7",
     "express": "^5",
     "express-rate-limit": "^8",

@@ -600,6 +600,158 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
       await other(path + "/preview", free, 400);
     },
   );
+  await t.test(
+    "Persönlicher Assistent, MCP, Freigabe und Trennung",
+    async () => {
+      process.env.IMPACTO_AI_KEY = Buffer.alloc(32, 7).toString("base64");
+      const { defaults } = await import("../shared/assistant.ts");
+      const key = "sk-" + randomUUID();
+      const before: State = await demo("state");
+      const metric = before.items.find((i) => i.kind === "kr" && !i.archived)!;
+      const filter = {
+        period: metric.period.slice(0, 4),
+        unit: "",
+        pillar: "",
+        mine: false,
+        status: "",
+        level: "",
+      };
+      const ask = {
+        filter,
+        page: "Strategie",
+        count: 0,
+        question: "Stand und Entwurf",
+      };
+      assert.ok(!before.aiEnabled);
+      await demo("ai/chat", ask, 409);
+      let version = "gpt-6.3-astra",
+        calls = 0;
+      const original = global.fetch;
+      try {
+        global.fetch = async (url, init) => {
+          if (!String(url).startsWith("https://api.openai.com/v1/"))
+            return original(url, init);
+          if (
+            new Headers(init?.headers).get("authorization") !==
+            "Bearer " + key
+          )
+            return new Response("", { status: 401 });
+          if (String(url).endsWith("/models"))
+            return Response.json({ data: [{ id: version }] });
+          const data = JSON.parse(String(init?.body));
+          calls++;
+          assert.equal(data.reasoning.effort, "medium");
+          assert.equal(data.model, version);
+          assert.equal(data.store, false);
+          const fn = (name: string, args: unknown) =>
+            Response.json({
+              status: "completed",
+              output: [
+                {
+                  type: "function_call",
+                  name,
+                  arguments: JSON.stringify(args),
+                  call_id: "x",
+                },
+              ],
+            });
+          if (data.tools[0].name === "ping") return fn("ping", {});
+          const last = data.input.at(-1);
+          if (last.type !== "function_call_output")
+            return fn("detail", { id: metric.id });
+          const item = JSON.parse(last.output);
+          assert.equal(item.title, metric.title);
+          assert.equal(item.owners, undefined);
+          assert.equal(item.description, undefined);
+          assert.ok(!item.history.some((i: any) => i.note));
+          assert.ok(!JSON.stringify(data).includes(key));
+          return fn("answer", {
+            text: "Vorschlag",
+            sources: [metric.id, randomUUID()],
+            chart: [metric.id],
+            drafts: [
+              {
+                action: "create",
+                ref: "feld",
+                kind: "pillar",
+                title: "Testfeld",
+              },
+              {
+                action: "create",
+                ref: "ziel",
+                kind: "goal",
+                title: "Testziel",
+                parent: "feld",
+              },
+              {
+                action: "check",
+                ref: metric.id,
+                kind: "kr",
+                value: 7,
+                note: "Neuer Stand",
+              },
+              {
+                action: "edit",
+                ref: randomUUID(),
+                kind: "goal",
+                title: "Unbekannt",
+              },
+            ],
+          });
+        };
+        await demo(
+          "ai/settings",
+          { key: "sk-" + randomUUID(), config: defaults },
+          502,
+        );
+        assert.equal((await demo("state")).aiEnabled, false);
+        await demo("ai/settings", { key, config: defaults });
+        assert.ok((await demo("state")).aiEnabled);
+        assert.ok(!JSON.stringify(await demo("ai/settings")).includes(key));
+        assert.ok(
+          !(
+            await pool.query("select secret from ai_settings where person=$1", [
+              a.me,
+            ])
+          ).rows[0].secret.includes(key),
+        );
+        assert.ok(!(await other("state")).aiEnabled);
+        version = "gpt-6.4-astra";
+        const chat = await demo("ai/chat", ask);
+        assert.equal(calls, 3);
+        const r = chat.messages[0];
+        assert.deepEqual(r.sources, [metric.id]);
+        assert.equal(r.drafts.length, 3);
+        assert.equal(r.model, version);
+        assert.equal((await demo("state")).items.length, before.items.length);
+        const apply = { id: chat.id, index: 0, rows: r.drafts };
+        await other("ai/apply", apply, 403);
+        await demo("ai/apply", { ...apply, rows: r.drafts.slice(1) }, 400);
+        assert.equal((await demo("state")).items.length, before.items.length);
+        const done = await demo("ai/apply", apply);
+        await demo("ai/apply", apply, 409);
+        const [pillar, goal] = done.messages[0].applied;
+        const after: State = await demo("state");
+        assert.ok(
+          after.items.find((i) => i.id === goal)?.links.includes(pillar),
+        );
+        assert.equal(
+          after.items.find((i) => i.id === metric.id)?.data.value,
+          7,
+        );
+        assert.equal((await demo("ai/history")).length, 1);
+        await demo("ai/remove", {});
+        assert.equal((await demo("state")).aiEnabled, false);
+        assert.equal(
+          (await pool.query("select * from ai_thread where person=$1", [a.me]))
+            .rowCount,
+          0,
+        );
+      } finally {
+        global.fetch = original;
+      }
+    },
+  );
   await t.test("Mandantensperre beendet bestehende Sitzungen", async () => {
     await platform("admin/toggle", { id: b.tenant.id, active: false });
     await other("state", undefined, 401);

@@ -115,6 +115,14 @@ export async function context(db: Db, req: Request) {
       ).rows
     : [];
   const state: State = {
+    aiEnabled:
+      !!process.env.IMPACTO_AI_KEY &&
+      !!(
+        await db.query(
+          "SELECT 1 FROM ai_settings WHERE tenant=$1 AND person=$2",
+          [t, me],
+        )
+      ).rowCount,
     photoSearch: !!process.env.PEXAFY_API_KEY?.trim(),
     me,
     tenant,

@@ -11,6 +11,16 @@ ImpactO verbindet Strategie, Ziele und fachliche Einschätzungen für die Kinder
 
 `docker compose down` behält das benannte Datenvolume. Für die Entwicklung mit Node 24 reichen `docker compose up -d db`, `npm ci`, `npm run build` und `npm start`. Optional startet `npm run dev` zusätzlich die Oberfläche auf localhost:5187 mit API-Proxy.
 
+## Optionaler KI-Assistent
+
+Für den App-Container einmalig `IMPACTO_AI_KEY` setzen. Erzeuge 32 zufällige Bytes in Base64, etwa mit `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. Sichere den Wert getrennt von der Datenbank und behalte ihn bei Updates bei. Er schützt die persönlichen API-Schlüssel per AES-256-GCM. Geht er verloren, müssen die Betroffenen ihren Schlüssel erneut eingeben.
+
+- **Mein Konto → Einstellungen** verbindet das aktuelle Konto mit OpenAI. Verwende persönliche Konten, da alle Personen mit demselben Login Zugriff auf dessen Chatverlauf und API-Kontingent haben. Trennen löscht Schlüssel und Chats. Bei eingeschränkten Freigaben werden die bisherigen Chats gelöscht.
+- Die Automatik lädt vor jeder Frage die Modellliste des Schlüssels und bevorzugt aktuelle GPT-Standardmodelle ab Generation 5, bei gleicher Version Astra. Alternativ ein konkretes Modell festlegen. Die Denktiefe steht zunächst auf Mittel. Verbindungstest und Chat verursachen gegebenenfalls OpenAI-Kosten. Mittwald KI ist als spätere Option gekennzeichnet.
+- Nachrichten gehen über die Responses API mit `store: false` an OpenAI. Der Kontext umfasst bis zu vier vorherige Frage-Antwort-Paare und ausgewählte Daten aus der gefilterten Ansicht wie Titel, Einheiten, Status, Fristen, Messwerte und Verknüpfungen. Namen aus den Verantwortlichenfeldern sowie Beschreibungen, Vision und Check-in-Notizen sind separat zuschaltbar. Freitext wird nicht automatisch anonymisiert. Keine Falldaten eingeben.
+- Der interne MCP-Server nutzt einen speicherinternen Transport pro Anfrage. Er bietet ausschließlich Lesezugriffe im aktuellen Berechtigungskontext. Die Oberfläche zeigt verlinkte Quellen, Fortschritt aus den aktuellen Daten und bearbeitbare Entwürfe. Erst **Auswahl übernehmen** speichert die ausgewählten Änderungen gemeinsam mit Rechte- und Versionsprüfung. Ein Entwurf lässt sich nur einmal übernehmen.
+- Persönliche Chats mit bis zu 20 Fragen bleiben nach der letzten Frage 14 Tage abrufbar. Die stündliche Bereinigung entfernt abgelaufene Chats aus der Datenbank. Einzelne Chats lassen sich im Verlauf sofort löschen.
+
 ## Bedienung
 
 **Leitlinie für den Alltag (80/20)**

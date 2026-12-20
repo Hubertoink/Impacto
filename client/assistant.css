@@ -1,0 +1,436 @@
+.btn.primary.aiFab {
+  position: fixed;
+  bottom: 22px;
+  right: 26px;
+  height: 44px;
+  border-radius: 28px;
+  z-index: 25;
+  box-shadow:
+    0 6px 24px #4e29bb33,
+    0 1px 5px #44259d1c,
+    inset 0 1px 2px #ffffff38;
+}
+body:has(.mapStage) .aiFab {
+  bottom: 76px;
+}
+.aiLine,
+.aiHead strong,
+.aiThinking,
+.aiSources button,
+.aiHist > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.aiLine h2,
+.aiLine > label:not(.tick),
+.aiHead strong,
+.aiSettings .aiLine small,
+.aiHist > button:first-child {
+  flex: 1;
+}
+.aiLine .icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: #625b81;
+}
+.aiLine .icon:hover {
+  background: #ffffffa8;
+  color: var(--purple);
+}
+.aiLine .icon:disabled {
+  opacity: 0.42;
+}
+.aiHead strong svg,
+.aiSettings strong svg,
+.aiThinking {
+  color: var(--purple);
+}
+.aiSettings,
+.aiSettings fieldset,
+.aiSettings details[open] label,
+.aiReview,
+.aiRow {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.aiSettings {
+  padding: 22px;
+}
+.aiSettings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.aiSettings fieldset .aiLine {
+  align-items: end;
+}
+.aiSettings fieldset .icon {
+  margin-bottom: 5px;
+}
+.aiSettings details[open] label {
+  display: flex;
+  margin-top: 12px;
+}
+.aiSettings strong small {
+  text-align: right;
+  color: #137965;
+}
+.aiSettings p,
+.aiDock small {
+  font-size: 12px;
+  color: #64617b;
+  line-height: 1.55;
+}
+.aiSettings [role="alert"],
+.aiDock [role="alert"] {
+  color: #a72944;
+  font-size: 13px;
+}
+.aiDock > [role="alert"] {
+  padding: 4px 20px 16px;
+}
+.aiSettings .aiLine:last-child {
+  justify-content: flex-end;
+}
+.aiDock {
+  --dock: min(450px, 100vw);
+  position: fixed;
+  z-index: 26;
+  inset: 0 0 0 auto;
+  width: var(--dock);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+  box-shadow: -5px 0 32px #46347610;
+  border-left: 1px solid #ddd9f1;
+  background:
+    radial-gradient(ellipse 85% 43% at 108% 8%, #f7d9f8aa, transparent),
+    radial-gradient(ellipse 95% 47% at 0% 19%, #d1e4ffb5, transparent),
+    radial-gradient(ellipse 100% 52% at 85% 76%, #e0d9ffac, transparent),
+    linear-gradient(158deg, #eeebff, #fffcff 54%, #e3efff);
+}
+.aiDock:before,
+.aiStar:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("./livingField/grain.png");
+  opacity: 0.12;
+  mix-blend-mode: soft-light;
+  z-index: -1;
+}
+.aiDock:before {
+  mix-blend-mode: multiply;
+  opacity: 0.055;
+}
+.aiDock.aiWide {
+  --dock: min(680px, 100vw);
+}
+.aiHead {
+  height: 64px;
+  flex: none;
+  border-bottom: 1px solid #8277b51e;
+  padding: 0 15px 0 20px;
+  gap: 3px;
+}
+.aiHead strong {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+.aiHead strong svg {
+  width: 19px;
+}
+.aiContext {
+  padding: 14px 22px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: #635c83;
+  flex: none;
+}
+.aiScroll {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.aiScroll:has(.aiHello) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aiHello {
+  text-align: center;
+  max-width: 305px;
+}
+.aiHello h2 {
+  font-size: 22px;
+  letter-spacing: -0.75px;
+  font-weight: 595;
+  margin: 22px 0 9px;
+  color: #30264e;
+}
+.aiHello p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #69617e;
+}
+.aiStar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  width: 66px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: auto;
+  color: white;
+  background:
+    radial-gradient(ellipse at 90% 5%, #f597d6, transparent 58%),
+    radial-gradient(ellipse at 13% 96%, #61c2ff, transparent 55%), #8957f4;
+  box-shadow:
+    0 5px 22px #8861ff40,
+    0 0 60px #b395ff7c,
+    inset 0 2px 6px #ffffff75;
+}
+.aiStar:before {
+  opacity: 0.43;
+  border-radius: inherit;
+}
+.aiStar svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.6;
+}
+.aiQuestion {
+  white-space: pre-wrap;
+  background: #e4ddfeac;
+  border: 1px solid #ffffff94;
+  width: fit-content;
+  max-width: 91%;
+  border-radius: 16px 16px 3px 16px;
+  padding: 12px 15px;
+  margin-left: auto;
+}
+.aiAnswer {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  color: #242039;
+}
+.aiReply {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 28px;
+}
+.aiReply > small {
+  font-size: 11px;
+}
+.aiThinking {
+  font-size: 13px;
+  margin-top: 24px;
+}
+.aiThinking svg,
+.aiSources svg,
+.aiHist svg {
+  width: 16px;
+  height: 16px;
+}
+.aiHist,
+.aiSources button {
+  border-bottom: 1px solid #8675af24;
+}
+.aiHist > button:first-child,
+.aiSources button {
+  text-align: left;
+  justify-content: space-between;
+  padding: 13px 0;
+  width: 100%;
+}
+.aiHist > button:hover,
+.aiSources button:hover {
+  color: var(--purple);
+}
+.aiSources {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--purple);
+  font-size: 13px;
+}
+.aiSources summary {
+  font-weight: 500;
+}
+.aiSources summary svg {
+  margin-right: 5px;
+}
+.aiChart,
+.aiReview {
+  padding: 15px;
+  background: #ffffffc9;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.aiChart button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  margin-top: 14px;
+  gap: 6px 12px;
+  text-align: left;
+}
+.aiChart button:hover span,
+.aiChart b {
+  color: var(--purple);
+}
+.aiChart i {
+  display: block;
+  height: 6px;
+  border-radius: 8px;
+  background: #ece9f8;
+  grid-column: 1/-1;
+}
+.aiChart i i {
+  background: linear-gradient(90deg, #6a6cf7, #a167ed);
+}
+.aiRow {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 9px;
+}
+.aiRow .tick {
+  color: var(--purple);
+  font-weight: 550;
+}
+.aiComposer {
+  padding: 12px 17px 16px;
+  text-align: center;
+}
+.aiComposer > div {
+  background: #ffffffed;
+  border: 1px solid #cfc7ea;
+  box-shadow: 0 5px 18px #5049950d;
+  display: flex;
+  align-items: end;
+  padding: 10px;
+  border-radius: 18px;
+  margin-bottom: 10px;
+}
+.aiComposer > div:focus-within {
+  border-color: #9c85f5;
+  box-shadow: 0 0 0 3px #8e70e51a;
+}
+.aiComposer textarea:focus-visible,
+.aiComposer textarea {
+  outline: none;
+  border: none;
+  background: none;
+  min-height: 52px;
+  resize: none;
+  padding: 5px 6px;
+  line-height: 1.5;
+}
+.aiComposer .btn.primary {
+  border-radius: 50%;
+  width: 34px;
+  flex: none;
+  height: 34px;
+  padding: 0;
+}
+.aiComposer small {
+  display: block;
+  font-size: 11px;
+}
+@media (min-width: 1200px) {
+  body:has(.aiDock:not(.aiWide)) .workspace {
+    margin-right: 450px;
+  }
+  body:has(.aiDock:not(.aiWide)) .mapStage.fullscreen {
+    right: 450px;
+  }
+}
+@media (max-width: 550px) {
+  .aiHead {
+    padding: 0 10px;
+    gap: 0;
+  }
+  .aiHead strong {
+    font-size: 14px;
+  }
+  .aiHead button:nth-last-child(2) {
+    display: none;
+  }
+  .aiScroll {
+    padding: 14px 16px;
+  }
+  .aiFab span {
+    display: none;
+  }
+  .btn.primary.aiFab {
+    right: 16px;
+    width: 44px;
+    padding: 0;
+  }
+  .aiComposer textarea {
+    font-size: 16px;
+  }
+}
+@media print {
+  .aiDock,
+  .btn.aiFab {
+    display: none;
+  }
+}
+
+/* Leave the map's filter controls reachable next to a docked chat. */
+@media (min-width: 1200px) and (max-width: 1640px) {
+  body:has(.aiDock:not(.aiWide)) {
+    & header {
+      gap: 9px;
+    }
+    & header :is(.account strong, .search span, kbd) {
+      display: none;
+    }
+    & header .search {
+      width: 34px;
+      padding: 0;
+      justify-content: center;
+    }
+    & main:has(.mapStage:not(.orgStage)) {
+      --top: 132px;
+    }
+    & main:has(.mapStage:not(.orgStage)) .tools {
+      top: 70px;
+      left: var(--edge);
+      right: auto;
+    }
+    & main:has(.mapStage:not(.orgStage)) .chips {
+      top: 120px;
+      left: var(--edge);
+      right: auto;
+    }
+    & .orgStage .mapTools {
+      max-width: 445px;
+      flex-wrap: wrap;
+    }
+    & .orgStage .mapFrame {
+      padding-top: 138px;
+    }
+  }
+}
+@media (min-width: 1641px) {
+  body:has(.aiDock:not(.aiWide))
+    main:has(.fullscreen:not(.orgStage))
+    :is(.tools, .chips) {
+    right: calc(450px + var(--edge));
+  }
+}
