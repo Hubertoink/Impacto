@@ -101,7 +101,17 @@ export function MapStage({
     expand = (v: boolean) => changeView({ full: v });
   const [scale, zoom] = useState<number | null>(null),
     [auto, fit] = useState(1);
-  const level = scale ?? auto;
+  const level = scale ?? (focus ? 1 : auto);
+  // Keep the entire tree pannable. Fit the open branch in the viewport
+  // independently of the number of neighbouring fields.
+  function centerBranch(box: HTMLElement) {
+    const branch = box.querySelector<HTMLElement>(".selectedGoal");
+    if (!branch) return;
+    const rect = branch.getBoundingClientRect(),
+      view = box.getBoundingClientRect();
+    box.scrollLeft +=
+      rect.left - view.left + (rect.width - box.clientWidth) / 2;
+  }
   useLayoutEffect(() => {
     const box = frame.current!,
       content = tree.current!;
@@ -111,9 +121,11 @@ export function MapStage({
       if (width !== widthBefore) {
         widthBefore = width;
         box.style.setProperty("--available", width + "px");
-        if (width < 660 && !box.querySelector(".selectedGoal"))
+        if (box.querySelector(".selectedGoal")) centerBranch(box);
+        else if (width < 660)
           box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
       }
+      if (box.querySelector(".selectedGoal")) return;
       fit(
         Math.max(
           width < 660 ? 0.95 : org ? 0.67 : 0.7,
@@ -132,7 +144,7 @@ export function MapStage({
   useLayoutEffect(() => {
     zoom(null);
     frame.current!.scrollTop = 0;
-  }, [reset, focus]);
+  }, [reset]);
   useLayoutEffect(() => {
     const box = frame.current!;
     const goal = box.querySelector<HTMLElement>(".selectedGoal");
@@ -141,15 +153,22 @@ export function MapStage({
       if (!org) box.scrollTop = 0;
       return;
     }
-    const rect = goal.getBoundingClientRect(),
-      view = box.getBoundingClientRect();
-    if (rect.left < view.left || rect.right > view.right)
-      box.scrollLeft +=
-        rect.left - view.left + (rect.width - box.clientWidth) / 2;
-    const inset = parseFloat(getComputedStyle(box).paddingTop);
-    if (rect.top - view.top < inset)
-      box.scrollTop += rect.top - view.top - inset;
+    centerBranch(box);
   }, [focus, level, reset, full, org]);
+  useLayoutEffect(() => {
+    if (!focus) return;
+    const box = frame.current!;
+    const target = box.querySelector<HTMLElement>(
+      box.clientHeight >= 490
+        ? ".selectedField>.pillarNode"
+        : ".selectedGoal .goalNode",
+    );
+    if (target)
+      box.scrollTop +=
+        target.getBoundingClientRect().top -
+        box.getBoundingClientRect().top -
+        10;
+  }, [focus, reset]);
   useEffect(() => {
     if (!full) return;
     const exit = (e: KeyboardEvent) => {

@@ -202,7 +202,7 @@ function Outcome({
   );
 }
 
-function GoalHeader({
+export function GoalHeader({
   goal,
   field,
   objectives,
@@ -247,7 +247,7 @@ function GoalHeader({
   );
 }
 
-export function GoalDetail({ goal, field }: { goal: Entry; field: Entry }) {
+export function GoalDetail({ goal }: { goal: Entry }) {
   const {
     active,
     filtered,
@@ -299,15 +299,7 @@ export function GoalDetail({ goal, field }: { goal: Entry; field: Entry }) {
   }, [selected]);
 
   return (
-    <div className="goalDetail selectedGoal">
-      <GoalHeader goal={goal} field={field} objectives={objectives} />
-      <div className="workTitle workHeading">
-        <span>
-          {objectives.length}{" "}
-          {objectives.length === 1 ? "Arbeitsziel" : "Arbeitsziele"}
-          <Add kind="objective" parent={goal} />
-        </span>
-      </div>
+    <div className="goalDetail">
       {!!objectives.length && (
         <div
           className="objectiveGrid"

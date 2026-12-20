@@ -175,6 +175,16 @@ try {
     .click();
   await p.locator(".panelBody h1").getByText(namedProject).waitFor();
   await click("Schließen");
+  const fieldPhoto = p.locator(".pillarNode .fieldBackdrop img").first();
+  await fieldPhoto.waitFor();
+  assert.ok(
+    await fieldPhoto.evaluate(
+      (img) =>
+        img.src.startsWith("data:image/jpeg") &&
+        img.naturalWidth > 0 &&
+        getComputedStyle(img).filter.includes("blur"),
+    ),
+  );
   const mapUnits = p.locator(".pillarNode .mapUnit");
   assert.deepEqual(await mapUnits.allTextContents(), [
     "Jugendbeteiligung",
@@ -240,9 +250,36 @@ try {
       ),
     ),
   );
+  const blankField = p.locator(".pillarNode").nth(1);
+  await blankField.locator("button").first().click();
+  await click("Bearbeiten");
+  await p.locator(".imagePicker").getByText("Entfernen").click();
+  await click("Speichern");
+  await p.locator(".facts").waitFor();
+  await click("Schließen");
+  await blankField.locator(".fieldBackdrop").waitFor({ state: "detached" });
+  await blankField.getByText("Bildung und Chancengerechtigkeit").waitFor();
+  const goalNode = await branches.last().locator(".goalNode").elementHandle();
   await p.locator(".goalExpand").last().click();
+  await p.locator(".selectedGoal>.goalDetail").waitFor();
+  assert.equal(await branches.count(), count);
+  assert.ok(
+    await goalNode.evaluate(
+      (n) =>
+        n === document.querySelector(".selectedGoal>.goalNode") &&
+        n.querySelector(".goalExpand").ariaExpanded === "true",
+    ),
+  );
+  assert.equal(
+    await p.locator(".goalBranch:not(.selectedGoal) .contributions").count(),
+    count - 1,
+  );
+  assert.equal(await p.locator(".selectedGoal .contributions").count(), 0);
+  await p.locator(".selectedGoal .goalExpand").click();
+  await p.locator(".goalDetail").waitFor({ state: "detached" });
+  await p.locator(".contributionCounts").last().click();
   await p
-    .locator(".goalPath .mapUnit")
+    .locator(".selectedField > .pillarNode .mapUnit")
     .getByText("Jugendförderung", { exact: true })
     .waitFor();
   await p.goBack();
@@ -289,11 +326,17 @@ try {
   await p.locator(".outcomeBody").getByText("Ist 72 %").waitFor();
   for (const width of [360, 390, 810, 1366]) {
     await p.setViewportSize({ width, height: 800 });
-    await p.waitForFunction(
-      () =>
-        document.querySelector(".mapFrame").scrollWidth <=
-        document.querySelector(".mapFrame").clientWidth + 1,
-    );
+    await p.waitForFunction(() => {
+      const frame = document.querySelector(".mapFrame"),
+        detail = document.querySelector(".selectedGoal .goalDetail");
+      const rect = detail.getBoundingClientRect(),
+        left = frame.getBoundingClientRect().left;
+      return (
+        rect.left >= left - 1 &&
+        rect.right <= left + frame.clientWidth + 1 &&
+        detail.scrollWidth <= detail.clientWidth + 1
+      );
+    });
     const [first, second, details] = await Promise.all([
       p.locator(".objectiveCard").first().boundingBox(),
       p.locator(".objectiveCard").nth(1).boundingBox(),
@@ -401,13 +444,27 @@ try {
     .filter({ hasText: title })
     .waitFor();
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await click("Alle Handlungsfelder");
+  await click("Ziel einklappen");
   assert.equal(
     await p
       .locator(".fieldBranch")
       .evaluateAll((els) => els.flatMap((el) => el.getAnimations()).length),
     0,
   );
+  await p.locator(".goalExpand").nth(2).click();
+  await p.locator(".selectedGoal>.goalDetail").waitFor();
+  assert.equal(
+    await p
+      .locator(".strategyTree")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  );
+  await p.locator(".goalExpand").nth(1).click();
+  await p
+    .locator(".selectedGoal .goalSummary")
+    .getByText("Bildungszugänge öffnen")
+    .waitFor();
+  await p.locator(".selectedGoal .goalExpand").click();
   await click("Wirkungskarte");
   await p.locator(".impactEntries").first().waitFor();
   await p.locator(".chain [data-stage=Output]").click();

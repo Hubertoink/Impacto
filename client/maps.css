@@ -371,6 +371,52 @@ body:has(.fullscreen) {
   width: 100%;
   min-height: 115px;
   text-align: left;
+  isolation: isolate;
+  position: relative;
+  border-radius: inherit;
+}
+.fieldBackdrop,
+.fieldBackdrop:before,
+.fieldBackdrop:after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fieldBackdrop {
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+}
+.fieldBackdrop:before {
+  content: "";
+  z-index: 1;
+  background: url("./livingField/grain.png");
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
+}
+.fieldBackdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(2px) saturate(1.35);
+  transform: scale(1.08);
+}
+.fieldBackdrop:after {
+  content: "";
+  background:
+    linear-gradient(
+      104deg,
+      #fffffff7 0%,
+      #ffffffe0 32%,
+      #ffffff7a 73%,
+      #ffffff20
+    ),
+    linear-gradient(0deg, #f6f7ffef 0%, #f5f6ff80 46%, transparent 84%);
+}
+.pillarNode:has(.fieldBackdrop) .mapUnit,
+.pillarNode:has(.fieldBackdrop) small {
+  color: #36445e;
 }
 .fieldBody,
 .goalNode strong {
@@ -564,9 +610,107 @@ body:has(.fullscreen) {
     pointer-events: auto;
   }
 }
+.mapStage:not(.orgStage) .mapFrame {
+  scrollbar-gutter: stable;
+}
 .strategyTree .goalExpand svg {
   transform: rotate(90deg);
+  transition: transform 0.3s ease;
 }
+.strategyTree .goalExpand[aria-expanded="true"] svg {
+  transform: rotate(-90deg);
+}
+.strategyTree.hasFocus {
+  --cell: clamp(190px, calc(var(--available) * 0.17), 230px);
+  --open-width: min(
+    868px,
+    calc(var(--available) + 24px),
+    max(696px, calc(var(--available) + 24px - 2 * var(--cell)))
+  );
+}
+.strategyTree .selectedGoal {
+  width: var(--open-width);
+}
+.strategyTree.hasFocus
+  .fieldBranch:not(.selectedField)
+  .pillarNode
+  > button:first-child {
+  padding-inline: 10px;
+}
+.strategyTree.hasFocus .fieldBody > .mapUnit {
+  min-height: 0;
+}
+.strategyTree.hasFocus .pillarNode strong {
+  min-height: 0;
+}
+.strategyTree.hasFocus .pillarNode > button:first-child {
+  min-height: 108px;
+}
+.strategyTree.hasFocus .goalBranch:not(.selectedGoal) .nodeContent {
+  padding-inline: 10px;
+}
+.strategyTree.hasFocus .goalBranch:not(.selectedGoal) .contributionCounts {
+  padding-inline: 9px;
+  font-size: 11.5px;
+}
+.strategyTree .selectedField > .pillarNode {
+  width: min(calc(var(--open-width) - 24px), 390px);
+  border-color: #b6a1fc;
+}
+.strategyTree .selectedGoal > .goalNode {
+  width: min(calc(100% - 24px), 520px);
+  border-color: #a88bff;
+  --accent: #6740e4;
+  box-shadow: 0 3px 8px #2b125408;
+}
+.selectedGoal .goalFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid var(--thin);
+  padding: 3px 9px;
+  background: #faf9ff;
+  border-radius: 0 0 8px 8px;
+}
+.selectedGoal .goalExpand {
+  width: auto;
+  gap: 6px;
+  padding: 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+.selectedGoal .goalExpand:hover,
+.selectedGoal .goalSwitch:hover {
+  background: #eee9ff;
+}
+.goalFoot .mapAdd {
+  position: static;
+  flex-shrink: 0;
+}
+.goalFoot .goalSwitch {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 5px 7px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  min-height: 30px;
+}
+.goalFoot .goalSwitch svg {
+  width: 14px;
+}
+@media (max-width: 420px) {
+  .selectedGoal .goalFoot {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  .selectedGoal .goalFoot button:not(.mapAdd) {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 1000px) {
   .mapStage {
     height: calc(100dvh - 60px);

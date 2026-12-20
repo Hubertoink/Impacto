@@ -1,19 +1,3 @@
-.strategyTree.hasFocus {
-  width: min(920px, var(--available, 760px));
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.strategyTree.hasFocus > .branches,
-.strategyTree.hasFocus .selectedField {
-  width: 100%;
-  padding: 0;
-}
-.strategyTree.hasFocus > .branches:before,
-.strategyTree.hasFocus .selectedField:before {
-  display: none;
-}
-.goalPath,
-.goalPath .visionText span,
 .goalSummary small,
 .goalDetail .workTitle,
 .cardTop,
@@ -24,50 +8,10 @@
 .branchLink,
 .outcomeToggle,
 .outcomeToggle span:last-child,
-.outcomeToggle small,
-.pathVision,
-.workHeading span {
+.outcomeToggle small {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.goalPath {
-  width: 100%;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 14px;
-}
-.goalPath .visionText {
-  width: auto;
-  padding: 0;
-}
-.goalPath .visionText span {
-  margin: 0;
-}
-.goalPath .visionText:before {
-  display: none;
-}
-.goalPath .mapUnit {
-  margin: 0;
-}
-.pathField {
-  font-weight: 550;
-  text-align: left;
-}
-.pathVision {
-  width: 100%;
-  background: white;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  justify-content: space-between;
-}
-.goalPath .goalSwitch {
-  margin-left: auto;
-  min-height: 30px;
-  font-size: 12px;
 }
 .goalSwitchMenu .MuiMenuItem-root {
   white-space: normal;
@@ -79,7 +23,9 @@
   color: var(--muted);
 }
 .goalDetail {
-  width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  width: calc(100% - 24px);
   container-type: inline-size;
   --accent: #6740e4;
   --blue: #076492;
@@ -94,7 +40,7 @@
   font-size: 12px;
 }
 .goalDetail svg,
-.goalPath svg {
+.scoreToggle svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -111,7 +57,6 @@
 .goalDetail button {
   overflow-wrap: anywhere;
 }
-.goalSummary,
 .workDetails,
 .objectiveCard,
 .goalOutcome,
@@ -121,13 +66,9 @@
   background: white;
 }
 .goalSummary {
-  width: min(100%, 520px);
-  margin: auto;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  border-color: #a88bff;
-  box-shadow: 0 3px 8px #2b125408;
 }
 .goalSummary button {
   text-align: left;
@@ -137,12 +78,12 @@
   color: var(--accent);
   margin-bottom: 4px;
 }
-.goalSummary strong {
+.goalNode .goalSummary strong {
   font-size: 17px;
   font-weight: 625;
   letter-spacing: -0.3px;
 }
-.goalSummary .scoreToggle {
+.goalNode .goalSummary .scoreToggle {
   color: var(--accent);
   text-align: right;
   font-size: 15px;
@@ -162,19 +103,13 @@
   padding: 12px 16px;
   margin: 0;
 }
-.goalDetail [aria-expanded="true"] > svg:last-child,
+.scoreToggle[aria-expanded="true"] > svg:last-child,
 .outcomeToggle[aria-expanded="true"] span:last-child svg,
 .expanded .workCounts > svg,
 .goalDetail details[open] summary svg:last-child {
   transform: rotate(180deg);
 }
-.goalDetail .workHeading {
-  position: relative;
-  justify-content: center;
-  height: 40px;
-  color: #42516d;
-}
-.workHeading:before,
+.objectiveGrid:after,
 .objectiveCard:before,
 .objectiveCard.expanded:after {
   content: "";
@@ -183,17 +118,12 @@
   border-left: 1px solid var(--branch);
   height: 15px;
 }
-.workHeading:before {
-  top: 0;
-  height: 100%;
-}
-.workHeading span {
-  position: relative;
-  background: #f8f9fc;
-  padding-inline: 5px;
-  gap: 10px;
+.objectiveGrid:after {
+  bottom: 100%;
+  height: 18px;
 }
 .objectiveGrid {
+  margin-top: 18px;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: 14px;
@@ -297,7 +227,14 @@
   height: 1px;
   overflow: hidden;
 }
+@keyframes contributionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
 .workDetails {
+  animation: contributionReveal 0.26s ease-out;
   grid-column: 1/-1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -418,6 +355,8 @@
   margin-left: auto;
 }
 .goalDetail dl {
+  padding: 10px 0 0;
+  border-bottom: 0;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 14px;
@@ -493,12 +432,6 @@
   .objectiveCard {
     gap: 6px;
   }
-  .goalSummary button {
-    padding: 12px;
-  }
-  .goalSummary strong {
-    font-size: 15px;
-  }
   .outcomeToggle {
     align-items: stretch;
     flex-direction: column;
@@ -517,28 +450,14 @@
   }
 }
 @media (max-width: 600px) {
-  .goalPath {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    gap: 7px;
+  .selectedGoal .goalSummary button {
+    padding: 10px;
   }
-  .goalPath .mapUnit {
-    grid-column: 1/-1;
-    grid-row: 2;
-    max-width: calc(100% - 130px);
-  }
-  .goalPath .goalSwitch {
-    grid-column: 1/-1;
-    grid-row: 2;
-  }
-  .pathVision {
-    grid-column: 1/-1;
+  .selectedGoal .goalNode .goalSummary strong {
+    font-size: 15px;
   }
 }
-.goalDetail dl {
-  padding: 10px 0 0;
-  border-bottom: 0;
-}
+
 .goalExtras details:not([open]) {
   border: 0;
   padding: 0;

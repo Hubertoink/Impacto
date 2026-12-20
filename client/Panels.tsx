@@ -600,13 +600,14 @@ export default function Panels({
             <p>
               Öffne „Strategie“. Über das Plus an der Vision legst du ein
               Handlungsfeld an. Das Plus darunter ergänzt ein strategisches
-              Ziel. Über „Arbeitsziele“ siehst du, wie sich das Ziel aufteilt.
-              Wähle eine Karte für die zugehörigen Maßnahmen und
-              Schlüsselergebnisse. Der Fortschritt zeigt den Durchschnitt der
-              messbaren Arbeitsziele. Die angestrebte Wirkung und ihre
-              Kennzahlen findest du darunter. Über „Ziel wechseln“ springst du
-              zu einem anderen Ziel. Mit „Alle Handlungsfelder“ oder Esc kommst
-              du zur Übersicht.
+              Ziel. Über „Arbeitsziele“ öffnest du den Zweig direkt unter dem
+              Ziel. Ziehe die Karte an einer freien Stelle, um weitere
+              Handlungsfelder zu sehen. Wähle eine Karte für die zugehörigen
+              Maßnahmen und Schlüsselergebnisse. Der Fortschritt zeigt den
+              Durchschnitt der messbaren Arbeitsziele. Die angestrebte Wirkung
+              und ihre Kennzahlen findest du darunter. Über „Ziel wechseln“
+              springst du zu einem anderen Ziel. Mit dem Pfeil am Ziel, „Ziel
+              einklappen“ oder Esc schließt du den Zweig.
             </p>
             <h2>Strategie als Galerie</h2>
             <p>
