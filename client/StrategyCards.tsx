@@ -3,7 +3,8 @@ import { ArrowRight, Image, Compass } from "lucide-react";
 import { ancestors } from "../shared/domain";
 import { useApp, Bar, Empty } from "./lib";
 import { ViewSwitch } from "./MapStage";
-import { coverOf, Formatted } from "./Media";
+import { coverOf } from "./Media";
+import { Formatted } from "./Description";
 
 export function StrategyCards({ setList }: { setList: (v: boolean) => void }) {
   const {

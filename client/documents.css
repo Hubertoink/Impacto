@@ -48,3 +48,57 @@
 .projectFiles [role="alert"] {
   color: #a72944;
 }
+
+.projectFilePicker,
+.fileBrowse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.projectFilePicker {
+  background: #f7f6fe;
+  border-radius: 10px;
+  padding-right: 10px;
+}
+.projectFilePicker:hover,
+.projectFilePicker.dragging {
+  background: #efebff;
+}
+.projectFilePicker.dragging {
+  outline: 2px dashed #aa94ef;
+}
+.fileBrowse {
+  flex: 1;
+  padding: 13px 0 13px 14px;
+  text-align: left;
+  border-radius: 9px;
+  color: var(--purple);
+}
+.fileBrowse > svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  background: #eae5ff;
+  border-radius: 10px;
+}
+.fileBrowse > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.fileBrowse strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.fileBrowse small {
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (hover: none) {
+  .dragHint {
+    display: none;
+  }
+}

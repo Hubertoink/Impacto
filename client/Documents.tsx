@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
+  UploadCloud,
   ExternalLink,
   FileText,
   Link2,
@@ -37,13 +38,113 @@ export async function encodeFile(file: File): Promise<Upload> {
   });
   return { name: file.name, bytes };
 }
+function ProjectFilePicker() {
+  const input = useRef<HTMLInputElement>(null),
+    browse = useRef<HTMLButtonElement>(null);
+  const [file, select] = useState<File>(),
+    [dragging, drag] = useState(false),
+    [error, fail] = useState("");
+  function setFiles(files?: FileList) {
+    const field = input.current!;
+    if (files) field.files = files;
+    else field.value = "";
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function changed(field: HTMLInputElement) {
+    const next = field.files?.[0];
+    fail("");
+    try {
+      if (next) {
+        if (field.files!.length > 1)
+          throw Error("Bitte nur eine Datei auf einmal auswählen.");
+        checkFile(next);
+      }
+      select(next);
+    } catch (e) {
+      field.value = "";
+      select(undefined);
+      fail((e as Error).message);
+    }
+  }
+  return (
+    <div>
+      <input
+        hidden
+        ref={input}
+        name="projectFile"
+        type="file"
+        accept={acceptFiles}
+        aria-label="Dokument für die Maßnahme"
+        onChange={(e) => changed(e.currentTarget)}
+      />
+      <div
+        className={"projectFilePicker" + (dragging ? " dragging" : "")}
+        onDragOver={(e) => {
+          e.preventDefault();
+          drag(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+            drag(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          drag(false);
+          if (e.dataTransfer.files.length) setFiles(e.dataTransfer.files);
+        }}
+      >
+        <button
+          type="button"
+          ref={browse}
+          className="fileBrowse"
+          onClick={() => input.current?.click()}
+          aria-label={file ? "Datei wechseln" : "Datei auswählen"}
+        >
+          {file ? <FileText /> : <UploadCloud />}
+          <span aria-live="polite">
+            <strong>
+              {file
+                ? file.name
+                : dragging
+                  ? "Datei hier ablegen"
+                  : "Datei auswählen"}
+            </strong>
+            <small>
+              {file ? (
+                Math.ceil(file.size / 1024).toLocaleString("de-DE") +
+                " KB · Datei wechseln"
+              ) : (
+                <>
+                  <span className="dragHint">oder hier hineinziehen · </span>bis
+                  10 MB
+                </>
+              )}
+            </small>
+          </span>
+        </button>
+        {file && (
+          <button
+            type="button"
+            className="icon"
+            aria-label="Datei entfernen"
+            title="Datei entfernen"
+            onClick={() => {
+              setFiles();
+              browse.current?.focus();
+            }}
+          >
+            <X />
+          </button>
+        )}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
 export function NewDocuments() {
   return (
     <OptionalFields label="Dateien & Links">
-      <label>
-        Datei bis 10 MB
-        <input type="file" name="projectFile" accept={acceptFiles} />
-      </label>
+      <ProjectFilePicker />
       <label>
         Link
         <input type="url" name="projectUrl" placeholder="https://…" />

@@ -1,6 +1,7 @@
 import { StatusField } from "./StatusPill";
 import { LinkPicker } from "./LinkPicker";
-import { ImagePicker, Description } from "./Media";
+import { ImagePicker } from "./Media";
+import { Description } from "./Description";
 import { LevelOptions } from "./ImpactChain";
 import { Assignments, readAssignments } from "./Assignments";
 import { CheckSummary } from "./CheckSummary";

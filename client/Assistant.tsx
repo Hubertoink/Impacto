@@ -1,3 +1,4 @@
+import { Description, Formatted } from "./Description";
 import {
   askStream,
   References,
@@ -349,6 +350,7 @@ function Review({
         const check = d.action === "check",
           create = d.action === "create",
           included = !skip.includes(d.ref);
+        const rich = d.kind === "pillar" || d.kind === "goal";
         const numeric =
           ["kr", "kpi"].includes(d.kind) && !item?.data.qualitative;
         const number = (
@@ -478,19 +480,33 @@ function Review({
                 {d.action === "edit" &&
                   d.note !== undefined &&
                   item?.data.description && (
-                    <small>Bisher · {item.data.description}</small>
+                    <small>
+                      Bisher ·{" "}
+                      {rich ? (
+                        <Formatted text={item.data.description} />
+                      ) : (
+                        item.data.description
+                      )}
+                    </small>
                   )}
-                <label>
-                  {check ? "Einschätzung" : "Beschreibung"}
-                  <textarea
-                    value={
-                      d.note ??
-                      (!create && !check ? item?.data.description : "") ??
-                      ""
-                    }
-                    onChange={(e) => patch(i, { note: e.target.value })}
+                {rich ? (
+                  <Description
+                    initial={d.note ?? item?.data.description}
+                    onChange={(note) => patch(i, { note })}
                   />
-                </label>
+                ) : (
+                  <label>
+                    {check ? "Einschätzung" : "Beschreibung"}
+                    <textarea
+                      value={
+                        d.note ??
+                        (!create && !check ? item?.data.description : "") ??
+                        ""
+                      }
+                      onChange={(e) => patch(i, { note: e.target.value })}
+                    />
+                  </label>
+                )}
               </>
             )}
           </div>

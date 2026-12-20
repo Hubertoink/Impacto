@@ -6,6 +6,14 @@ export default defineConfig({
         manualChunks: {
           ui: ["react", "react-dom", "@mui/material"],
           validation: ["zod"],
+          editor: [
+            "prosemirror-view",
+            "prosemirror-state",
+            "prosemirror-commands",
+            "prosemirror-model",
+            "prosemirror-keymap",
+            "prosemirror-history",
+          ],
         },
       },
       onwarn(w, warn) {

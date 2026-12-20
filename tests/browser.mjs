@@ -158,13 +158,41 @@ try {
   await description.fill("Jugendforum");
   await description.selectText();
   await p.getByTitle("Fett", { exact: true }).click();
-  await p.locator(".preview b").getByText("Jugendforum").waitFor();
+  await description.locator("b").filter({ hasText: "Jugendforum" }).waitFor();
+  assert.equal(await p.locator(".richInput .preview").count(), 0);
+  await p.getByLabel("Textstil").selectOption("heading");
+  await description.locator("h3 b").waitFor();
+  await p.keyboard.press("End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("Das ist unser Ziel");
+  await description
+    .locator("p")
+    .filter({ hasText: "Das ist unser Ziel" })
+    .waitFor();
+  await p.getByTitle("Aufzählung", { exact: true }).click();
+  await description.locator(".richBullet").waitFor();
+  await p.getByLabel("Textstil").selectOption("paragraph");
+  await description.locator("p").waitFor();
+  assert.ok(!(await description.innerText()).includes("**"));
   await p
     .locator(".imagePicker input[type=file]")
     .setInputFiles("public/strategy/296301.jpg");
   await p.locator(".imagePicker img[src^='data:image/jpeg']").waitFor();
   await click("Speichern");
-  await p.locator(".facts b").getByText("Jugendforum").waitFor();
+  await p
+    .locator(".facts .richHeading b")
+    .filter({ hasText: "Jugendforum" })
+    .waitFor();
+  await click("Bearbeiten");
+  await description
+    .locator("h3 b")
+    .filter({ hasText: "Jugendforum" })
+    .waitFor();
+  await description
+    .locator("p")
+    .filter({ hasText: "Das ist unser Ziel" })
+    .waitFor();
+  await click("Abbrechen");
   await click("Schließen");
   await p.locator(".story .formatted b").getByText("Jugendforum").waitFor();
   await p.locator(".story img[src^='data:image/jpeg']").waitFor();
@@ -422,6 +450,21 @@ try {
   await p
     .locator("input[name=projectUrl]")
     .fill("https://example.org/workshop");
+  const browseFile = async () => {
+    const [chooser] = await Promise.all([
+      p.waitForEvent("filechooser"),
+      click("Datei auswählen"),
+    ]);
+    await chooser.setFiles({
+      name: "Ablauf.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Agenda"),
+    });
+    await p.locator(".fileBrowse").getByText("Ablauf.txt").waitFor();
+  };
+  await browseFile();
+  await click("Datei entfernen");
+  await browseFile();
   await optional.last().locator("summary").press("Space");
   await optional.first().locator("summary").press("Enter");
   assert.equal(await p.locator(".optionalFields[open]").count(), 0);
@@ -441,6 +484,7 @@ try {
     .getByText("Zweiter Workshop")
     .click();
   await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
+  await p.locator('.projectFiles a[download="Ablauf.txt"]').waitFor();
   await p
     .locator('.projectFiles a[href="https://example.org/workshop"]')
     .waitFor();

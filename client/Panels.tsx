@@ -1,7 +1,8 @@
 import { Documents, NewDocuments, withDocuments } from "./Documents";
 import { acceptsCheck } from "../shared/personal";
 import { QuickStatus } from "./StatusPill";
-import { Formatted, coverOf } from "./Media";
+import { coverOf } from "./Media";
+import { Formatted } from "./Description";
 import { ImpactChain, LevelOptions } from "./ImpactChain";
 import { useEffect, useState, type FormEvent } from "react";
 import {

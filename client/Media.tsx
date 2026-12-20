@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Bold, Italic, List, Search, Upload, X } from "lucide-react";
+import { Search, Upload, X } from "lucide-react";
 import type { Entry } from "../shared/domain";
 import { api, useApp } from "./lib";
 
@@ -228,102 +228,6 @@ export function ImagePicker({
         ))}
       {busy && <small role="status">Bitte warten …</small>}
       {error && <small role="alert">{error}</small>}
-    </div>
-  );
-}
-
-export function Formatted({ text }: { text: string }) {
-  return (
-    <span className="formatted">
-      {text.split("\n").map((line, i) => (
-        <span key={i}>
-          {line
-            .replace(/^- /, "• ")
-            .split(/(\*\*[^*]+\*\*|_[^_]+_)/g)
-            .map((part, k) =>
-              k % 2 === 0 ? (
-                part
-              ) : part.startsWith("**") ? (
-                <b key={k}>{part.slice(2, -2)}</b>
-              ) : (
-                <em key={k}>{part.slice(1, -1)}</em>
-              ),
-            )}
-        </span>
-      ))}
-    </span>
-  );
-}
-export function Description({ initial = "" }: { initial?: string }) {
-  const [value, set] = useState(initial);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const id = useId();
-  function format(mark: string) {
-    const el = input.current!;
-    const start = el.selectionStart,
-      end = el.selectionEnd;
-    const content = value.slice(start, end) || "Text";
-    const list = mark === "- ";
-    const from = list ? value.lastIndexOf("\n", start - 1) + 1 : start;
-    const chunk = list
-      ? mark + (value.slice(from, end) || "Text").replaceAll("\n", "\n- ")
-      : mark + content + mark;
-    set(value.slice(0, from) + chunk + value.slice(end));
-    if (el.form) el.form.dataset.changed = "true";
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(
-        from + mark.length,
-        from + chunk.length - (list ? 0 : mark.length),
-      );
-    });
-  }
-  return (
-    <div className="richInput">
-      <div className="inline">
-        <label className="grow" htmlFor={id}>
-          Beschreibung
-        </label>
-        <button
-          type="button"
-          className="icon"
-          title="Fett"
-          onClick={() => format("**")}
-        >
-          <Bold />
-        </button>
-        <button
-          type="button"
-          className="icon"
-          title="Kursiv"
-          onClick={() => format("_")}
-        >
-          <Italic />
-        </button>
-        <button
-          type="button"
-          className="icon"
-          title="Aufzählung"
-          onClick={() => format("- ")}
-        >
-          <List />
-        </button>
-      </div>
-      <textarea
-        id={id}
-        ref={input}
-        name="description"
-        rows={4}
-        maxLength={4000}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-      />
-      {value && (
-        <div className="preview">
-          <small>Vorschau</small>
-          <Formatted text={value} />
-        </div>
-      )}
     </div>
   );
 }

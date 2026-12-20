@@ -23,7 +23,7 @@ Für den App-Container einmalig `IMPACTO_AI_KEY` setzen. Erzeuge 32 zufällige B
 
 ## Dateien und Rückfragen
 
-- In einer Maßnahme öffnet **Dateien & Links** die Ablage für PDF, Office-Dokumente, Text, CSV und Bilder bis 10 MB sowie HTTPS-Links. Beim Anlegen und Bearbeiten kannst du eine Datei und einen Link ergänzen. In den Details kannst du weitere Anhänge hinzufügen, umbenennen, herunterladen oder entfernen. Die Ablage erbt die Leserechte der Maßnahme. Änderungen brauchen Bearbeitungsrechte und eine aktive Maßnahme. Bis zu 100 Anhänge werden je Maßnahme in PostgreSQL gespeichert. Dateiendung und Format werden geprüft, ein Virenscan ist nicht enthalten.
+- In einer Maßnahme öffnet **Dateien & Links** die Ablage für PDF, Office-Dokumente, Text, CSV und Bilder bis 10 MB sowie HTTPS-Links. Beim Anlegen und Bearbeiten öffnest du die Ablage über das Plus. Wähle eine Datei aus oder ziehe sie in die Uploadfläche. Du kannst zusätzlich einen Link ergänzen. In den Details kannst du weitere Anhänge hinzufügen, umbenennen, herunterladen oder entfernen. Die Ablage erbt die Leserechte der Maßnahme. Änderungen brauchen Bearbeitungsrechte und eine aktive Maßnahme. Bis zu 100 Anhänge werden je Maßnahme in PostgreSQL gespeichert. Dateiendung und Format werden geprüft, ein Virenscan ist nicht enthalten.
 - Im Assistenten wählst du eine Datei über die Büroklammer aus und beschreibst die gewünschte Zuordnung. OpenAI erfährt, dass eine Datei ausgewählt wurde. Dateiname und Inhalt der gewählten Datei bleiben bis zur Übernahme im Browser und werden dabei nur an ImpactO gesendet. Beim erneuten Öffnen eines gespeicherten Chats ist die Datei erneut auszuwählen. Der Assistent kann auch HTTPS-Links aus der Anfrage oder neue Textdokumente als Entwurf vorbereiten. Prüfe Ziel, Webadresse und Inhalt vor dem Übernehmen.
 - Der Chat zeigt Antworttext bereits während der Übertragung. Rückfragen zur letzten Antwort lassen sich direkt im Verlauf beantworten. Quellen und tatsächlich gespeicherte Änderungen sind getrennt aufgeführt.
 
@@ -57,7 +57,7 @@ Im Check-in stehen die verknüpften Ziele, der bisherige Wert und der Zielwert, 
 
 ### Galerie und Wirkungskette
 
-**Strategie → Galerie** zeigt Handlungsfelder oder strategische Ziele. Unter **Bearbeiten** kannst du ein Titelbild und eine Beschreibung hinterlegen. Die Werkzeugleiste unterstützt Fett, Kursiv und Aufzählungen mit Vorschau. Ohne eigenen Text dienen verknüpfte Wirkungsziele als Kurzbeschreibung. Strategische Ziele übernehmen standardmäßig das Titelbild des ersten zugeordneten sichtbaren Handlungsfelds.
+**Strategie → Galerie** zeigt Handlungsfelder oder strategische Ziele. Unter **Bearbeiten** kannst du ein Titelbild und eine Beschreibung hinterlegen. Überschrift, Standardtext, Fett, Kursiv und Aufzählungen sind direkt im Textfeld sichtbar. Ohne eigenen Text dienen verknüpfte Wirkungsziele als Kurzbeschreibung. Strategische Ziele übernehmen standardmäßig das Titelbild des ersten zugeordneten sichtbaren Handlungsfelds.
 
 JPG, PNG und WebP bis 12 MB werden im Browser mittig zugeschnitten und als JPEG gespeichert. Die fünf lokalen Demomotive stammen von Pexels ([Beteiligung](https://www.pexels.com/photo/3184433/), [Bildung](https://www.pexels.com/photo/256417/), [Quartier](https://www.pexels.com/photo/2119713/), [Teilhabe](https://www.pexels.com/photo/296301/), [Zusammenarbeit](https://www.pexels.com/photo/3183150/)).
 

@@ -204,33 +204,6 @@
 .photoResults button:hover {
   outline: 2px solid var(--purple);
 }
-.formatted,
-.formatted > span {
-  display: block;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.55;
-}
-.formatted > span:empty {
-  height: 1em;
-}
-.formatted b {
-  font-weight: 710;
-}
-.formatted em {
-  font-synthesis: style;
-}
-.preview {
-  margin-top: 5px;
-  background: #f8f8fc;
-  padding: 10px;
-  border-radius: 8px;
-  font-size: 13px;
-}
-.preview small {
-  display: block;
-  margin-bottom: 5px;
-}
 .galleryVision {
   font-weight: 510;
   color: #514482;

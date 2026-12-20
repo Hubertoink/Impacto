@@ -1,0 +1,135 @@
+.richInput {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+.richBox {
+  border: 1px solid #dcdfe7;
+  border-radius: 9px;
+  overflow: hidden;
+  background: white;
+}
+.richBox:focus-within {
+  border-color: #997afe;
+  box-shadow: 0 0 0 3px #8963fa17;
+}
+.richTools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  background: #fafafd;
+  border-bottom: 1px solid var(--thin);
+}
+.richTools > div {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-right: 5px;
+  padding-right: 7px;
+}
+.richTools > div:after {
+  content: "";
+  height: 17px;
+  border-right: 1px solid var(--line);
+  position: absolute;
+  right: 0;
+}
+.richTools select {
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 510;
+  padding: 6px 26px 6px 7px;
+  border: 0;
+}
+.richTools > div svg {
+  position: absolute;
+  right: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.richTools .icon {
+  width: 29px;
+  height: 29px;
+  color: #54586c;
+  border-radius: 6px;
+}
+.richTools select:hover,
+.richTools .icon:hover {
+  background: #eeedf6;
+}
+.richTools .icon[aria-pressed="true"] {
+  color: var(--purple);
+  background: #ede8ff;
+}
+.richBox .ProseMirror {
+  outline: none;
+  min-height: 110px;
+  max-height: min(42vh, 410px);
+  overflow: auto;
+  padding: 10px 12px;
+  line-height: 1.55;
+  font-size: 14px;
+  cursor: text;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.richBox .ProseMirror p {
+  font: inherit;
+  color: inherit;
+}
+.richBox .ProseMirror p,
+.richBox .ProseMirror h3 {
+  margin: 0;
+}
+.formatted,
+.formatted > span {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.formatted > span:empty {
+  height: 1.55em;
+}
+:is(.formatted, .richBox) b {
+  font-weight: 710;
+}
+:is(.formatted, .richBox) em {
+  font-synthesis: style;
+}
+.formatted > .richHeading,
+.richBox .ProseMirror h3 {
+  font-size: 1.2em;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  font-weight: 665;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+.formatted > .richHeading:not(:first-child),
+.richBox .ProseMirror h3:not(:first-child) {
+  margin-top: 10px;
+}
+.formatted > .richBullet,
+.richBox .richBullet {
+  display: list-item;
+  list-style-type: disc;
+  margin-left: 1.35em;
+  padding-left: 2px;
+}
+.richBullet::marker {
+  color: var(--purple);
+}
+@media (max-width: 390px) {
+  .richTools {
+    padding-inline: 4px;
+    gap: 1px;
+  }
+  .richTools > div {
+    margin-right: 1px;
+  }
+}
