@@ -655,6 +655,7 @@ export function Assistant({
 }) {
   const ask = useConfirmation();
   const { filters, view, filtered, state } = useApp();
+  const launcher = useRef<HTMLButtonElement>(null);
   const [open, show] = useState(false),
     [wide, expand] = useState(false),
     [thread, setThread] = useState<Thread>(),
@@ -807,17 +808,12 @@ export function Assistant({
     fail("");
     input.current?.focus();
   }
-  if (!open)
-    return (
-      <button
-        className="btn primary aiFab"
-        aria-label="KI-Assistent"
-        onClick={() => show(true)}
-      >
-        <Sparkles />
-        <span>KI-Assistent</span>
-      </button>
+  function collapse() {
+    show(false);
+    requestAnimationFrame(() =>
+      launcher.current?.focus({ preventScroll: true }),
     );
+  }
   const context = thread?.filter ?? filters;
   const target = [
     focus?.title ?? page,
@@ -830,13 +826,14 @@ export function Assistant({
   ]
     .filter(Boolean)
     .join(" · ");
-  return (
+  const dock = (
     <div
+      inert={!open}
       className={"aiDock" + (wide ? " aiWide" : "")}
       role="complementary"
       aria-label="KI-Assistent"
       onKeyDown={(e) => {
-        if (e.key === "Escape") show(false);
+        if (e.key === "Escape") collapse();
       }}
     >
       <div className="aiHead aiLine">
@@ -863,7 +860,7 @@ export function Assistant({
         >
           {wide ? <Minimize2 /> : <Maximize2 />}
         </Icon>
-        <Icon label="Assistent schließen" click={() => show(false)}>
+        <Icon label="Assistent schließen" click={collapse}>
           <X />
         </Icon>
       </div>
@@ -1033,5 +1030,20 @@ export function Assistant({
       )}
       {error && <p role="alert">{error}</p>}
     </div>
+  );
+  return (
+    <>
+      <button
+        ref={launcher}
+        className="btn primary aiFab"
+        aria-label="KI-Assistent"
+        hidden={open}
+        onClick={() => show(true)}
+      >
+        <Sparkles />
+        <span>KI-Assistent</span>
+      </button>
+      {dock}
+    </>
   );
 }

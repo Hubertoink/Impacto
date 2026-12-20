@@ -128,6 +128,45 @@ body:has(.mapStage) .aiFab {
   mix-blend-mode: multiply;
   opacity: 0.055;
 }
+
+.btn.aiFab[hidden] {
+  display: none;
+}
+.aiDock[inert] {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aiDock {
+    transition:
+      transform 280ms cubic-bezier(0.22, 0.75, 0.22, 1),
+      width 280ms cubic-bezier(0.22, 0.75, 0.22, 1),
+      opacity 170ms ease-out,
+      visibility 0s;
+  }
+  .aiDock[inert] {
+    transition-delay: 0s, 0s, 90ms, 280ms;
+  }
+  .btn.aiFab {
+    animation: aiButtonIn 180ms ease-out 120ms backwards;
+  }
+  @keyframes aiButtonIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.94);
+    }
+  }
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: no-preference) {
+  body:has(.aiDock) .workspace {
+    transition: margin-right 280ms cubic-bezier(0.22, 0.75, 0.22, 1);
+  }
+  body:has(.aiDock) .mapStage.fullscreen {
+    transition: right 280ms cubic-bezier(0.22, 0.75, 0.22, 1);
+  }
+}
 .aiDock.aiWide {
   --dock: min(680px, 100vw);
 }
@@ -351,10 +390,10 @@ body:has(.mapStage) .aiFab {
   font-size: 11px;
 }
 @media (min-width: 1200px) {
-  body:has(.aiDock:not(.aiWide)) .workspace {
+  body:has(.aiDock:not([inert], .aiWide)) .workspace {
     margin-right: 450px;
   }
-  body:has(.aiDock:not(.aiWide)) .mapStage.fullscreen {
+  body:has(.aiDock:not([inert], .aiWide)) .mapStage.fullscreen {
     right: 450px;
   }
 }
@@ -393,7 +432,7 @@ body:has(.mapStage) .aiFab {
 
 /* Leave the map's filter controls reachable next to a docked chat. */
 @media (min-width: 1200px) and (max-width: 1640px) {
-  body:has(.aiDock:not(.aiWide)) {
+  body:has(.aiDock:not([inert], .aiWide)) {
     & header {
       gap: 9px;
     }
@@ -428,7 +467,7 @@ body:has(.mapStage) .aiFab {
   }
 }
 @media (min-width: 1641px) {
-  body:has(.aiDock:not(.aiWide))
+  body:has(.aiDock:not([inert], .aiWide))
     main:has(.fullscreen:not(.orgStage))
     :is(.tools, .chips) {
     right: calc(450px + var(--edge));
@@ -600,10 +639,10 @@ body:has(.mapStage) .aiFab {
 .aiFileSelection input[hidden] {
   display: none;
 }
-html:has(.aiDock) {
+html:has(.aiDock:not([inert])) {
   scrollbar-color: transparent transparent;
 }
-html:has(.aiDock):not(:has(body:hover)) {
+html:has(.aiDock:not([inert])):not(:has(body:hover)) {
   scrollbar-color: #9685ce99 transparent;
 }
 

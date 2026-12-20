@@ -1216,6 +1216,50 @@ try {
   await click("Menü");
   await click("Organisation");
   await p.locator(".orgNode").first().waitFor();
+
+  // Simulate an enabled assistant without sending any requests to OpenAI.
+  await p.route("**/api/state", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), aiEnabled: true },
+    });
+  });
+  await p.route("**/api/ai/settings", (route) =>
+    route.fulfill({ json: { options: { names: false, notes: false } } }),
+  );
+  await p.setViewportSize({ width: 1440, height: 840 });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.reload();
+  const fab = p.locator(".aiFab"),
+    dock = p.locator(".aiDock");
+  await fab.waitFor();
+
+  const message = p.getByLabel("Nachricht", { exact: true });
+  const settled = () =>
+    dock.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished.then(() => true))),
+    );
+  await fab.click();
+  await settled();
+  assert.ok(await message.evaluate((el) => el === document.activeElement));
+  assert.equal((await dock.boundingBox()).width, 450);
+  await message.fill("Entwurf");
+  await dock.getByRole("button", { name: "Vergrößern", exact: true }).click();
+  await settled();
+  assert.equal((await dock.boundingBox()).width, 680);
+  await dock.getByRole("button", { name: "Verkleinern", exact: true }).click();
+  await settled();
+  await click("Assistent schließen");
+  await dock.waitFor({ state: "hidden" });
+  assert.ok(await fab.evaluate((el) => el === document.activeElement));
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.setViewportSize({ width: 390, height: 770 });
+  await fab.click();
+  assert.equal(await message.inputValue(), "Entwurf");
+  assert.equal(await dock.evaluate((el) => el.getAnimations().length), 0);
+  await p.keyboard.press("Escape");
+  await dock.waitFor({ state: "hidden" });
   await click("Mein Konto");
   await p.getByRole("menuitem", { name: "Abmelden" }).click();
   await p.getByRole("heading", { name: "Anmelden" }).waitFor();
