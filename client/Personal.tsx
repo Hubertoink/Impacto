@@ -1,4 +1,7 @@
+import { useState } from "react";
 import {
+  LayoutGrid,
+  List,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -110,12 +113,92 @@ function Focus({ task }: { task?: Task }) {
   );
 }
 
-function TaskCard({ task: { item, last } }: { task: Task }) {
+function TaskEntry({
+  task: { item, last },
+  list,
+}: {
+  task: Task;
+  list: boolean;
+}) {
   const { detail, locations, owners, score } = useApp();
   const due = deadline(item),
     progress = score(item);
   const { value, target, measure } = item.data;
   const people = ownerIds(item);
+  const name = (
+    <button className="taskTitle" onClick={() => detail(item)}>
+      {item.title}
+    </button>
+  );
+  const avatars = (
+    <span className="taskPeople" title={owners(item)} aria-label={owners(item)}>
+      {people.slice(0, 2).map((id) => (
+        <Avatar key={id} id={id} />
+      ))}
+      {people.length > 2 && "+" + (people.length - 2)}
+    </span>
+  );
+  const values = (
+    <>
+      {progress != null && <Bar v={progress} />}
+      {(value != null || target != null) && (
+        <small>
+          {value?.toLocaleString("de") ?? "–"}{" "}
+          {measure === "Anzahl" ? "" : measure}
+          {target != null &&
+            " · Ziel " +
+              target.toLocaleString("de") +
+              " " +
+              (measure === "Anzahl" ? "" : (measure ?? ""))}
+        </small>
+      )}
+    </>
+  );
+  const timing = (
+    <>
+      {due ? (
+        <small className={due.late ? "late" : ""}>
+          <CalendarClock size={14} />
+          {due.late ? "Überfällig seit " : "Frist bis "}
+          {due.date}
+        </small>
+      ) : (
+        last && (
+          <small>
+            Letzter Check-in · {new Date(last).toLocaleDateString("de-DE")}
+          </small>
+        )
+      )}
+    </>
+  );
+  if (list)
+    return (
+      <article className="taskRow">
+        <div className="listName">
+          <EntryIcon item={item} />
+          <div>
+            {name}
+            <small>
+              {kinds[item.kind]} · {locations(item)}
+            </small>
+          </div>
+        </div>
+        <div className="taskData listValues">{values}</div>
+        <div className="taskData listDate">{timing}</div>
+        <div className="listStatus">
+          {writable.includes(item.kind) ? (
+            <QuickStatus item={item} />
+          ) : (
+            <small>Ohne Status</small>
+          )}
+        </div>
+        <div className="listActions">
+          {avatars}
+          <StrategyLink item={item} />
+          <Action item={item} />
+        </div>
+      </article>
+    );
   return (
     <article className="card taskCard">
       <div className="taskLine">
@@ -126,49 +209,15 @@ function TaskCard({ task: { item, last } }: { task: Task }) {
         {writable.includes(item.kind) && <QuickStatus item={item} />}
       </div>
       <div>
-        <button className="taskTitle" onClick={() => detail(item)}>
-          {item.title}
-        </button>
+        {name}
         <small>{locations(item)}</small>
       </div>
       <div className="taskData">
-        {progress != null && <Bar v={progress} />}
-        {(value != null || target != null) && (
-          <small>
-            {value?.toLocaleString("de") ?? "–"}{" "}
-            {measure === "Anzahl" ? "" : measure}
-            {target != null &&
-              " · Ziel " +
-                target.toLocaleString("de") +
-                " " +
-                (measure === "Anzahl" ? "" : (measure ?? ""))}
-          </small>
-        )}
-        {due ? (
-          <small className={due.late ? "late" : ""}>
-            <CalendarClock size={14} />
-            {due.late ? "Überfällig seit " : "Frist bis "}
-            {due.date}
-          </small>
-        ) : (
-          last && (
-            <small>
-              Letzter Check-in · {new Date(last).toLocaleDateString("de-DE")}
-            </small>
-          )
-        )}
+        {values}
+        {timing}
       </div>
       <div className="taskBottom">
-        <span
-          className="taskPeople"
-          title={owners(item)}
-          aria-label={owners(item)}
-        >
-          {people.slice(0, 2).map((id) => (
-            <Avatar key={id} id={id} />
-          ))}
-          {people.length > 2 && "+" + (people.length - 2)}
-        </span>
+        {avatars}
         <StrategyLink item={item} />
         <Action item={item} />
       </div>
@@ -178,6 +227,22 @@ function TaskCard({ task: { item, last } }: { task: Task }) {
 
 export default function Personal() {
   const { state, filtered, view, changeView, go } = useApp();
+  const key = "impacto.personal.layout." + state.me;
+  const [list, setList] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "list";
+    } catch {
+      return false;
+    }
+  });
+  function switchLayout(next: boolean) {
+    setList(next);
+    try {
+      localStorage.setItem(key, next ? "list" : "cards");
+    } catch {
+      // The current view still works when browser storage is disabled.
+    }
+  }
   const tasks = personalWork(filtered, state.me, state.checks);
   if (!tasks.length)
     return (
@@ -252,7 +317,23 @@ export default function Personal() {
         </section>
       </div>
       <div className="taskHeader">
-        <h2>Meine Verantwortung</h2>
+        <div className="taskHeading">
+          <h2>Meine Verantwortung</h2>
+          <div
+            className="switch personalSwitch"
+            role="group"
+            aria-label="Ansicht meiner Verantwortung"
+          >
+            <button aria-pressed={!list} onClick={() => switchLayout(false)}>
+              <LayoutGrid />
+              Karten
+            </button>
+            <button aria-pressed={list} onClick={() => switchLayout(true)}>
+              <List />
+              Liste
+            </button>
+          </div>
+        </div>
         {status && (
           <button className="statusReset" onClick={() => selectStatus(status)}>
             {status}
@@ -278,9 +359,18 @@ export default function Personal() {
           })}
         </div>
       </div>
-      <div className="taskGrid">
+      <div className={list ? "card taskList" : "taskGrid"}>
+        {list && visible.length > 0 && (
+          <div className="taskListHead" aria-hidden="true">
+            <span>Eintrag</span>
+            <span>Fortschritt</span>
+            <span>Frist / Check-in</span>
+            <span>Status</span>
+            <span>Verantwortlich</span>
+          </div>
+        )}
         {visible.slice(0, limit).map((task) => (
-          <TaskCard task={task} key={task.item.id} />
+          <TaskEntry list={list} task={task} key={task.item.id} />
         ))}
       </div>
       {!visible.length && (

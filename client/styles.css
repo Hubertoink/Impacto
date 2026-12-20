@@ -18,6 +18,18 @@
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
+@media screen {
+  html:has(.shell),
+  .panelBody {
+    scrollbar-gutter: stable;
+  }
+  @supports (scrollbar-gutter: stable) {
+    /* The viewport keeps its gutter while MUI locks scrolling. Avoid a second inset. */
+    body:has(.shell) {
+      padding-right: 0 !important;
+    }
+  }
+}
 * {
   box-sizing: border-box;
 }

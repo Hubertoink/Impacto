@@ -24,7 +24,12 @@ try {
   );
   await initialize();
   server = app.listen(5189, "127.0.0.1");
-  b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  b = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    // Render a real scrollbar so width regressions are visible in headless Chromium.
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+    args: ["--disable-features=OverlayScrollbar"],
+  });
   const p = await b.newPage({ viewport: { width: 1366, height: 800 } });
   const errors = [];
   p.on("pageerror", (err) => errors.push(err));
@@ -33,7 +38,29 @@ try {
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Demo öffnen");
   await p.locator(".nextTask").waitFor();
+  await p.setViewportSize({ width: 1440, height: 940 });
+  await p.evaluate(() => document.fonts.ready);
+  const position = () =>
+    p.locator(".personal").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.left, r.right];
+    });
+  const initialPosition = await position();
+  const overflows = () =>
+    p.evaluate(() => document.documentElement.scrollHeight > innerHeight);
+  assert.ok(await overflows());
+  await p.locator(".nextTask .statusPill").click();
+  await p.getByRole("menu").waitFor();
+  assert.deepEqual(await position(), initialPosition);
+  await p.keyboard.press("Escape");
+  await p.locator(".myKeys").getByText("Offen").click();
+  await p.locator(".statusReset").waitFor();
+  assert.ok(!(await overflows()));
+  assert.deepEqual(await position(), initialPosition);
+  await p.locator(".statusReset").click();
   await p.locator(".nextTask .primary").click();
+  await p.locator(".checking").waitFor();
+  assert.deepEqual(await position(), initialPosition);
   await p.locator(".checking .statusField .statusPill").click();
   await p.getByRole("menuitem", { name: "Im Plan" }).click();
   await p.locator(".checking .statusPill").getByText("Im Plan").waitFor();
@@ -45,6 +72,43 @@ try {
   await p.locator(".statusReset").click();
   await p.locator(".taskTabs").getByText("Messwerte").click();
   await p.locator(".taskCard .bar").first().waitFor();
+  const titles = await p.locator(".taskGrid .taskTitle").allTextContents();
+  await click("Liste");
+  const rows = p.locator(".taskRow");
+  assert.deepEqual(await rows.locator(".taskTitle").allTextContents(), titles);
+  assert.deepEqual(await position(), initialPosition);
+  await rows.first().locator(".taskAction").click();
+  await p.locator(".checking .metricValues").waitFor();
+  await click("Abbrechen");
+  await rows.first().locator(".taskTitle").click();
+  await p.locator(".facts").waitFor();
+  await click("Schließen");
+  await rows.first().locator(".statusPill").click();
+  await p.getByRole("menu").waitFor();
+  await p.keyboard.press("Escape");
+  for (const width of [360, 390, 810, 1024, 1366]) {
+    await p.setViewportSize({ width, height: 800 });
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+      "Listenbreite bei " + width,
+    );
+  }
+  await p.reload();
+  await p.locator(".taskList").waitFor();
+  assert.equal(
+    await p
+      .getByRole("button", { name: "Liste", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await p.locator(".moreTasks").click();
+  await p.locator(".taskRow").nth(6).waitFor();
+  await click("Karten");
+  await p.locator(".taskCard").nth(6).waitFor();
   for (const width of [360, 390, 810, 1024, 1366]) {
     await p.setViewportSize({ width, height: 800 });
     assert.ok(

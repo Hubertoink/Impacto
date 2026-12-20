@@ -298,13 +298,9 @@
   .taskTabs {
     margin-left: 0;
   }
-  .taskHeader {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    justify-items: start;
-  }
-  .taskTabs {
-    grid-column: 1/-1;
+  .taskHeading {
+    width: 100%;
+    justify-content: space-between;
   }
   .taskTabs button {
     padding: 6px;
@@ -372,4 +368,163 @@
   --tone: #8c99ae;
   --bg: #edf2f8;
   --fg: #394a63;
+}
+
+.taskHeading,
+.listActions,
+.listName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.taskHeading {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.taskList:empty {
+  display: none;
+}
+.taskListHead,
+.taskRow {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr) minmax(112px, 1fr) minmax(120px, 1fr)
+    123px 197px;
+  gap: 18px;
+  padding: 13px 18px;
+  align-items: center;
+}
+.taskListHead {
+  font-size: 12px;
+  color: #63697b;
+  font-weight: 540;
+  background: #fafafd;
+  padding-block: 10px;
+}
+.taskRow + .taskRow {
+  border-top: 1px solid var(--thin);
+}
+.taskRow:hover {
+  background: #fcfbff;
+}
+.taskRow .taskTitle {
+  font-size: 14px;
+  letter-spacing: -0.15px;
+  margin: 0 0 3px;
+  font-weight: 570;
+}
+.taskRow .taskData {
+  gap: 4px;
+}
+.listValues:empty:after,
+.listDate:empty:after {
+  content: "–";
+  color: var(--muted);
+}
+.taskRow .strategyLink {
+  min-height: 30px;
+  color: var(--muted);
+  gap: 1px;
+  padding: 0 3px;
+  font-size: 11px;
+}
+.taskRow .strategyLink span {
+  display: none;
+}
+.listActions {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.taskRow .taskAction {
+  white-space: nowrap;
+}
+@container (max-width:980px) {
+  .taskListHead {
+    display: none;
+  }
+  .taskRow {
+    grid-template-columns: minmax(0, 1.8fr) minmax(110px, 1fr) 125px;
+    grid-template-areas: "name values status" "date actions actions";
+    gap: 8px 18px;
+  }
+  .listName {
+    grid-area: name;
+  }
+  .listValues {
+    grid-area: values;
+  }
+  .listDate {
+    grid-area: date;
+    padding-left: 44px;
+  }
+  .listStatus {
+    grid-area: status;
+    justify-self: end;
+  }
+  .listActions {
+    grid-area: actions;
+    justify-self: end;
+    gap: 12px;
+  }
+  .listValues:empty,
+  .listDate:empty {
+    display: none;
+  }
+}
+@container (max-width:735px) {
+  .taskRow {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name status" "values date" "actions actions";
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .listDate {
+    padding: 0;
+    justify-self: end;
+  }
+  .listActions {
+    justify-self: stretch;
+  }
+  .listValues {
+    max-width: 235px;
+  }
+  .taskHeading {
+    gap: 8px;
+  }
+}
+@container (max-width:480px) {
+  .personalSwitch button {
+    padding: 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .taskHeading h2 {
+    font-size: 14px;
+  }
+  .taskRow {
+    grid-template-areas: "name status" "values values" "date date" "actions actions";
+    gap: 7px;
+  }
+  .listDate {
+    justify-self: start;
+  }
+  .listName .fieldIcon {
+    display: none;
+  }
+  .listValues {
+    max-width: 100%;
+  }
+  .listStatus {
+    align-self: start;
+  }
+  .taskRow .taskData {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .listValues .bar {
+    flex: 1;
+    min-width: 100px;
+  }
 }
