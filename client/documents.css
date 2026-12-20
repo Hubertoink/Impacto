@@ -109,3 +109,38 @@
   flex: 1;
   gap: 6px;
 }
+
+.documentRow .icon[aria-expanded="true"] {
+  background: #fff0f4;
+  color: #bd2850;
+}
+.documentRemove.MuiPaper-root {
+  padding: 12px;
+  width: min(226px, calc(100vw - 32px));
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px #1c174d1f;
+  line-height: 1.35;
+  font-size: 13px;
+  font-family: inherit;
+}
+.documentRemove small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 3px 0 11px;
+}
+.documentRemove > div {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.documentRemove .btn {
+  min-height: 30px;
+  font-size: 12px;
+  padding: 0 10px;
+}

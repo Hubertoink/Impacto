@@ -500,7 +500,20 @@ try {
     '.projectFiles a[href="https://example.org/handbuch.pdf"]',
   );
   await pdf.waitFor();
-  await click("Entfernen · Handbuch");
+  const trash = p.locator('button[aria-label="Entfernen · Handbuch"]');
+  await trash.click();
+  const popover = p.locator(".documentRemove");
+  await popover.waitFor();
+  await p.waitForTimeout(300);
+  const box = await trash.boundingBox(),
+    popup = await popover.boundingBox();
+  assert.ok(Math.abs(popup.x + popup.width - (box.x + box.width)) < 12);
+  assert.ok(
+    Math.min(
+      Math.abs(popup.y - box.y - box.height),
+      Math.abs(box.y - popup.y - popup.height),
+    ) < 10,
+  );
   await p
     .getByRole("dialog", { name: "Link entfernen?" })
     .getByRole("button", { name: "Abbrechen" })

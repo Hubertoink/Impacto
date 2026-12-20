@@ -1,4 +1,4 @@
-import { useConfirmation } from "./Confirmation";
+import { Popover } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -176,8 +176,82 @@ export async function withDocuments(form: FormData, data: unknown) {
     });
   return { ...(data as object), additions };
 }
+function RemoveDocument({
+  row,
+  disabled,
+  remove,
+}: {
+  row: ProjectDocument;
+  disabled: boolean;
+  remove: () => void;
+}) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const above =
+    !!anchor &&
+    window.innerHeight - anchor.getBoundingClientRect().bottom < 128;
+  const close = () => setAnchor(null);
+  const title = row.url ? "Link entfernen?" : "Datei entfernen?";
+  return (
+    <>
+      <button
+        className="icon"
+        aria-label={"Entfernen · " + row.title}
+        title="Entfernen"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
+        onClick={(e) => setAnchor(e.currentTarget)}
+      >
+        <Trash2 />
+      </button>
+      {anchor && (
+        <Popover
+          open
+          anchorEl={anchor}
+          onClose={close}
+          anchorOrigin={{
+            horizontal: "right",
+            vertical: above ? -5 : anchor.offsetHeight + 5,
+          }}
+          transformOrigin={{
+            horizontal: "right",
+            vertical: above ? "bottom" : "top",
+          }}
+          slotProps={{
+            paper: {
+              className: "documentRemove",
+              role: "dialog",
+              "aria-label": title,
+              "aria-describedby": "remove-document-title",
+            },
+          }}
+        >
+          <strong>{title}</strong>
+          <small id="remove-document-title" title={row.title}>
+            {row.title}
+          </small>
+          <div>
+            <button className="btn" autoFocus onClick={close}>
+              Abbrechen
+            </button>
+            <button
+              className="btn removeAction"
+              disabled={disabled}
+              onClick={() => {
+                close();
+                remove();
+              }}
+            >
+              Entfernen
+            </button>
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
 export function Documents({ item }: { item: Entry }) {
-  const ask = useConfirmation();
   const { editable } = useApp();
   const canEdit = editable(item) && !item.archived,
     path = "documents/" + item.id;
@@ -379,29 +453,11 @@ export function Documents({ item }: { item: Entry }) {
                 >
                   <PenLine />
                 </button>
-                <button
-                  className="icon"
-                  aria-label={"Entfernen · " + d.title}
-                  title="Entfernen"
+                <RemoveDocument
+                  row={d}
                   disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await ask({
-                        title: d.url ? "Link entfernen?" : "Datei entfernen?",
-                        description:
-                          "„" +
-                          d.title +
-                          "“ aus dieser Maßnahme entfernen?" +
-                          (d.url ? "" : " Die Datei wird dabei gelöscht."),
-                        action: "Entfernen",
-                        destructive: true,
-                      })
-                    )
-                      void commit({ action: "remove", id: d.id });
-                  }}
-                >
-                  <Trash2 />
-                </button>
+                  remove={() => void commit({ action: "remove", id: d.id })}
+                />
               </>
             )}
           </div>
