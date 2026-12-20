@@ -2,7 +2,7 @@
 .goalDetail .workTitle,
 .cardTop,
 .workCounts,
-.workCounts span,
+.workCounts > span,
 .goalDetail summary,
 .entryFacts,
 .branchLink,
@@ -12,15 +12,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.goalSwitchMenu .MuiMenuItem-root {
-  white-space: normal;
-  max-width: min(360px, 85vw);
-  overflow-wrap: anywhere;
-}
-.goalSwitchMenu small {
-  display: block;
-  color: var(--muted);
 }
 .goalDetail {
   font-size: 13px;
@@ -201,23 +192,27 @@
   flex: 1;
 }
 .workCounts {
-  gap: 14px;
+  gap: 9px;
+  flex-wrap: wrap;
   border-top: 1px solid var(--thin);
   padding-top: 6px;
 }
-.workCounts span:first-child,
+.workCounts > span:first-child,
 .workGroup.project .workTitle,
 .generalProjects summary {
   color: var(--blue);
 }
-.workCounts span:nth-child(2),
+.workCounts > span:nth-child(2),
 .workGroup.kr .workTitle,
 .workGroup.kr .entryFacts strong {
   color: var(--green);
 }
 .workCounts button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin-left: auto;
-  padding: 4px;
+  padding: 1px 2px;
   color: #637093;
 }
 .workSr {
@@ -273,8 +268,10 @@
   font-weight: 560;
   line-height: 1.4;
 }
+.branchLink .mapOwners {
+  margin-left: auto;
+}
 .branchLink:hover,
-.pathField:hover,
 .goalSummary button:hover,
 .workCounts button:hover,
 .objectiveLabel:hover {

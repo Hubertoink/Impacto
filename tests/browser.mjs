@@ -259,6 +259,12 @@ try {
   await click("Schließen");
   await blankField.locator(".fieldBackdrop").waitFor({ state: "detached" });
   await blankField.getByText("Bildung und Chancengerechtigkeit").waitFor();
+  const avatarOnMap = p.locator(".goalNode .mapOwners").first();
+  assert.equal(
+    await avatarOnMap.getAttribute("title"),
+    "Verantwortlich · Lena Fischer",
+  );
+  assert.equal(await avatarOnMap.locator("span.avatar").innerText(), "LF");
   const goalNode = await branches.last().locator(".goalNode").elementHandle();
   await p.locator(".goalExpand").last().click();
   await p.locator(".selectedGoal>.goalDetail").waitFor();
@@ -292,12 +298,11 @@ try {
   assert.equal(await p.locator(".workDetails").count(), 0);
   await p.locator(".objectiveLabel").nth(2).click();
   assert.equal(await p.locator(".workDetails").count(), 1);
-  await click("Ziel wechseln");
   assert.equal(
-    await p.locator(".goalSwitchMenu [role=menuitem]").count(),
-    count,
+    await p.getByRole("button", { name: "Ziel wechseln" }).count(),
+    0,
   );
-  await p.getByRole("menuitem", { name: /Jugendbeteiligung stärken/ }).click();
+  await branches.first().locator(".goalExpand").click();
   await p
     .locator(".goalSummary")
     .getByText("Jugendbeteiligung stärken")
@@ -305,6 +310,13 @@ try {
   assert.ok(await vision.isVisible());
   assert.equal(await p.locator(".selectedGoal").count(), 1);
   assert.equal(await p.locator(".objectiveCard").count(), 6);
+  assert.equal(await p.locator(".objectiveCard .mapOwners").count(), 6);
+  await p.locator(".goalOwners").click();
+  await p
+    .locator(".panelBody h1")
+    .getByText("Jugendbeteiligung stärken")
+    .waitFor();
+  await click("Schließen");
   await p.locator(".scoreToggle").filter({ hasText: "82 %" }).click();
   await p
     .locator(".goalSummary p")
@@ -885,7 +897,20 @@ try {
     const [related, alsoRelated] = s.items.filter(
       (i) => i.kind === "objective" && i.links.includes(goal.id),
     );
-    const colleague = s.people.find((person) => person.id !== s.me);
+    const colleagues = s.people.filter(
+      (person) => person.active && person.id !== s.me,
+    );
+    const colleague = colleagues[0];
+    const assign = await fetch("/api/items/" + related.id + "/edit", {
+      method: "POST",
+      headers: { "X-ImpactO": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...related,
+        owner: s.me,
+        extraOwners: colleagues.slice(0, 2).map((p) => p.id),
+      }),
+    });
+    if (!assign.ok) throw Error(String(assign.status));
     for (const [idx, title] of [
       "Fortbildungsprogramm entwickeln",
       "Qualitätszirkel moderieren",
@@ -939,6 +964,24 @@ try {
     .filter({ hasText: "Fachliche Qualität sichern" })
     .locator(".goalExpand")
     .click();
+  const profile = await p.locator(".account img.avatar").getAttribute("src");
+  assert.ok(profile?.startsWith("data:image/jpeg"));
+  await p.locator(".selectedGoal .goalOwners img.avatar").waitFor();
+  assert.equal(
+    await p.locator(".selectedGoal .goalOwners img.avatar").getAttribute("src"),
+    profile,
+  );
+  const ownersOnCard = p.locator(".objectiveCard.expanded .mapOwners");
+  assert.equal(await ownersOnCard.locator(".avatar").count(), 2);
+  assert.equal(
+    await ownersOnCard.locator("img.avatar").getAttribute("src"),
+    profile,
+  );
+  assert.equal(await ownersOnCard.locator(".moreOwners").innerText(), "+1");
+  assert.equal(
+    (await ownersOnCard.getAttribute("title")).split(", ").length,
+    3,
+  );
   const workProjects = p.locator(".workDetails .project .branchLink");
   await workProjects.nth(1).waitFor();
   assert.equal(await workProjects.count(), 2);

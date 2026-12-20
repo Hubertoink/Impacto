@@ -1,6 +1,6 @@
 import { Building2, Plus } from "lucide-react";
-import { kinds, type Entry, type Kind } from "../shared/domain";
-import { useApp } from "./lib";
+import { ownerIds, kinds, type Entry, type Kind } from "../shared/domain";
+import { Avatar, useApp } from "./lib";
 export function Add({
   kind,
   parent,
@@ -30,6 +30,27 @@ export function Add({
       <Plus />
       {caption}
     </button>
+  );
+}
+export function MapOwners({
+  item,
+  showNames = false,
+}: {
+  item: Entry;
+  showNames?: boolean;
+}) {
+  const { owners } = useApp();
+  const ids = ownerIds(item);
+  const names = owners(item);
+  const label = "Verantwortlich · " + names;
+  return (
+    <span className="mapOwners" role="img" aria-label={label} title={label}>
+      {ids.slice(0, 2).map((id) => (
+        <Avatar key={id} id={id} />
+      ))}
+      {ids.length > 2 && <span className="moreOwners">+{ids.length - 2}</span>}
+      {showNames && <span className="ownerNames">{names}</span>}
+    </span>
   );
 }
 export function MapUnit({ item }: { item: Entry }) {

@@ -605,9 +605,10 @@ export default function Panels({
               Handlungsfelder zu sehen. Wähle eine Karte für die zugehörigen
               Maßnahmen und Schlüsselergebnisse. Der Fortschritt zeigt den
               Durchschnitt der messbaren Arbeitsziele. Die angestrebte Wirkung
-              und ihre Kennzahlen findest du darunter. Über „Ziel wechseln“
-              springst du zu einem anderen Ziel. Mit dem Pfeil am Ziel, „Ziel
-              einklappen“ oder Esc schließt du den Zweig.
+              und ihre Kennzahlen findest du darunter. Profilbilder oder
+              Initialen zeigen, wer verantwortlich ist. Um das Ziel zu wechseln,
+              öffne die Arbeitsziele einer Nachbarkarte. Mit dem Pfeil am Ziel,
+              „Ziel einklappen“ oder Esc schließt du den Zweig.
             </p>
             <h2>Strategie als Galerie</h2>
             <p>

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { ancestors, type Entry } from "../shared/domain";
 import { Bar, useApp } from "./lib";
-import { Add, MapUnit } from "./MapActions";
+import { Add, MapOwners, MapUnit } from "./MapActions";
 import { QuickStatus } from "./StatusPill";
 import { StageLabel } from "./ImpactChain";
 import "./goal-detail.css";
@@ -38,7 +38,8 @@ function EntryLink({ item, label }: { item: Entry; label?: string }) {
   const { detail } = useApp();
   return (
     <button className="branchLink" onClick={() => detail(item)}>
-      {label ?? item.title}
+      <span>{label ?? item.title}</span>
+      <MapOwners item={item} />
       <ChevronRight />
     </button>
   );
@@ -352,6 +353,7 @@ export function GoalDetail({ goal }: { goal: Entry }) {
                       aria-label={"Details zu " + item.title}
                       onClick={() => detail(item)}
                     >
+                      <MapOwners item={item} />
                       <PanelRightOpen />
                     </button>
                   </div>

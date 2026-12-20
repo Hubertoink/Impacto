@@ -100,7 +100,7 @@ export function useBranchMotion(focus?: string) {
         ".fieldIcon,.fieldBody,.goalSummary button,.goalFoot button",
       )) {
         const field = label.matches(".fieldIcon,.fieldBody");
-        const shift = label.matches(".scoreToggle,.goalSwitch")
+        const shift = label.matches(".scoreToggle,.goalOwners")
           ? -inset
           : inset;
         animations.current.push(

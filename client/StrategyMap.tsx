@@ -1,9 +1,9 @@
 import { GoalProjects } from "./GoalProjects";
-import { Add, MapUnit } from "./MapActions";
+import { Add, MapOwners, MapUnit } from "./MapActions";
 import { coverOf } from "./Media";
 import { GoalDetail, GoalHeader } from "./GoalDetail";
 import { ImpactChain, StageLabel } from "./ImpactChain";
-import { useEffect, type ReactNode, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import {
   ChevronsUp,
   ArrowRight,
@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ancestors, kinds, type Entry, type Kind } from "../shared/domain";
-import { useApp, FieldIcon, Avatar, Bar, Empty, Drop } from "./lib";
+import { useApp, FieldIcon, Bar, Empty } from "./lib";
 import { useBranchMotion } from "./useBranchMotion";
 import type { MapTarget } from "./lib";
 import { Branches, MapStage } from "./MapStage";
@@ -59,6 +59,7 @@ function FieldCard({ item }: { item: Entry }) {
         <span className="fieldBody">
           <small>
             {impact ? <StageLabel item={item} /> : kinds[item.kind]}
+            <MapOwners item={item} />
           </small>
           <strong>{item.title}</strong>
           <MapUnit item={item} />
@@ -72,16 +73,14 @@ function Goal({
   item,
   field,
   expanded,
-  switcher,
   focus,
 }: {
   field: Entry;
   expanded: boolean;
-  switcher?: ReactNode;
   item: Entry;
   focus: () => void;
 }) {
-  const { owners, score, group, detail, filtered, active } = useApp();
+  const { score, group, detail, filtered, active } = useApp();
   const objectives = group(item);
   const count = objectives.length;
   const entries = filtered.filter((r) => ancestors(r, active).has(item.id));
@@ -107,10 +106,7 @@ function Goal({
               )}
             </strong>
             <Bar v={score(item)} />
-            <div className="nodeMeta">
-              <Avatar id={item.owner} />
-              <span title={owners(item)}>{owners(item)}</span>
-            </div>
+            <MapOwners item={item} showNames />
           </button>
         )}
         <div className="goalFoot">
@@ -125,7 +121,11 @@ function Goal({
             <ArrowRight />
           </button>
           {expanded && <Add kind="objective" parent={item} />}
-          {switcher}
+          {expanded && (
+            <button className="goalOwners" onClick={() => detail(item)}>
+              <MapOwners item={item} showNames />
+            </button>
+          )}
         </div>
       </div>
       {expanded ? (
@@ -180,13 +180,6 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
   const { tree, change } = useBranchMotion(
     current ? focus?.root + "/" + current.id : undefined,
   );
-  const paths = field
-    ? roots.flatMap((root) =>
-        goals
-          .filter((goal) => goal.links.includes(root.id))
-          .map((goal) => ({ root, goal })),
-      )
-    : [];
   const size = roots.reduce(
     (n, r) =>
       n +
@@ -227,21 +220,6 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
     </>
   );
 
-  const switcher = paths.length > 1 && (
-    <Drop
-      variant="goalSwitch"
-      label="Ziel wechseln"
-      menuClass="goalSwitchMenu"
-      items={paths.map(({ root, goal }) => [
-        <span>
-          <small>{root.title}</small>
-          {goal.title}
-        </span>,
-        () => setFocus({ root: root.id, goal: goal.id }),
-        root === field && goal === current,
-      ])}
-    />
-  );
   return (
     <MapStage
       reset={mode + JSON.stringify(filters)}
@@ -301,7 +279,6 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                               item={goal}
                               field={item}
                               expanded={expanded}
-                              switcher={expanded ? switcher : undefined}
                               focus={() =>
                                 setFocus(
                                   expanded
@@ -326,6 +303,7 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                           >
                             <small>
                               {kinds[child.kind]} <StageLabel item={child} />
+                              <MapOwners item={child} />
                             </small>
                             <strong>{child.title}</strong>
                           </button>
