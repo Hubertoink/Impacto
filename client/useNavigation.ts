@@ -10,6 +10,7 @@ import {
 
 export type View = {
   list?: boolean;
+  gallery?: boolean;
   kind?: Kind;
   archive?: boolean;
   target?: MapTarget;

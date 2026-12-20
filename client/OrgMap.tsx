@@ -21,7 +21,7 @@ import {
   PenLine,
   GitFork,
 } from "lucide-react";
-import { below, type Unit } from "../shared/domain";
+import { below, unitIds, type Unit } from "../shared/domain";
 import { colors, compareCards, type Appearance } from "../shared/orgado";
 import { useApp } from "./lib";
 import { Branches, MapStage } from "./MapStage";
@@ -156,7 +156,12 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
         >
           <button
             className="nodeContent"
-            title={u.name + " · " + type + (editable ? " bearbeiten" : "")}
+            title={
+              u.name +
+              " · " +
+              (type === "Team" ? "Organisationseinheit" : type) +
+              (editable ? " bearbeiten" : "")
+            }
             draggable={editable && !!u.parent}
             onDragStart={(e) => {
               e.dataTransfer.setData("text/plain", u.id);
@@ -175,7 +180,7 @@ export function OrgMap({ setList }: { setList: (value: boolean) => void }) {
                       mode: "list",
                       title: u.name,
                       ids: state.items
-                        .filter((i) => i.unit === u.id && !i.archived)
+                        .filter((i) => unitIds(i).includes(u.id) && !i.archived)
                         .map((i) => i.id),
                     },
               )

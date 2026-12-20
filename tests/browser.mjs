@@ -38,6 +38,27 @@ try {
   await p.locator(".chart").waitFor();
   await p.goForward();
   await p.locator(".strategyTree").waitFor();
+
+  await click("Galerie");
+  await p.locator(".story img").first().waitFor();
+  assert.equal(await p.locator(".story img").count(), 5);
+  await p.locator(".story > button").first().click();
+  await click("Bearbeiten");
+  const description = p.getByLabel("Beschreibung", { exact: true });
+  await description.fill("Jugendforum");
+  await description.selectText();
+  await p.getByTitle("Fett", { exact: true }).click();
+  await p.locator(".preview b").getByText("Jugendforum").waitFor();
+  await p
+    .locator(".imagePicker input[type=file]")
+    .setInputFiles("public/strategy/296301.jpg");
+  await p.locator(".imagePicker img[src^='data:image/jpeg']").waitFor();
+  await click("Speichern");
+  await p.locator(".facts b").getByText("Jugendforum").waitFor();
+  await click("Schließen");
+  await p.locator(".story .formatted b").getByText("Jugendforum").waitFor();
+  await p.locator(".story img[src^='data:image/jpeg']").waitFor();
+  await click("Strategiekarte");
   const mapUnits = p.locator(".pillarNode .mapUnit");
   assert.deepEqual(await mapUnits.allTextContents(), [
     "Jugendbeteiligung",
@@ -189,6 +210,12 @@ try {
   );
   await click("Wirkungskarte");
   await p.locator(".impactEntries").first().waitFor();
+  await p.locator(".chain [data-stage=Output]").click();
+  await p
+    .locator(".panelBody .entryLink")
+    .getByText("Beteiligungskonzept entwickeln")
+    .waitFor();
+  await click("Schließen");
   assert.ok(await mapUnits.first().isVisible());
   await click("Strategiekarte");
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -532,15 +559,27 @@ try {
   await click("Speichern");
   await p.locator(".record").filter({ hasText: "Testwert" }).click();
   await click("Check-in");
+  await p.locator(".metricValues").getByText("100", { exact: true }).waitFor();
   await p.getByLabel("Aktueller Wert").fill("76");
+  await p.locator(".metricValues").getByText("76 %").waitFor();
+  await p.getByTitle("Person hinzufügen", { exact: true }).click();
+  await p.locator(".assignPick").getByText("Sarah Klein").click();
+  await p
+    .getByTitle("Organisationseinheit hinzufügen", { exact: true })
+    .click();
+  await p.locator(".assignPick").getByText("Jugendtreff Mitte").click();
   await p
     .getByLabel("Fachliche Einschätzung")
     .fill("Rückmeldungen sind offen.");
   await click("Check-in speichern");
   await p.getByText("Rückmeldungen sind offen.").first().waitFor();
   await click("Bearbeiten");
+  assert.equal(await p.locator(".assignedChip").count(), 4);
+  await p.getByTitle("Miriam Weber entfernen").click();
   await p.getByLabel("Titel").fill("Überarbeitet");
   await click("Speichern");
+  await p.locator(".facts .factPerson").getByText("Sarah Klein").waitFor();
+  assert.equal(await p.locator(".facts .factPerson").count(), 1);
   await click("Archivieren");
   await click("Archiv");
   await p.getByText("Überarbeitet").click();
@@ -551,6 +590,27 @@ try {
     .filter({ hasText: "Überarbeitet" })
     .getByText("76 %")
     .waitFor();
+  await click("Kennzahl erstellen");
+  await p.getByLabel("Titel").fill("Wartezeit");
+  await p.getByLabel("Ausgangswert").fill("10");
+  await p.getByLabel("Zielwert").fill("0");
+  await p.getByLabel("Aktueller Wert").fill("6");
+  await p.locator("input[name=measure]").fill("Tage");
+  await click("Speichern");
+  await p.locator(".record").filter({ hasText: "Wartezeit" }).click();
+  await click("Check-in");
+  await p.locator(".metricValues").getByText("0 Tage").waitFor();
+  await p.getByLabel("Aktueller Wert").fill("3");
+  await p.locator(".metricValues").getByText("70 %").waitFor();
+  await click("Schließen");
+  await click("Team");
+  await p.getByText("Profilbild ändern", { exact: true }).click();
+  await p
+    .locator(".imagePicker input[type=file]")
+    .setInputFiles("public/strategy/256417.jpg");
+  await p.locator(".profilePreview").waitFor();
+  await click("Speichern");
+  await p.locator(".account img.avatar").waitFor();
   await click("Übersicht");
   await click("Filter");
   await p

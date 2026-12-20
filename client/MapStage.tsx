@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   Minus,
+  GalleryHorizontal,
   Plus,
   Scan,
   Maximize2,
@@ -31,10 +32,11 @@ export function ViewSwitch({
   onStrategy?: () => void;
   onChange: (v: boolean) => void;
 }) {
+  const { view, changeView } = useApp();
   return (
     <div className="switch">
       <button
-        aria-pressed={!list && !impact}
+        aria-pressed={!list && !impact && !view.gallery}
         onClick={() => {
           onStrategy?.();
           onChange(false);
@@ -43,6 +45,23 @@ export function ViewSwitch({
         <Network />
         {org ? "Organigramm" : "Strategiekarte"}
       </button>
+      {!org && (
+        <button
+          aria-pressed={!!view.gallery}
+          onClick={() =>
+            changeView({
+              gallery: true,
+              list: false,
+              impact: false,
+              full: false,
+              target: undefined,
+            })
+          }
+        >
+          <GalleryHorizontal />
+          Galerie
+        </button>
+      )}
       <button aria-pressed={list} onClick={() => onChange(true)}>
         <List />
         Liste

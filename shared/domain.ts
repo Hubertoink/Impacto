@@ -2,11 +2,11 @@ import { z } from "zod";
 export const kinds = {
   pillar: "Handlungsfeld",
   goal: "Strategisches Ziel",
-  objective: "Objective",
-  kr: "Key Result",
+  objective: "Arbeitsziel",
+  kr: "Schlüsselergebnis",
   kpi: "Kennzahl",
   impact: "Wirkungsziel",
-  project: "Initiative",
+  project: "Maßnahme",
   model: "Wirkungslogik",
   observation: "Beobachtung",
   decision: "Entscheidung",
@@ -25,7 +25,7 @@ export const parents: Record<Kind, Kind[]> = {
   decision: ["project", "goal", "observation"],
 };
 export const roles = {
-  admin: "Administration",
+  admin: "Adminrechte",
   manager: "Leitung",
   editor: "Bearbeitung",
   reader: "Lesen",
@@ -48,17 +48,28 @@ export const categories = [
 export const title = z.string().trim().min(1).max(200);
 const note = z.string().trim().max(4000);
 const number = z.number().min(-1e12).max(1e12);
+const jpeg = z
+  .string()
+  .regex(/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/);
+export const avatar = jpeg.max(60000).nullable();
+const assignments = {
+  owner: z.uuid(),
+  unit: z.uuid(),
+  extraOwners: z.array(z.uuid()).max(199).optional(),
+  extraUnits: z.array(z.uuid()).max(199).optional(),
+};
 export const input = z
   .object({
     kind: z.enum(Object.keys(kinds) as Kind[]),
     title,
-    unit: z.uuid(),
-    owner: z.uuid(),
+    ...assignments,
     status: z.enum(states),
     period: z.string().regex(/^20\d\d(-Q[1-4])?$/),
     links: z.array(z.uuid()).max(100),
     data: z.object({
       description: note.optional(),
+      cover: jpeg.max(320000).nullish(),
+      credit: z.string().trim().max(200).optional(),
       priority: title.optional(),
       interpretation: note.optional(),
       baseline: number.optional(),
@@ -81,6 +92,12 @@ export const input = z
     }),
   })
   .superRefine((r, c) => {
+    if (r.data.cover && !["pillar", "goal"].includes(r.kind))
+      c.addIssue({
+        code: "custom",
+        message:
+          "Titelbilder sind nur für Handlungsfelder und strategische Ziele verfügbar.",
+      });
     if (
       (r.kind === "kr" || r.kind === "kpi") &&
       !r.data.qualitative &&
@@ -90,15 +107,16 @@ export const input = z
     )
       c.addIssue({
         code: "custom",
-        message: "Baseline und ein abweichender Zielwert werden benötigt.",
+        message: "Ausgangswert und ein abweichender Zielwert werden benötigt.",
       });
     if (r.kind === "kr" && r.data.qualitative)
       c.addIssue({
         code: "custom",
-        message: "Key Results benötigen eine Messgröße.",
+        message: "Schlüsselergebnisse benötigen eine Messgröße.",
       });
   });
 export const update = z.object({
+  assignments: z.object(assignments).optional(),
   value: number.nullable(),
   status: z.enum(states),
   confidence: z.int().min(0).max(100).nullable(),
@@ -111,7 +129,7 @@ export type Entry = z.infer<typeof input> & {
   archived: boolean;
   version: number;
 };
-export type Check = Omit<z.infer<typeof update>, "version"> & {
+export type Check = Omit<z.infer<typeof update>, "version" | "assignments"> & {
   definition?: Entry["data"];
   id: string;
   author: string;
@@ -135,12 +153,14 @@ export type Unit = {
 };
 export type Membership = { person: string; unit: string; role: Role };
 export type Person = {
+  avatar?: string | null;
   id: string;
   name: string;
   email?: string;
   active: boolean;
 };
 export type State = {
+  photoSearch?: boolean;
   me: string;
   tenant: Tenant;
   admin: boolean;
@@ -153,6 +173,28 @@ export type State = {
   checks: Check[];
   tenants: Tenant[];
 };
+export const ownerIds = (i: Pick<Entry, "owner" | "extraOwners">) => [
+  i.owner,
+  ...(i.extraOwners ?? []),
+];
+export const unitIds = (i: Pick<Entry, "unit" | "extraUnits">) => [
+  i.unit,
+  ...(i.extraUnits ?? []),
+];
+// Planning levels describe intent, not evidence that an effect has occurred.
+export function impactStage(item: Entry) {
+  if (item.data.level) return item.data.level;
+  switch (item.kind) {
+    case "pillar":
+    case "goal":
+      return "Impact";
+    case "objective":
+    case "impact":
+      return "Outcome";
+    case "project":
+      return "Output";
+  }
+}
 export function below(units: Unit[], id: string) {
   const ids = new Set([id]);
   for (const key of ids)

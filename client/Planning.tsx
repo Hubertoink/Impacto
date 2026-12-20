@@ -260,7 +260,7 @@ export function Planning({ close }: { close: () => void }) {
       )}
       <p className="planHint">
         Getrennter Entwurf · Personen, Aufgaben und Notizen sind nach dem
-        Speichern für die Administration dieses Mandanten sichtbar. Die aktive
+        Speichern für Personen mit Adminrechten sichtbar. Die aktive
         Organisation ändert sich erst nach bestätigter Übernahme.
       </p>
       {review && (

@@ -1,0 +1,640 @@
+.assignments,
+.assignment,
+.imagePicker,
+.photoResults,
+.photoQuery,
+.checkSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.assignments {
+  gap: 15px;
+}
+.assignment {
+  gap: 6px;
+}
+.assignLabel,
+.assigned,
+.assignedChip,
+.assignAdd,
+.assignPick button,
+.assignedChip button,
+.factPerson,
+.checkGoals,
+.galleryVision,
+.storyLinks button,
+.storyProgress,
+.chainSteps button span,
+.stageLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.assignLabel,
+.imagePicker > strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.assigned {
+  flex-wrap: wrap;
+}
+.assignAdd,
+.assignedChip button {
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--purple);
+  background: #f1eeff;
+  flex: none;
+}
+.assignAdd:disabled {
+  color: #adaab5;
+  background: #f8f8fb;
+}
+.assignedChip {
+  border: 1px solid #dfe1ea;
+  border-radius: 18px;
+  padding: 4px 5px 4px 7px;
+  font-size: 12.5px;
+  max-width: 100%;
+  background: #fafbfe;
+}
+.assignedChip button {
+  color: #626b82;
+  background: none;
+}
+.assignedChip button:hover,
+.assignAdd:hover:enabled {
+  background: #e8e4fc;
+}
+.assignedChip .avatar,
+.factPerson .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+.factPerson + .factPerson {
+  margin-top: 5px;
+}
+.assignPick {
+  padding: 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 15px #38385b0a;
+}
+.assignPick div {
+  max-height: 177px;
+  overflow: auto;
+}
+.assignPick div:empty:after {
+  content: "Kein Treffer";
+  display: block;
+  padding: 9px;
+  color: var(--muted);
+}
+.assignPick button {
+  width: 100%;
+  padding: 7px;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 13px;
+}
+.assignPick button:hover {
+  background: #f6f5fd;
+}
+.person,
+.person > span {
+  min-width: 0;
+}
+.person > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.checkSummary {
+  background: #f7f6fc;
+  border: 1px solid #e8e5f5;
+  border-radius: 12px;
+  padding: 16px;
+  gap: 6px;
+}
+.panelBody .checkSummary h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.checkGoals {
+  align-items: flex-start;
+  font-size: 12px;
+  color: #575c77;
+  line-height: 1.55;
+}
+.checkGoals svg {
+  margin-top: 2px;
+  color: var(--purple);
+}
+.metricValues {
+  margin: 8px 0 4px;
+  border-top: 1px solid #e8e4f2;
+  padding-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.metricValues strong {
+  display: block;
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.metricValues > div:nth-child(2) strong {
+  color: #5935b9;
+}
+.checkTrack {
+  height: 7px;
+  background: #e6e2f6;
+  border-radius: 10px;
+}
+.checkTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #7353df;
+  transition: width 0.15s;
+}
+.measurementHistory {
+  border: none;
+  padding: 6px 0 0;
+  gap: 0;
+}
+.measurementHistory summary {
+  font-size: 12px;
+  color: #514384;
+}
+.measurementHistory svg {
+  width: 100%;
+}
+.imagePicker .profilePreview {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.cover {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 2.08;
+  border-radius: 8px;
+}
+.photoQuery {
+  grid-template-columns: 1fr auto;
+}
+.photoResults {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.photoResults img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  display: block;
+  border-radius: 5px;
+}
+.photoResults button:hover {
+  outline: 2px solid var(--purple);
+}
+.formatted,
+.formatted > span {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.formatted > span:empty {
+  height: 1em;
+}
+.formatted b {
+  font-weight: 710;
+}
+.formatted em {
+  font-synthesis: style;
+}
+.preview {
+  margin-top: 5px;
+  background: #f8f8fc;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.preview small {
+  display: block;
+  margin-bottom: 5px;
+}
+.galleryVision {
+  font-weight: 510;
+  color: #514482;
+  gap: 12px;
+  line-height: 1.5;
+}
+.strategyCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 22px;
+}
+.card.story {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px #26244808;
+  transition: box-shadow 0.2s;
+}
+.card.story:hover {
+  box-shadow: 0 6px 20px #28234915;
+}
+.story > button {
+  display: flex;
+  text-align: left;
+  flex-direction: column;
+  flex: 1;
+}
+.story button:focus-visible {
+  outline-offset: -3px;
+}
+.story .cover {
+  border-radius: 0;
+}
+.story .art {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 82% 10%, #a7c7ff, transparent 65%),
+    linear-gradient(130deg, #372d67, #8774e0);
+}
+.story:nth-child(3n + 2) .art {
+  filter: hue-rotate(70deg);
+}
+.story:nth-child(3n) .art {
+  filter: hue-rotate(-60deg);
+}
+.storyBody {
+  display: grid;
+  gap: 8px;
+  padding: 19px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.storyBody > strong {
+  font-size: 19px;
+  font-weight: 660;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+}
+.storyBody .formatted {
+  font-size: 13.5px;
+  color: #52596b;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.storyLinks {
+  padding: 0 19px;
+}
+.storyProgress,
+.storyLinks button {
+  justify-content: space-between;
+  padding: 13px 0;
+}
+.storyProgress .bar {
+  flex: 1;
+}
+.storyProgress .bar span {
+  flex: 1;
+}
+.storyLinks button {
+  border-top: 1px solid var(--thin);
+  font-size: 13px;
+  font-weight: 560;
+  width: 100%;
+  text-align: left;
+  color: #5a3fbc;
+  overflow-wrap: anywhere;
+}
+.storyLinks button:hover {
+  text-decoration: underline;
+}
+[data-stage="Input"] {
+  --stage: #ba1657;
+  --tint: #fff0f5;
+  --spot: #e62671;
+}
+[data-stage="Output"] {
+  --stage: #08618d;
+  --tint: #eaf7fd;
+  --spot: #2ba4df;
+}
+[data-stage="Outcome"] {
+  --stage: #81550a;
+  --tint: #fff7d9;
+  --spot: #efb92f;
+}
+[data-stage="Impact"] {
+  --stage: #363463;
+  --tint: #f0effa;
+  --spot: #454575;
+}
+.stageLabel {
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 580;
+  border-radius: 5px;
+  background: var(--tint);
+  color: var(--stage);
+  padding: 2px 6px;
+  margin-right: 4px;
+}
+.chain {
+  padding: 20px;
+  margin-bottom: 18px;
+}
+.chain h2 {
+  margin-bottom: 13px;
+}
+.chainSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.chainSteps button {
+  position: relative;
+  text-align: left;
+  background: var(--tint);
+  border-radius: 9px;
+  padding: 13px;
+  color: var(--stage);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chainSteps button:enabled:hover {
+  box-shadow: 0 0 0 1px var(--spot);
+}
+.chainSteps button span {
+  width: 100%;
+  font-size: 12px;
+}
+.chainSteps button i {
+  border-radius: 50%;
+  border: 4px solid var(--spot);
+  width: 16px;
+  height: 16px;
+  background: white;
+}
+.chainSteps button b {
+  margin-left: auto;
+  font-size: 15px;
+}
+.chainSteps button strong {
+  font-weight: 625;
+  font-size: 14px;
+}
+.chainSteps button small {
+  color: var(--stage);
+  font-size: 12px;
+}
+.chainSteps button svg {
+  position: absolute;
+  right: -20px;
+  top: calc(50% - 8px);
+  color: #9095a5;
+}
+.chain.compact {
+  padding: 0;
+  margin: 0;
+}
+.compact .chainSteps {
+  gap: 5px;
+}
+.compact .chainSteps button {
+  padding: 7px 4px;
+  align-items: center;
+  opacity: 0.72;
+}
+.compact .chainSteps button[aria-current] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--spot) inset;
+}
+.compact .chainSteps button span {
+  justify-content: center;
+  font-size: 10px;
+  gap: 4px;
+}
+.compact .chainSteps button strong {
+  font-size: 11px;
+}
+.compact .chainSteps button i {
+  width: 11px;
+  height: 11px;
+  border-width: 3px;
+}
+.compact .chainSteps button svg {
+  display: none;
+}
+.mapCanvas > .chain {
+  max-width: 900px;
+  margin: 0 auto 22px;
+}
+.mapCanvas .chainSteps {
+  min-width: 700px;
+}
+.mapCanvas .impactEntries small {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.strategyTree .mapGroup.project .groupTitle {
+  background: #eaf7fd;
+  color: #08618d;
+}
+.strategyTree .mapGroup.objective .groupTitle {
+  background: #fff7d9;
+  color: #81550a;
+}
+.strategyTree .mapGroup.impact .groupTitle {
+  background: #fff7d9;
+  color: #81550a;
+}
+.strategyTree .childRows .inline {
+  flex-wrap: wrap;
+}
+@media (max-width: 1200px) {
+  .mapStage:not(.orgStage) .mapTools .switch button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .mapStage:not(.orgStage) .mapTools .switch svg {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .mapStage:not(.orgStage) .mapTools .switch button:first-child {
+    max-width: 100px;
+  }
+  .mapStage:not(.orgStage) .mapTools .link,
+  .mapStage:not(.orgStage) .mapTools .flat {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  .mapStage:not(.orgStage) .mapTools > .link svg,
+  .mapStage:not(.orgStage) .mapTools > .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  main > .chain .chainSteps {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  main > .chain button svg {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  .mapStage:not(.orgStage) .mapTools .switch button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .mapStage:not(.orgStage) .mapTools {
+    gap: 3px;
+  }
+  .metricValues small {
+    font-size: 11px;
+  }
+  .metricValues strong {
+    font-size: 14px;
+  }
+  main > .chain {
+    padding: 10px;
+  }
+  .compact .chainSteps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 400px) {
+  .mapStage:not(.orgStage) .mapTools .switch button {
+    font-size: 10.5px;
+    padding-inline: 3px;
+  }
+  .mapStage:not(.orgStage) .mapTools .link {
+    max-width: 82px;
+  }
+}
+
+.checking form,
+.checking.panelBody {
+  gap: 14px;
+}
+.checking .checkSummary {
+  padding: 13px 15px;
+}
+.checking .notice {
+  font-size: 12px;
+  padding: 8px 11px;
+}
+.checkFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.checkFields details {
+  grid-column: 1/-1;
+  padding: 9px 10px;
+}
+.checkFields details summary {
+  font-size: 12px;
+}
+.checkFields label:only-of-type {
+  grid-column: 1/-1;
+}
+.checking .assignments {
+  gap: 12px;
+}
+.checking .assignment {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: start;
+}
+.checking .assignment > .assignLabel {
+  justify-content: space-between;
+  margin: 5px 4px 0 0;
+}
+.checking .assignment > :is(.assignPick, small) {
+  grid-column: 1/-1;
+}
+.checking .assignPick {
+  scroll-margin-bottom: 100px;
+}
+.checking .assignedChip {
+  padding-inline: 5px 3px;
+  gap: 4px;
+  font-size: 12px;
+}
+.strategyTree .fieldBranch:has(.impactEntries) {
+  width: var(--cell);
+}
+.strategyTree .pillarNode .stageLabel {
+  white-space: nowrap;
+}
+.unitStatus .unitBar,
+.unitLegend,
+.unitLegend span {
+  display: flex;
+  align-items: center;
+}
+.unitStatus .unitBar {
+  height: 13px;
+  overflow: hidden;
+  border-radius: 4px;
+  flex: 1;
+}
+.unitBar span,
+.unitLegend i {
+  background: var(--tone);
+  height: 100%;
+}
+.unitLegend {
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  color: #565c6a;
+  font-size: 12px;
+}
+.unitLegend span {
+  gap: 6px;
+}
+.unitLegend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.unitStatus strong {
+  width: 40%;
+}
+.unitStatus b {
+  min-width: 2ch;
+  text-align: right;
+}
+@media (max-width: 425px) {
+  .checking .assignment {
+    grid-template-columns: 1fr;
+  }
+  .checking .assignment > .assignLabel {
+    justify-content: flex-start;
+  }
+}
+
+.chainNote {
+  display: block;
+  margin-top: 12px;
+}

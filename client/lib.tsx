@@ -27,6 +27,9 @@ import {
   type State,
   type Kind,
   kinds,
+  impactStage,
+  ownerIds,
+  unitIds,
   states,
   ancestors,
   progress,
@@ -77,11 +80,11 @@ export const pages = [
   "Ziele",
   "Wirkung",
   "Kennzahlen",
-  "Initiativen",
+  "Maßnahmen",
   "Berichte",
   "Entscheidungen",
   "Organisation",
-  "Administration",
+  "Team",
 ] as const;
 export type Page = (typeof pages)[number];
 export const writable: Kind[] = [
@@ -98,7 +101,7 @@ export const pageKinds: Partial<Record<Page, Kind[]>> = {
   Ziele: ["objective", "kr"],
   Wirkung: ["impact", "observation", "model"],
   Kennzahlen: ["kpi"],
-  Initiativen: ["project"],
+  Maßnahmen: ["project"],
   Entscheidungen: ["decision"],
 };
 export type Panel = {
@@ -117,6 +120,7 @@ export type Panel = {
     | "unit"
     | "tenant"
     | "help"
+    | "avatar"
     | "password"
     | "history"
     | "audit"
@@ -155,14 +159,15 @@ export function derive(state: State, f: Filters) {
     i.id === id || ancestors(i, active).has(id);
   const filtered = active.filter(
     (i) =>
-      (!unitScope || unitScope.has(i.unit)) &&
+      (!unitScope || unitIds(i).some((id) => unitScope.has(id))) &&
       inPeriod(i) &&
       (!f.pillar || related(i, f.pillar)) &&
       (!f.status || i.status === f.status) &&
-      (!f.mine || i.owner === state.me) &&
+      (!f.mine || ownerIds(i).includes(state.me)) &&
       (!f.level ||
-        i.data.level === f.level ||
-        active.some((a) => a.data.level === f.level && related(i, a.id))),
+        impactStage(i) === f.level ||
+        (!impactStage(i) &&
+          active.some((a) => impactStage(a) === f.level && related(i, a.id)))),
   );
   const objectives = filtered.filter((i) => i.kind === "objective");
   const pillars = active.filter(
@@ -217,6 +222,8 @@ export function derive(state: State, f: Filters) {
     group,
     unit,
     name,
+    owners: (i: Entry) => ownerIds(i).map(name).join(", "),
+    locations: (i: Entry) => unitIds(i).map(unit).join(", "),
     attention,
     overdue,
     decisions,
@@ -328,7 +335,11 @@ export function Create({ kind }: { kind?: Kind }) {
     />
   );
 }
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ id }: { id: string }) {
+  const person = useApp().state.people.find((p) => p.id === id);
+  if (person?.avatar)
+    return <img alt="" className="avatar" src={person.avatar} />;
+  const name = person?.name || "–";
   const letters = name
     .split(" ")
     .map((s) => s[0])
@@ -418,7 +429,7 @@ export function EntryIcon({ item }: { item: Entry }) {
   );
 }
 export function Rows({ rows }: { rows: Entry[] }) {
-  const { detail, name } = useApp();
+  const { detail, owners } = useApp();
   return rows.length ? (
     <div>
       {rows.map((i) => (
@@ -427,7 +438,7 @@ export function Rows({ rows }: { rows: Entry[] }) {
           <div className="grow">
             <strong>{i.title}</strong>
             <small>
-              {kinds[i.kind]} · {name(i.owner)}
+              {kinds[i.kind]} · {owners(i)}
             </small>
           </div>
           {!["observation", "impact", "model"].includes(i.kind) && (

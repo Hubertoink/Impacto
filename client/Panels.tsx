@@ -1,3 +1,5 @@
+import { Formatted, coverOf } from "./Media";
+import { ImpactChain, LevelOptions } from "./ImpactChain";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   UserRound,
@@ -37,6 +39,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  Avatar,
   Badge,
   Bar,
   initial,
@@ -48,15 +51,15 @@ import {
   type Panel,
   writable,
 } from "./lib";
-import { states, kinds, type Entry } from "../shared/domain";
+import { states, kinds, ownerIds, type Entry } from "../shared/domain";
 import { OrgadoImport } from "./OrgadoImport";
 import { StatoImport } from "./StatoImport";
 import { AdminForm, Edit, Options, payload } from "./Forms";
 const labels: Record<string, string> = {
   description: "Beschreibung",
   priority: "Priorität",
-  confidence: "Konfidenz",
-  baseline: "Baseline",
+  confidence: "Zuversicht",
+  baseline: "Ausgangswert",
   value: "Aktueller Wert",
   target: "Zielwert",
   measure: "Einheit",
@@ -97,55 +100,83 @@ const factIcons: Record<string, LucideIcon> = {
 const date = (v: string) =>
   new Date(v).toLocaleDateString("de-DE", { dateStyle: "medium" });
 function Facts({ row }: { row: Entry }) {
-  const { unit, name } = useApp();
+  const { locations, name, state } = useApp();
   const due = deadline(row);
   return (
-    <dl className="facts">
-      <dt>
-        <UserRound />
-        Verantwortlich
-      </dt>
-      <dd>{name(row.owner)}</dd>
-      <dt>
-        <Building2 />
-        Organisation
-      </dt>
-      <dd>{unit(row.unit)}</dd>
-      {due && (
-        <>
-          <dt>
-            <CalendarClock />
-            Frist bis
-          </dt>
-          <dd className={due.late ? "late" : undefined}>
-            {due.date}
-            {due.late ? " · Überfällig" : ""}
-          </dd>
-        </>
+    <>
+      {coverOf(row, state.tenant.demo) && (
+        <div>
+          <img
+            className="cover"
+            alt=""
+            src={coverOf(row, state.tenant.demo)!}
+          />
+          {row.data.credit && <small>{row.data.credit}</small>}
+        </div>
       )}
-      <dt>
-        <CalendarDays />
-        Berichtszeitraum
-      </dt>
-      <dd>{labelPeriod(row.period)}</dd>
-      {Object.entries(row.data)
-        .filter(([k, v]) => v !== null && v !== false && v !== "" && labels[k])
-        .map(([k, v]) => {
-          const Icon = factIcons[k] ?? FileText;
-          return (
-            <div key={k}>
-              <dt>
-                <Icon />
-                {labels[k]}
-              </dt>
-              <dd>
-                {v === true ? "Ja" : v}
-                {k === "confidence" ? " %" : ""}
-              </dd>
-            </div>
-          );
-        })}
-    </dl>
+      <dl className="facts">
+        <dt>
+          <UserRound />
+          Verantwortlich
+        </dt>
+        <dd>
+          {ownerIds(row).map((id) => (
+            <span className="factPerson" key={id}>
+              <Avatar id={id} />
+              {name(id)}
+            </span>
+          ))}
+        </dd>
+        <dt>
+          <Building2 />
+          Einheiten
+        </dt>
+        <dd>{locations(row)}</dd>
+        {due && (
+          <>
+            <dt>
+              <CalendarClock />
+              Frist bis
+            </dt>
+            <dd className={due.late ? "late" : undefined}>
+              {due.date}
+              {due.late ? " · Überfällig" : ""}
+            </dd>
+          </>
+        )}
+        <dt>
+          <CalendarDays />
+          Berichtszeitraum
+        </dt>
+        <dd>{labelPeriod(row.period)}</dd>
+        {Object.entries(row.data)
+          .filter(
+            ([k, v]) => v !== null && v !== false && v !== "" && labels[k],
+          )
+          .map(([k, v]) => {
+            const Icon = factIcons[k] ?? FileText;
+            return (
+              <div key={k}>
+                <dt>
+                  <Icon />
+                  {labels[k]}
+                </dt>
+                <dd>
+                  {k === "description" &&
+                  ["pillar", "goal"].includes(row.kind) ? (
+                    <Formatted text={String(v)} />
+                  ) : v === true ? (
+                    "Ja"
+                  ) : (
+                    v
+                  )}
+                  {k === "confidence" ? " %" : ""}
+                </dd>
+              </div>
+            );
+          })}
+      </dl>
+    </>
   );
 }
 function Detail({ row }: { row: Entry }) {
@@ -220,6 +251,7 @@ function Detail({ row }: { row: Entry }) {
           </button>
         )}
       </div>
+      <ImpactChain current={row} />
       <Facts row={row} />
       {!!links.length && (
         <>
@@ -249,7 +281,7 @@ function Detail({ row }: { row: Entry }) {
                   </strong>
                 )}
                 {c.confidence != null && (
-                  <small>Konfidenz {c.confidence} %</small>
+                  <small>Zuversicht {c.confidence} %</small>
                 )}
               </div>
               <p>{c.note}</p>
@@ -336,7 +368,7 @@ function HistoryList({ id }: { id?: string }) {
 }
 function Search({ q: term = "" }: { q?: string }) {
   const [q, set] = useState(term);
-  const { active, name, unit, setQuery } = useApp();
+  const { active, owners, locations, setQuery } = useApp();
   return (
     <>
       <input
@@ -352,13 +384,7 @@ function Search({ q: term = "" }: { q?: string }) {
       />
       <Rows
         rows={active.filter((i) =>
-          [
-            i.title,
-            i.data.description,
-            name(i.owner),
-            unit(i.unit),
-            kinds[i.kind],
-          ]
+          [i.title, i.data.description, owners(i), locations(i), kinds[i.kind]]
             .join(" ")
             .toLowerCase()
             .includes(q.trim().toLowerCase()),
@@ -419,7 +445,7 @@ function Filter() {
         Wirkungsebene
         <select name="level" defaultValue={filters.level}>
           <option value="">Alle</option>
-          <Options values={["Input", "Output", "Outcome", "Impact"]} />
+          <LevelOptions />
         </select>
       </label>
       <label className="tick">
@@ -476,11 +502,16 @@ export default function Panels({
       history: "Versionsverlauf",
       audit: "Änderungsprotokoll",
       password: "Passwort ändern",
+      avatar: "Profilbild ändern",
       help: "Hilfe & Anleitung",
       list: "Einträge",
     }[mode];
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (e.currentTarget.querySelector(".imagePicker [role=status]")) {
+      fail("Bitte warten, bis das Bild geladen ist.");
+      return;
+    }
     wait(true);
     fail("");
     try {
@@ -515,7 +546,7 @@ export default function Panels({
           <X />
         </button>
       </div>
-      <div className="panelBody">
+      <div className={"panelBody" + (mode === "check" ? " checking" : "")}>
         {state.tenant.demo && <small>Fiktive Beispieldaten</small>}
         {mode === "orgado" ? (
           <OrgadoImport />
@@ -553,10 +584,23 @@ export default function Panels({
             <p>
               Öffne „Strategie“. Über das Plus an der Vision legst du ein
               Handlungsfeld an. Das Plus darunter ergänzt ein strategisches
-              Ziel. Der Pfeil bei „Objectives“ zeigt Entscheidungen,
-              Initiativen, Ziele und Kennzahlen direkt in der Karte. Der Titel
-              eines Objectives klappt die Beiträge auf. Über „Alle
+              Ziel. Der Pfeil bei „Arbeitsziele“ zeigt Entscheidungen,
+              Maßnahmen, Ziele und Kennzahlen direkt in der Karte. Der Titel
+              eines Arbeitsziels klappt die Beiträge auf. Über „Alle
               Handlungsfelder“ oder Esc kommst du zur Übersicht.
+            </p>
+            <h2>Strategie als Galerie</h2>
+            <p>
+              Über „Galerie“ siehst du die Handlungsfelder und strategischen
+              Ziele als Bildkarten. Öffne eine Karte und wähle „Bearbeiten“, um
+              ein Bild und eine formatierte Beschreibung zu ergänzen.
+            </p>
+            <h2>Gemeinsame Aufgaben</h2>
+            <p>
+              Mit dem Plus neben „Verantwortlich“ und „Organisationseinheit“
+              fügst du Personen oder Sachgebiete hinzu. Die erste Einheit
+              bestimmt die Zugriffsrechte. Änderungen im Check-in gelten auch
+              für den Eintrag selbst.
             </p>
             <h2>Von der Liste zur Strategie</h2>
             <p>
@@ -575,7 +619,7 @@ export default function Panels({
             </p>
             <h2>Organisation planen</h2>
             <p>
-              Unter „Organisation“ öffnet die Administration „Planung mit
+              Mit Adminrechten öffnest du unter „Organisation“ die „Planung mit
               OrgadO“. Dort lassen sich Varianten anlegen und vergleichen.
               „Planung speichern“ sichert den Entwurf. Mit „Übernahme prüfen“
               siehst du vor der Bestätigung, was sich im aktiven Organigramm
@@ -588,18 +632,18 @@ export default function Panels({
             </p>
             <h2>Daten übernehmen</h2>
             <p>
-              Die Administration kann unter „Organisation“ einen OrgadO-Stand
-              ergänzen. Unter „Kennzahlen → Aus StatO“ können Leitung und
-              Administration Aktivitätenlisten aus CSV oder Excel auswerten,
-              einen Messwert mit einer Kennzahl verknüpfen oder ein Jahresziel
-              übernehmen. Zum Aktualisieren dieselbe Auswahl ab dem gleichen
-              Startdatum erneut importieren.
+              Mit Adminrechten kannst du unter „Organisation“ einen OrgadO-Stand
+              ergänzen. Mit Leitungs- oder Adminrechten kannst du unter
+              „Kennzahlen → Aus StatO“ Aktivitätenlisten aus CSV oder Excel
+              auswerten, einen Messwert mit einer Kennzahl verknüpfen oder ein
+              Jahresziel übernehmen. Zum Aktualisieren dieselbe Auswahl ab dem
+              gleichen Startdatum erneut importieren.
             </p>
             <h2>Strategie und Ziele anlegen</h2>
             <p>
               Beginne unter „Erstellen“ mit einem Handlungsfeld. Verknüpfe ein
-              strategisches Ziel damit und lege darunter ein Objective mit
-              messbaren Key Results an.
+              strategisches Ziel damit und lege darunter ein Arbeitsziel mit
+              messbaren Schlüsselergebnissen an.
             </p>
             <h2>Fristen und Berichte</h2>
             <p>
@@ -609,10 +653,10 @@ export default function Panels({
             </p>
             <h2>Fortschritt aktualisieren</h2>
             <p>
-              Öffne ein Key Result und erfasse im Check-in den Ist-Wert. Der
-              Fortschritt basiert auf der Veränderung zwischen Baseline und
-              Zielwert. Der Status ist deine fachliche Einschätzung. Die
-              Konfidenz beschreibt die erwartete Zielerreichung.
+              Öffne ein Schlüsselergebnis und erfasse im Check-in den Ist-Wert.
+              Der Fortschritt basiert auf der Veränderung zwischen Ausgangswert
+              und Zielwert. Der Status ist deine fachliche Einschätzung. Die
+              Zuversicht beschreibt die erwartete Zielerreichung.
             </p>
             <h2>Wirkung einordnen</h2>
             <p>

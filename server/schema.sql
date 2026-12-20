@@ -52,3 +52,17 @@ CREATE TABLE IF NOT EXISTS audit (
 );
 CREATE INDEX IF NOT EXISTS revisions ON audit(tenant,subject,at);
 CREATE TABLE IF NOT EXISTS org_plan (tenant uuid PRIMARY KEY REFERENCES tenant, revision integer NOT NULL, project jsonb NOT NULL);
+
+ALTER TABLE account ADD COLUMN IF NOT EXISTS avatar text;
+CREATE TABLE IF NOT EXISTS item_unit (
+ tenant uuid NOT NULL, item uuid NOT NULL, unit uuid NOT NULL, position int NOT NULL,
+ PRIMARY KEY(tenant,item,unit),
+ FOREIGN KEY(tenant,item) REFERENCES item(tenant,id) ON DELETE CASCADE,
+ FOREIGN KEY(tenant,unit) REFERENCES org_unit(tenant,id)
+);
+CREATE TABLE IF NOT EXISTS item_owner (
+ tenant uuid NOT NULL, item uuid NOT NULL, person uuid NOT NULL, position int NOT NULL,
+ PRIMARY KEY(tenant,item,person),
+ FOREIGN KEY(tenant,item) REFERENCES item(tenant,id) ON DELETE CASCADE,
+ FOREIGN KEY(tenant,person) REFERENCES account(tenant,id)
+);

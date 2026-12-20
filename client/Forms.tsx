@@ -1,3 +1,7 @@
+import { ImagePicker, Description } from "./Media";
+import { LevelOptions } from "./ImpactChain";
+import { Assignments, readAssignments } from "./Assignments";
+import { CheckSummary } from "./CheckSummary";
 import { useState } from "react";
 import {
   kinds,
@@ -35,6 +39,7 @@ export function Edit({
 }) {
   const { state, active, filters } = useApp();
   const d = item?.data;
+  const [value, setValue] = useState(d?.value ?? null);
   const linked = active.find((r) => r.id === parent);
   const linkedUnit = linked?.unit;
   const period =
@@ -63,6 +68,12 @@ export function Edit({
           Aktueller Wert
           <input
             name="value"
+            onChange={
+              check
+                ? (e) =>
+                    setValue(e.target.value ? e.target.valueAsNumber : null)
+                : undefined
+            }
             readOnly={!!item?.stato}
             type="number"
             step="any"
@@ -77,33 +88,40 @@ export function Edit({
           <Options values={states} />
         </select>
       </label>
-      {kind !== "kpi" && (
-        <label>
-          Konfidenz in %
-          <input
-            type="number"
-            name="confidence"
-            min="0"
-            max="100"
-            defaultValue={d?.confidence ?? ""}
-          />
-        </label>
+      {["objective", "kr"].includes(kind) && (
+        <details>
+          <summary>Zuversicht einschätzen (optional)</summary>
+          <label>
+            Wie sicher bist du, dass ihr das Ziel erreicht? (in %)
+            <input
+              type="number"
+              name="confidence"
+              min="0"
+              max="100"
+              defaultValue={d?.confidence ?? ""}
+            />
+          </label>
+        </details>
       )}
     </>
   );
   if (check)
     return (
       <>
-        <h2>{item?.title}</h2>
-        <p>
-          {numeric && !qual
-            ? "Messwert und Einschätzung werden im Verlauf gespeichert."
-            : "Dokumentiere die Entwicklung in eigenen Worten."}
-        </p>
-        {metrics}
+        <CheckSummary item={item!} value={value} />
+        <div className="checkFields">{metrics}</div>
+        <Assignments item={item} units={units} />
         <label>
           Fachliche Einschätzung
-          <textarea name="note" required={qual || !numeric} />
+          <textarea
+            name="note"
+            placeholder={
+              qual || !numeric
+                ? "Was hat sich verändert?"
+                : "Was erklärt den Messwert? (optional)"
+            }
+            required={qual || !numeric}
+          />
         </label>
       </>
     );
@@ -124,48 +142,23 @@ export function Edit({
           maxLength={200}
         />
       </label>
-      <label>
-        Beschreibung
-        <textarea name="description" defaultValue={d?.description} />
-      </label>
-      <label>
-        Organisationseinheit
-        <select
-          name="unit"
-          disabled={!!item?.stato}
-          defaultValue={
-            item?.unit ||
-            (units.some((u) => u.id === linkedUnit) ? linkedUnit : undefined) ||
-            filters.unit ||
-            units.find((u) => !u.parent)?.id
-          }
-        >
-          {units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="pair">
+      {kind === "pillar" || kind === "goal" ? (
+        <>
+          <ImagePicker item={item} />
+          <Description initial={d?.description} />
+        </>
+      ) : (
         <label>
-          Verantwortlich
-          <select name="owner" defaultValue={item?.owner || state.me}>
-            {state.people
-              .filter((p) => p.active)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
+          Beschreibung
+          <textarea name="description" defaultValue={d?.description} />
         </label>
+      )}
+      <Assignments item={item} units={units} linkedUnit={linkedUnit} />
+      <div className="pair">
         <label>
           Frist bis
           <input type="date" name="due" defaultValue={d?.due ?? ""} />
         </label>
-      </div>
-      <div className="periodField">
         <label>
           Berichtszeitraum
           <select name="period" disabled={!!item?.stato} defaultValue={period}>
@@ -176,10 +169,6 @@ export function Edit({
             ))}
           </select>
         </label>
-        <small>
-          Jahr oder Quartal für Filter und Berichte. Die Frist ist optional und
-          davon unabhängig.
-        </small>
       </div>
       {kind === "objective" && (
         <label>
@@ -224,46 +213,32 @@ export function Edit({
           </details>
         );
       })}
+      {numeric && (
+        <label>
+          Wirkungsebene
+          <select name="level" disabled={!!item?.stato} defaultValue={d?.level}>
+            <option value="">Ohne Zuordnung</option>
+            <LevelOptions />
+          </select>
+        </label>
+      )}
       {kind === "kpi" && (
-        <>
-          <label>
-            Kategorie
-            <select name="category" defaultValue={d?.category}>
-              <Options values={categories} />
-            </select>
-          </label>
-          <label>
-            Wirkungsebene
-            <select
-              name="level"
-              disabled={!!item?.stato}
-              defaultValue={d?.level}
-            >
-              <option value="">Ohne Zuordnung</option>
-              <Options values={["Input", "Output", "Outcome", "Impact"]} />
-            </select>
-          </label>
-          <label className="tick">
-            <input
-              type="checkbox"
-              name="qualitative"
-              disabled={!!item?.stato}
-              checked={qual}
-              onChange={(e) => set(e.target.checked)}
-            />
-            Qualitativ erfassen
-          </label>
-          <label className="tick">
-            <input type="checkbox" name="proxy" defaultChecked={d?.proxy} />
-            Indirekter Proxy-Indikator
-          </label>
-        </>
+        <label className="tick">
+          <input
+            type="checkbox"
+            name="qualitative"
+            disabled={!!item?.stato}
+            checked={qual}
+            onChange={(e) => set(e.target.checked)}
+          />
+          Entwicklung in Worten statt als Zahl erfassen
+        </label>
       )}
       {numeric && !qual && (
         <>
           <div className="pair">
             <label>
-              Baseline
+              Ausgangswert
               <input
                 name="baseline"
                 type="number"
@@ -297,7 +272,21 @@ export function Edit({
       {metrics}
       {numeric && (
         <details>
-          <summary>Messung & Datenqualität</summary>
+          <summary>Messung & Datenqualität (optional)</summary>
+          {kind === "kpi" && (
+            <>
+              <label>
+                Kategorie
+                <select name="category" defaultValue={d?.category}>
+                  <Options values={categories} />
+                </select>
+              </label>
+              <label className="tick">
+                <input type="checkbox" name="proxy" defaultChecked={d?.proxy} />
+                Misst die Veränderung nur indirekt
+              </label>
+            </>
+          )}
           <label>
             Messmethode
             <input name="method" defaultValue={d?.method} />
@@ -355,6 +344,13 @@ export function AdminForm({ panel }: { panel: Panel }) {
       ? state.memberships.filter((m) => m.person === id)
       : [{ unit: root?.id, role: "reader" }],
   );
+  if (mode === "avatar")
+    return (
+      <ImagePicker
+        portrait
+        avatar={state.people.find((p) => p.id === state.me)?.avatar}
+      />
+    );
   if (mode === "vision")
     return (
       <>
@@ -368,10 +364,7 @@ export function AdminForm({ panel }: { panel: Panel }) {
             defaultValue={state.tenant.vision ?? ""}
           />
         </label>
-        <p>
-          Das gemeinsame Zukunftsbild steht über den Handlungsfeldern und gilt
-          für den gesamten Mandanten.
-        </p>
+        <p>Die Vision gilt für alle Handlungsfelder eurer Organisation.</p>
       </>
     );
   if (mode === "password")
@@ -405,6 +398,7 @@ export function AdminForm({ panel }: { panel: Panel }) {
         Name
         <input name="name" defaultValue={unit?.name || person?.name} required />
       </label>
+      {mode === "person" && <ImagePicker portrait avatar={person?.avatar} />}
       {mode === "unit" ? (
         <>
           {unit?.parent !== null && (
@@ -444,7 +438,11 @@ export function AdminForm({ panel }: { panel: Panel }) {
                 value={type}
                 onChange={(e) => setType(e.target.value)}
               >
-                <Options values={unitTypes} />
+                {unitTypes.map((t) => (
+                  <option key={t} value={t}>
+                    {t === "Team" ? "Organisationseinheit" : t}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -453,7 +451,13 @@ export function AdminForm({ panel }: { panel: Panel }) {
                 name="code"
                 maxLength={110}
                 defaultValue={unit?.display?.code}
-                placeholder={type === "Sachgebiet" ? "z. B. SG 01" : type}
+                placeholder={
+                  type === "Sachgebiet"
+                    ? "z. B. SG 01"
+                    : type === "Team"
+                      ? "Organisationseinheit"
+                      : type
+                }
               />
             </label>
             <label>
@@ -528,7 +532,7 @@ export function AdminForm({ panel }: { panel: Panel }) {
                 />
               </label>
               <label>
-                Name der Administration
+                Name der Person mit Adminrechten
                 <input name="admin" required />
               </label>
             </>
@@ -565,8 +569,8 @@ export function AdminForm({ panel }: { panel: Panel }) {
               </label>
               <h2>Mitgliedschaften</h2>
               <p>
-                Rollen gelten auch für Untereinheiten. Die Administration gilt
-                für den gesamten Mandanten.
+                Rollen gelten auch für Untereinheiten. Adminrechte gelten für
+                die gesamte Organisation.
               </p>
               {members.map((m, i) => (
                 <div className="pair" key={i}>
@@ -615,11 +619,14 @@ export function payload(
   const { id, mode, kind } = panel;
   const f = Object.fromEntries(form) as Record<string, string>;
   const num = (key: string) => (f[key]?.trim() ? Number(f[key]) : null);
+  if (mode === "avatar") return ["avatar", { avatar: f.avatar || null }];
   if (mode === "check")
     return [
       "items/" + id + "/check",
       {
-        ...f,
+        assignments: readAssignments(form),
+        note: f.note,
+        status: f.status,
         value: num("value"),
         confidence: num("confidence"),
         version: row?.version,
@@ -627,7 +634,6 @@ export function payload(
     ];
   if (mode === "new" || mode === "edit") {
     if (row?.stato) {
-      f.unit = row.unit;
       f.period = row.period;
       f.level = "Output";
     }
@@ -636,8 +642,7 @@ export function payload(
       id ? "items/" + id + "/edit" : "items",
       {
         title,
-        owner,
-        unit,
+        ...readAssignments(form),
         period,
         status,
         kind: row?.kind || kind,
@@ -645,6 +650,7 @@ export function payload(
         links: form.getAll("links"),
         data: {
           ...data,
+          cover: f.cover === "" ? null : f.cover,
           due: f.due || undefined,
           baseline: num("baseline") ?? undefined,
           target: num("target"),
@@ -663,6 +669,7 @@ export function payload(
       {
         id,
         ...f,
+        avatar: f.avatar || null,
         password: f.password || undefined,
         active: !!f.active,
         memberships: form

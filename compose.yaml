@@ -22,6 +22,7 @@ services:
       ENABLE_DEMO: ${ENABLE_DEMO:-false}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Admin-Passwort setzen}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@impacto.local}
+      PEXAFY_API_KEY: ${PEXAFY_API_KEY:-}
       HOST: 0.0.0.0
     depends_on:
       db:

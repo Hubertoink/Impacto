@@ -1,3 +1,5 @@
+import { StrategyCards } from "./StrategyCards";
+import { ImpactChain, StageLabel } from "./ImpactChain";
 import { OrgMap } from "./OrgMap";
 import { StrategyMap } from "./StrategyMap";
 import { ViewSwitch } from "./MapStage";
@@ -81,7 +83,7 @@ function Organization({ setList }: { setList: (v: boolean) => void }) {
     </section>
   );
 }
-function Administration() {
+function Team() {
   const { state, open, unit, refresh, notify } = useApp();
   return (
     <div className="stack">
@@ -145,11 +147,16 @@ function Administration() {
         {state.people.map((p) => (
           <button
             key={p.id}
-            disabled={state.me === p.id}
             className="row"
-            onClick={() => open({ mode: "person", id: p.id })}
+            onClick={() =>
+              open(
+                state.me === p.id
+                  ? { mode: "avatar" }
+                  : { mode: "person", id: p.id },
+              )
+            }
           >
-            <Avatar name={p.name} />
+            <Avatar id={p.id} />
             <div className="grow">
               <strong>
                 {p.name}
@@ -163,7 +170,8 @@ function Administration() {
                   .join(" / ")}
               </small>
             </div>
-            {p.id !== state.me && <ChevronRight />}
+            {p.id === state.me && <small>Profilbild ändern</small>}
+            <ChevronRight />
           </button>
         ))}
       </section>
@@ -175,7 +183,7 @@ function Administration() {
   );
 }
 function Report() {
-  const { filtered, state, filters, unit, name, score } = useApp();
+  const { filtered, state, filters, locations, owners, score } = useApp();
   const table = [
     [
       "Typ",
@@ -194,10 +202,10 @@ function Report() {
     ...filtered.map((i) => [
       kinds[i.kind],
       i.title,
-      unit(i.unit),
+      locations(i),
       i.period,
       deadline(i)?.date ?? "",
-      name(i.owner),
+      owners(i),
       i.status,
       score(i) == null ? "" : score(i) + " %",
       i.data.value ?? "",
@@ -330,13 +338,16 @@ function StrategyLink({ item }: { item: Entry }) {
   );
 }
 export default function Section({ page }: { page: Page }) {
-  const { filtered, detail, state, score, name, unit, open } = useApp();
+  const { filtered, detail, state, score, owners, locations, open } = useApp();
   const types = pageKinds[page] || [];
   const { view, changeView } = useApp();
   const kind = view.kind ?? types[0],
     archive = view.archive,
     list = view.list;
-  const setList = (value: boolean) => changeView({ list: value, full: false });
+  const setList = (value: boolean) =>
+    changeView({ list: value, full: false, gallery: false });
+  if (page === "Strategie" && view.gallery)
+    return <StrategyCards setList={setList} />;
   if (page === "Strategie" && !list) return <StrategyMap setList={setList} />;
   if (page === "Organisation")
     return list ? (
@@ -344,103 +355,107 @@ export default function Section({ page }: { page: Page }) {
     ) : (
       <OrgMap setList={setList} />
     );
-  if (page === "Administration") return <Administration />;
+  if (page === "Team") return <Team />;
   if (page === "Berichte") return <Report />;
   const items = (
     archive ? state.items.filter((i) => i.archived) : filtered
   ).filter((i) => i.kind === kind);
   return (
-    <section className="card">
-      <div className="cardHead tabs">
-        {page === "Strategie" && (
-          <ViewSwitch org={false} list onChange={setList} />
-        )}
-        {types.map((k) => (
-          <button
-            key={k}
-            className={kind === k ? "active" : ""}
-            onClick={() => changeView({ kind: k })}
-          >
-            {
-              {
-                pillar: "Handlungsfelder",
-                goal: "Strategische Ziele",
-                objective: "Objectives",
-                kr: "Key Results",
-                impact: "Wirkungsziele",
-                project: "Initiativen",
-                decision: "Entscheidungen",
-                model: "Wirkungsmodelle",
-                observation: "Beobachtungen",
-                kpi: "Kennzahlen",
-              }[k]
-            }
-          </button>
-        ))}
-        <div className="grow" />
-        {kind === "kpi" &&
-          !archive &&
-          Object.values(state.access).some((role) =>
-            ["manager", "admin"].includes(role),
-          ) && (
-            <button className="btn" onClick={() => open({ mode: "stato" })}>
-              <FileInput />
-              Aus StatO
-            </button>
+    <>
+      {page === "Wirkung" && <ImpactChain />}
+      <section className="card">
+        <div className="cardHead tabs">
+          {page === "Strategie" && (
+            <ViewSwitch org={false} list onChange={setList} />
           )}
-        {writable.includes(kind) && (
-          <>
+          {types.map((k) => (
             <button
-              className={"btn " + (archive ? "on" : "")}
-              onClick={() => changeView({ archive: !archive })}
+              key={k}
+              className={kind === k ? "active" : ""}
+              onClick={() => changeView({ kind: k })}
             >
-              <Archive />
-              Archiv
+              {
+                {
+                  pillar: "Handlungsfelder",
+                  goal: "Strategische Ziele",
+                  objective: "Arbeitsziele",
+                  kr: "Schlüsselergebnisse",
+                  impact: "Wirkungsziele",
+                  project: "Maßnahmen",
+                  decision: "Entscheidungen",
+                  model: "Wirkungsmodelle",
+                  observation: "Beobachtungen",
+                  kpi: "Kennzahlen",
+                }[k]
+              }
             </button>
-            {!archive && <Create kind={kind} />}
-          </>
+          ))}
+          <div className="grow" />
+          {kind === "kpi" &&
+            !archive &&
+            Object.values(state.access).some((role) =>
+              ["manager", "admin"].includes(role),
+            ) && (
+              <button className="btn" onClick={() => open({ mode: "stato" })}>
+                <FileInput />
+                Aus StatO
+              </button>
+            )}
+          {writable.includes(kind) && (
+            <>
+              <button
+                className={"btn " + (archive ? "on" : "")}
+                onClick={() => changeView({ archive: !archive })}
+              >
+                <Archive />
+                Archiv
+              </button>
+              {!archive && <Create kind={kind} />}
+            </>
+          )}
+        </div>
+        {!writable.includes(kind) && (
+          <p className="notice">
+            Fachlicher Kontext · Leseansicht
+            {page === "Wirkung" &&
+              " · Beobachtungen allein belegen keine ursächliche Wirkung."}
+          </p>
         )}
-      </div>
-      {!writable.includes(kind) && (
-        <p className="notice">
-          Fachlicher Kontext · Leseansicht
-          {page === "Wirkung" &&
-            " · Beobachtungen allein belegen keine ursächliche Wirkung."}
-        </p>
-      )}
-      {items.length ? (
-        items.map((i) => (
-          <div className="recordLine" key={i.id}>
-            <button className="row record" onClick={() => detail(i)}>
-              {kind === "pillar" && <FieldIcon item={i} />}
-              <div className="grow">
-                <strong>{i.title}</strong>
-                <small>
-                  {unit(i.unit)} · {name(i.owner)} · {labelPeriod(i.period)}
-                  {i.data.due && (
-                    <span className={deadline(i)?.late ? "late" : undefined}>
-                      {" "}
-                      · Frist bis {deadline(i)?.date}
-                      {deadline(i)?.late ? " (überfällig)" : ""}
-                    </span>
-                  )}
-                </small>
-              </div>
-              {i.data.value != null && (
-                <span>
-                  {i.data.value} {i.data.measure}
-                </span>
-              )}
-              {score(i) != null && <Bar v={score(i)} />}
-              {writable.includes(kind) && <Badge s={i.status} />}
-              <ChevronRight />
-            </button>
-            {!archive && <StrategyLink item={i} />}
-          </div>
-        ))
-      ) : (
-        <Empty />
-      )}
-    </section>
+        {items.length ? (
+          items.map((i) => (
+            <div className="recordLine" key={i.id}>
+              <button className="row record" onClick={() => detail(i)}>
+                {kind === "pillar" && <FieldIcon item={i} />}
+                <div className="grow">
+                  <strong>{i.title}</strong>
+                  <small>
+                    <StageLabel item={i} /> {locations(i)} · {owners(i)} ·{" "}
+                    {labelPeriod(i.period)}
+                    {i.data.due && (
+                      <span className={deadline(i)?.late ? "late" : undefined}>
+                        {" "}
+                        · Frist bis {deadline(i)?.date}
+                        {deadline(i)?.late ? " (überfällig)" : ""}
+                      </span>
+                    )}
+                  </small>
+                </div>
+                {i.data.value != null && (
+                  <span>
+                    {i.data.value} {i.data.measure}
+                  </span>
+                )}
+                {score(i) != null && <Bar v={score(i)} />}
+                {writable.includes(kind) && <Badge s={i.status} />}
+                <ChevronRight />
+              </button>
+              {!archive && <StrategyLink item={i} />}
+            </div>
+          ))
+        ) : (
+          <Empty />
+        )}
+      </section>
+    </>
   );
 }

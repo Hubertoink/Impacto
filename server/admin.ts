@@ -1,6 +1,6 @@
 import { appearance } from "../shared/orgado.ts";
 import { z } from "zod";
-import { below, title } from "../shared/domain.ts";
+import { avatar, below, title } from "../shared/domain.ts";
 import { type Db, audit, password } from "./db.ts";
 import { allow, type Scope } from "./access.ts";
 import { createTenant } from "./seed.ts";
@@ -128,13 +128,18 @@ export async function administer(
     return { id };
   }
   allow(action === "person");
-  const { password: pw, ...r } = z
+  const {
+    password: pw,
+    avatar: image,
+    ...r
+  } = z
     .object({
       id: z.uuid().optional(),
       name: title,
       email,
       active: z.boolean(),
       password: secret.optional(),
+      avatar: avatar.optional(),
       memberships: z
         .array(
           z.object({
@@ -152,7 +157,7 @@ export async function administer(
       state.units.some(
         (u) => u.id === m.unit && (m.role !== "admin" || !u.parent),
       ),
-      "Administration nur auf oberster Ebene.",
+      "Adminrechte nur auf oberster Ebene.",
       400,
     );
   let id = r.id;
@@ -179,6 +184,12 @@ export async function administer(
       )
     ).rows[0].id;
   }
+  if (image !== undefined)
+    await db.query("UPDATE account SET avatar=$3 WHERE tenant=$1 AND id=$2", [
+      t,
+      id,
+      image,
+    ]);
   for (const m of r.memberships)
     await db.query("INSERT INTO membership VALUES($1,$2,$3,$4)", [
       t,

@@ -221,6 +221,71 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
     await reader("state", undefined, 401);
   });
   await t.test(
+    "Zusätzliche Zuständigkeiten bleiben im Check-in und in Versionen erhalten",
+    async () => {
+      const r: State = await other("state");
+      const entry = r.items.find((i) => i.unit !== unit)!;
+      const person = entry.owner;
+      const extras = {
+        owner: r.me,
+        extraOwners: [person],
+        unit,
+        extraUnits: [entry.unit],
+      };
+      const { id: key } = await other("items", { ...item, ...extras });
+      const path = "items/" + key;
+      const check = {
+        version: 1,
+        confidence: null,
+        value: 55,
+        status: "Im Plan",
+        note: "",
+      };
+      await other(
+        path + "/check",
+        { ...check, assignments: { ...extras, extraOwners: [a.me] } },
+        400,
+      );
+      await other(
+        path + "/check",
+        { ...check, assignments: { ...extras, extraOwners: [r.me] } },
+        400,
+      );
+      await other(
+        path + "/check",
+        { ...check, assignments: { ...extras, extraUnits: [kr.unit] } },
+        403,
+      );
+      await editor(path + "/check", check, 403);
+      await other(path + "/check", {
+        ...check,
+        assignments: { ...extras, owner: person, extraOwners: [r.me] },
+      });
+      await other(path + "/check", { ...check, version: 2 });
+      const current: Entry = (await other("state")).items.find(
+        (x: Entry) => x.id === key,
+      );
+      assert.deepEqual(current.extraOwners, [r.me]);
+      assert.equal(current.owner, person);
+      assert.deepEqual(current.extraUnits, [entry.unit]);
+      assert.deepEqual(
+        (await other("history/" + key))[2].snapshot.extraOwners,
+        [person],
+      );
+      await other(path + "/edit", {
+        ...current,
+        extraOwners: [],
+        extraUnits: [],
+      });
+      const latest = (await other("history/" + key))[0].snapshot;
+      assert.deepEqual(latest.extraOwners, []);
+      assert.deepEqual(latest.extraUnits, []);
+      await other("avatar", { avatar: "https://example.org/a.jpg" }, 400);
+      await other("avatar", { avatar: null });
+      await editor("photos", { query: "Test" }, 403);
+    },
+  );
+  await t.test(
     "StatO verweigert Fremdzugriff und schützt Stichtage und Abschlüsse",
     async () => {
       const path = "integrations/stato";

@@ -2,6 +2,7 @@ import type { Request } from "express";
 import { type Db, tokenHash } from "./db.ts";
 import {
   permissions,
+  ownerIds,
   type Unit,
   type Membership,
   type Entry,
@@ -66,7 +67,7 @@ export async function context(db: Db, req: Request) {
     allow(["admin", "manager", "editor"].includes(access[unit]));
   const people = (
     await db.query(
-      "SELECT id,name,active" +
+      "SELECT id,name,active,avatar" +
         (admin ? ",email" : "") +
         " FROM account WHERE tenant=$1 ORDER BY name",
       [t],
@@ -75,6 +76,8 @@ export async function context(db: Db, req: Request) {
   const rows = (
     await db.query<Entry>(
       `SELECT i.id,kind,title,unit,owner,status,period,data,archived,version,stato,
+ ARRAY(SELECT person FROM item_owner WHERE tenant=i.tenant AND item=i.id ORDER BY position) AS "extraOwners",
+ ARRAY(SELECT unit FROM item_unit WHERE tenant=i.tenant AND item=i.id ORDER BY position) AS "extraUnits",
  ARRAY(SELECT target FROM link WHERE tenant=i.tenant AND source=i.id) AS links
  FROM item i WHERE tenant=$1 ORDER BY i.position`,
       [t],
@@ -93,7 +96,11 @@ export async function context(db: Db, req: Request) {
   }
   const items = rows
     .filter((r) => visible.has(r.id))
-    .map((r) => ({ ...r, links: r.links.filter((id) => visible.has(id)) }));
+    .map((r) => ({
+      ...r,
+      extraUnits: r.extraUnits?.filter((id) => access[id]),
+      links: r.links.filter((id) => visible.has(id)),
+    }));
   const checks = (
     await db.query(
       "SELECT id,item,author,at,value,status,confidence,note,definition FROM checkin WHERE tenant=$1 AND item=ANY($2) ORDER BY at DESC",
@@ -108,6 +115,7 @@ export async function context(db: Db, req: Request) {
       ).rows
     : [];
   const state: State = {
+    photoSearch: !!process.env.PEXAFY_API_KEY?.trim(),
     me,
     tenant,
     admin,
@@ -117,7 +125,7 @@ export async function context(db: Db, req: Request) {
       (p) =>
         admin ||
         memberships.some((m) => m.person === p.id) ||
-        items.some((r) => r.owner === p.id) ||
+        items.some((r) => ownerIds(r).includes(p.id)) ||
         checks.some((c) => c.author === p.id),
     ),
     memberships,

@@ -1,6 +1,8 @@
+import { searchPhotos } from "./photos.ts";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
+import { avatar } from "../shared/domain.ts";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { transaction, tokenHash, matches, audit, password } from "./db.ts";
@@ -26,6 +28,13 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         "upgrade-insecure-requests": secure ? [] : null,
+        "img-src": [
+          "'self'",
+          "data:",
+          "https://images.pexels.com",
+          "https://images.unsplash.com",
+          "https://cdn.pixabay.com",
+        ],
         "frame-ancestors": ["'none'"],
       },
     },
@@ -122,6 +131,25 @@ app.post("/api/logout", async (req, res) => {
   );
   res.clearCookie("impacto").json({ ok: true });
 });
+app.post(
+  "/api/photos",
+  rateLimit({
+    limit: 20,
+    windowMs: 60000,
+    message: { error: "Bitte vor der nächsten Bildsuche kurz warten." },
+  }),
+  async (req, res) => {
+    await transaction(async (db) => {
+      const s = await context(db, req);
+      allow(
+        Object.values(s.access).some(
+          (role) => role === "admin" || role === "manager",
+        ),
+      );
+    });
+    res.json(await searchPhotos(req.body));
+  },
+);
 app.use("/api", async (req, res) => {
   const result = await transaction(async (db) => {
     if (req.method === "GET")
@@ -149,6 +177,9 @@ app.use("/api", async (req, res) => {
             ...r,
             snapshot: {
               ...r.snapshot,
+              extraUnits: r.snapshot.extraUnits?.filter(
+                (id: string) => s.access[id],
+              ),
               links: r.snapshot.links?.filter((key: string) =>
                 s.items.some((x) => x.id === key),
               ),
@@ -178,6 +209,15 @@ app.use("/api", async (req, res) => {
       if (resource === "items")
         return id ? change(db, s, id, mode, req.body) : save(db, s, req.body);
       if (resource === "admin") return administer(db, s, id, req.body);
+      if (resource === "avatar") {
+        const image = avatar.parse(req.body.avatar);
+        await db.query(
+          "UPDATE account SET avatar=$3 WHERE tenant=$1 AND id=$2",
+          [s.t, s.me, image],
+        );
+        await audit(db, s.t, s.me, "Profilbild geändert", s.me, {});
+        return { ok: true };
+      }
       if (resource === "password") {
         const data = z
           .object({

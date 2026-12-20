@@ -10,7 +10,7 @@ import {
   Network,
   ScanEye,
 } from "lucide-react";
-import { mean, states, below } from "../shared/domain";
+import { mean, states, below, unitIds } from "../shared/domain";
 import {
   useApp,
   Badge,
@@ -71,7 +71,7 @@ function Chart() {
   const show = () =>
     open({
       mode: "list",
-      title: "Objectives",
+      title: "Arbeitsziele",
       ids: objectives.map((i) => i.id),
     });
   return (
@@ -79,7 +79,7 @@ function Chart() {
       <div className="chartHeader">
         <h2>
           Zielerreichung{" "}
-          <Hint text="Mittelwert der Objectives mit Messwert. Jedes Objective zählt gleich. Der Sollverlauf zeigt einen linearen Jahresfortschritt." />
+          <Hint text="Mittelwert der Arbeitsziele mit Messwert. Jedes Arbeitsziel zählt gleich. Der Sollverlauf zeigt einen linearen Jahresfortschritt." />
         </h2>
         <Drop
           label={<Ellipsis />}
@@ -91,7 +91,7 @@ function Chart() {
               plan ? "Soll ausblenden" : "Soll einblenden",
               () => setPlan(!plan),
             ],
-            ["Objectives ansehen", show],
+            ["Arbeitsziele ansehen", show],
           ]}
         />
       </div>
@@ -275,7 +275,7 @@ function Status() {
             })}
           </svg>
           <strong>{size}</strong>
-          <small>Objectives</small>
+          <small>Arbeitsziele</small>
         </button>
         <div className="statusKeys">
           {data.map((d) => (
@@ -302,19 +302,92 @@ function Link({ page, children }: { page: Page; children: string }) {
     </button>
   );
 }
+function UnitStatus() {
+  const { state, objectives, filters, setFilters } = useApp();
+  const root = filters.unit || state.units.find((u) => !u.parent)?.id;
+  const groups = state.units
+    .filter((u) =>
+      root
+        ? u.parent === root || u.id === filters.unit
+        : !u.parent || !state.access[u.parent],
+    )
+    .map((u) => {
+      const scope = below(state.units, u.id);
+      const rows = objectives.filter((item) =>
+        unitIds(item).some((id) => scope.has(id)),
+      );
+      const parts = states.map(
+        (status) => rows.filter((i) => i.status === status).length,
+      );
+      return { u, parts, total: rows.length };
+    });
+  const highest = Math.max(1, ...groups.map((g) => g.total));
+  return (
+    <section className="card">
+      <div className="cardHead">
+        <h2>
+          <Network />
+          Arbeitsziele je Einheit
+          <Hint text="Jede Einheit umfasst ihre Untereinheiten. Ein gemeinsames Ziel erscheint in jeder beteiligten Einheit einmal. In der Gesamtzahl zählt es einmal." />
+        </h2>
+        <Link page="Organisation">Alle</Link>
+      </div>
+      {groups.map(({ u, parts, total }) => (
+        <button
+          key={u.id}
+          className="row unitStatus"
+          onClick={() =>
+            setFilters({ ...filters, unit: filters.unit === u.id ? "" : u.id })
+          }
+        >
+          <strong>
+            {u.name}
+            {filters.unit === u.id && <small>Filter aufheben</small>}
+          </strong>
+          <span
+            className="unitBar"
+            aria-label={parts.map((n, i) => states[i] + " " + n).join(", ")}
+          >
+            {parts.map(
+              (n, i) =>
+                n > 0 && (
+                  <span
+                    key={i}
+                    className={"s" + i}
+                    title={states[i] + " · " + n}
+                    style={{ width: (n * 100) / highest + "%" }}
+                  />
+                ),
+            )}
+          </span>
+          <b>{total}</b>
+          <ChevronRight />
+        </button>
+      ))}
+      <div className="unitLegend">
+        {states.map(
+          (s, i) =>
+            groups.some((g) => g.parts[i]) && (
+              <span key={i} className={"s" + i}>
+                <i />
+                {s}
+              </span>
+            ),
+        )}
+      </div>
+    </section>
+  );
+}
 export default function Dashboard() {
   const {
     pillars,
     detail,
     group,
     score,
-    name,
+    owners,
     filtered,
     decisions,
     attention,
-    state,
-    setFilters,
-    filters,
   } = useApp();
   return (
     <div className="dashboard">
@@ -329,7 +402,7 @@ export default function Dashboard() {
         </div>
         <div className="fieldsHead fieldRow">
           <span>Handlungsfeld</span>
-          <span>Objectives</span>
+          <span>Arbeitsziele</span>
           <span>Fortschritt</span>
           <span>Status</span>
           <span>Verantwortlich</span>
@@ -345,8 +418,8 @@ export default function Dashboard() {
             <Bar v={score(i)} />
             <Badge s={i.status} />
             <span className="person">
-              <Avatar name={name(i.owner)} />
-              {name(i.owner)}
+              <Avatar id={i.owner} />
+              <span title={owners(i)}>{owners(i)}</span>
             </span>
             <ChevronRight size={16} />
           </button>
@@ -379,40 +452,7 @@ export default function Dashboard() {
             <Rows rows={rows.slice(0, 3)} />
           </section>
         ))}
-        <section className="card">
-          <div className="cardHead">
-            <h2>
-              <Network />
-              Organisation
-            </h2>
-            <Link page="Organisation">Alle</Link>
-          </div>
-          {state.units
-            .filter(
-              (u) =>
-                u.parent ===
-                  (filters.unit || state.units.find((x) => !x.parent)?.id) ||
-                u.id === filters.unit,
-            )
-            .map((u) => (
-              <button
-                className="row"
-                key={u.id}
-                onClick={() => setFilters({ ...filters, unit: u.id })}
-              >
-                <strong className="grow">{u.name}</strong>
-                {
-                  filtered.filter(
-                    (i) =>
-                      i.kind === "objective" &&
-                      below(state.units, u.id).has(i.unit),
-                  ).length
-                }{" "}
-                Objectives
-                <ChevronRight />
-              </button>
-            ))}
-        </section>
+        <UnitStatus />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { ImpactChain, StageLabel } from "./ImpactChain";
 import { useEffect, type CSSProperties } from "react";
 import {
   ArrowLeft,
@@ -68,9 +69,10 @@ function Vision() {
     </div>
   );
 }
-function MapUnit({ id }: { id: string }) {
-  const { unit, state } = useApp();
-  const label = state.access[id] ? unit(id) : "Übergeordnete Einheit";
+function MapUnit({ item }: { item: Entry }) {
+  const id = item.unit;
+  const { locations, state } = useApp();
+  const label = state.access[id] ? locations(item) : "Übergeordnete Einheit";
   return (
     <span className="mapUnit" title={label}>
       <Building2 aria-hidden="true" />
@@ -89,12 +91,12 @@ function Goal({
   item: Entry;
   focus: () => void;
 }) {
-  const { name, score, group, detail, filtered, active } = useApp();
+  const { owners, score, group, detail, filtered, active } = useApp();
   const count = group(item).length;
   const entries = filtered.filter((r) => ancestors(r, active).has(item.id));
   const badges: [Kind, LucideIcon, string][] = [
     ["decision", Gavel, "Entscheidungen"],
-    ["project", Layers, "Initiativen"],
+    ["project", Layers, "Maßnahmen"],
     ["kpi", ChartNoAxesCombined, "Kennzahlen"],
   ];
   return (
@@ -107,17 +109,19 @@ function Goal({
           </small>
           <strong>
             {item.title}
-            {item.unit !== fieldUnit && <MapUnit id={item.unit} />}
+            {(item.unit !== fieldUnit || !!item.extraUnits?.length) && (
+              <MapUnit item={item} />
+            )}
           </strong>
           <Bar v={score(item)} />
           <div className="nodeMeta">
-            <Avatar name={name(item.owner)} />
-            <span>{name(item.owner)}</span>
+            <Avatar id={item.owner} />
+            <span title={owners(item)}>{owners(item)}</span>
           </div>
         </button>
         <button className="goalExpand" aria-expanded={selected} onClick={focus}>
           <span>
-            {count} {count === 1 ? "Objective" : "Objectives"}
+            {count} {count === 1 ? "Arbeitsziel" : "Arbeitsziele"}
           </span>
           {selected ? <ChevronUp /> : <ArrowRight />}
         </button>
@@ -198,8 +202,18 @@ function Contributions({
               )}
               {kind === "kpi" && (
                 <p>
-                  {item.data.value ?? "–"} {item.data.measure} ·{" "}
-                  {item.data.level || item.data.category || "Kennzahl"}
+                  {item.data.value ?? "–"} {item.data.measure}
+                  {item.data.target != null &&
+                    " · Ziel " +
+                      item.data.target +
+                      " " +
+                      (item.data.measure ?? "")}{" "}
+                  ·{" "}
+                  {item.data.level ? (
+                    <StageLabel item={item} />
+                  ) : (
+                    item.data.category || "Kennzahl"
+                  )}
                 </p>
               )}
               {kind === "decision" && <Badge s={item.status} />}
@@ -222,7 +236,9 @@ function Contributions({
                       <div className="childRows">
                         {children.map((c) => (
                           <button key={c.id} onClick={() => detail(c)}>
-                            <small>{kinds[c.kind]}</small>
+                            <small>
+                              {kinds[c.kind]} <StageLabel item={c} />
+                            </small>
                             {c.title}
                             {c.kind === "kr" && (
                               <p>
@@ -233,8 +249,8 @@ function Contributions({
                           </button>
                         ))}
                         <div className="inline">
-                          Key Result
-                          <Add kind="kr" parent={item} /> Initiative
+                          Schlüsselergebnis
+                          <Add kind="kr" parent={item} /> Maßnahme
                           <Add kind="project" parent={item} />
                         </div>
                       </div>
@@ -253,9 +269,9 @@ function Contributions({
       <Branches>
         <div className="branch">
           {group("decision", "Entscheidungen", Gavel)}
-          {group("project", "Initiativen", Layers)}
+          {group("project", "Maßnahmen", Layers)}
         </div>
-        <div className="branch">{group("objective", "Objectives", Flag)}</div>
+        <div className="branch">{group("objective", "Arbeitsziele", Flag)}</div>
         <div className="branch">
           {group("kpi", "Kennzahlen", ChartNoAxesCombined)}
           {group("impact", "Wirkungsziele", Orbit)}
@@ -338,6 +354,7 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
       setList={setList}
       tools={tools}
     >
+      {impact && <ImpactChain />}
       <div
         ref={tree}
         className={"treeRoot strategyTree" + (current ? " hasFocus" : "")}
@@ -373,9 +390,15 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                     <button onClick={() => detail(item)}>
                       {impact ? <Orbit /> : <FieldIcon item={item} />}
                       <span className="fieldBody">
-                        <small>{kinds[item.kind]}</small>
+                        <small>
+                          {impact ? (
+                            <StageLabel item={item} />
+                          ) : (
+                            kinds[item.kind]
+                          )}
+                        </small>
                         <strong>{item.title}</strong>
-                        <MapUnit id={item.unit} />
+                        <MapUnit item={item} />
                       </span>
                     </button>
                     <Add kind={impact ? "kpi" : "goal"} parent={item} />
@@ -427,7 +450,9 @@ export function StrategyMap({ setList }: { setList: (v: boolean) => void }) {
                             key={child.id}
                             onClick={() => detail(child)}
                           >
-                            <small>{kinds[child.kind]}</small>
+                            <small>
+                              {kinds[child.kind]} <StageLabel item={child} />
+                            </small>
                             <strong>{child.title}</strong>
                           </button>
                         ))

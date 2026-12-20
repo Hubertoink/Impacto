@@ -10,7 +10,7 @@ import {
   Layers,
   Files,
   Network,
-  Settings2,
+  Users,
   Gavel,
   PanelLeft,
   Search,
@@ -20,6 +20,7 @@ import {
   LogOut,
   Building2,
   KeyRound,
+  UserRound,
   Menu,
   Orbit,
   HelpCircle,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
+import "./workspace.css";
 import { type State } from "../shared/domain";
 import {
   api,
@@ -63,15 +65,15 @@ const icons = {
   Ziele: Target,
   Wirkung: Orbit,
   Kennzahlen: ChartNoAxesCombined,
-  Initiativen: Layers,
+  Maßnahmen: Layers,
   Berichte: Files,
   Entscheidungen: Gavel,
   Organisation: Network,
-  Administration: Settings2,
+  Team: Users,
 };
 const collections: Page[] = [
   "Ziele",
-  "Initiativen",
+  "Maßnahmen",
   "Kennzahlen",
   "Wirkung",
   "Entscheidungen",
@@ -203,7 +205,7 @@ function Workspace({
   const filtered =
     filters.mine || filters.level || filters.status || filters.pillar;
   function navItem(p: Page) {
-    if (p === "Administration" && !state.admin) return null;
+    if (p === "Team" && !state.admin) return null;
     const Icon = icons[p];
     return (
       <button
@@ -252,9 +254,9 @@ function Workspace({
           </div>
         </div>
         <div className="navGroup">
-          <h3>Verwaltung</h3>
+          <h3>Zusammenarbeit</h3>
           {navItem("Organisation")}
-          {navItem("Administration")}
+          {navItem("Team")}
         </div>
       </nav>
       <div className="sideBase">
@@ -372,13 +374,19 @@ function Workspace({
             <Drop
               label={
                 <>
-                  <Avatar name={me} />
+                  <Avatar id={state.me} />
                   <strong>{me}</strong>
                 </>
               }
               title="Mein Konto"
               variant="flat account"
               items={[
+                [
+                  <>
+                    <UserRound /> Profilbild ändern
+                  </>,
+                  () => open({ mode: "avatar" }),
+                ],
                 [
                   <>
                     <KeyRound /> Passwort ändern
@@ -396,12 +404,14 @@ function Workspace({
           </header>
           <main>
             <div className="heading">
-              <h1>{page === "Ziele" ? "Objectives & Key Results" : page}</h1>
+              <h1>
+                {page === "Ziele" ? "Arbeitsziele & Schlüsselergebnisse" : page}
+              </h1>
               {state.tenant.demo && (
                 <small className="sample">Fiktive Beispieldaten</small>
               )}
               <div className="grow" />
-              {!["Organisation", "Administration"].includes(page) && (
+              {!["Organisation", "Team"].includes(page) && (
                 <div className="tools">
                   <Drop
                     label={
@@ -428,7 +438,7 @@ function Workspace({
               )}
             </div>
             {(filtered || filters.unit) &&
-              !["Organisation", "Administration"].includes(page) && (
+              !["Organisation", "Team"].includes(page) && (
                 <div className="chips">
                   <button
                     onClick={() =>

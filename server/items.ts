@@ -1,8 +1,72 @@
 import { sourceNote, type StatoSource } from "../shared/stato.ts";
 import { z } from "zod";
-import { input, parents, update, type Entry } from "../shared/domain.ts";
+import {
+  input,
+  parents,
+  update,
+  unitIds,
+  ownerIds,
+  type Entry,
+} from "../shared/domain.ts";
 import { audit, type Db } from "./db.ts";
 import { allow, type Scope } from "./access.ts";
+
+type Assignment = Pick<Entry, "unit" | "owner" | "extraUnits" | "extraOwners">;
+function validateAssignments(
+  s: Scope,
+  next: Assignment,
+  kind: Entry["kind"],
+  existing?: Entry,
+) {
+  const owners = ownerIds(next),
+    units = unitIds(next);
+  allow(
+    new Set(owners).size === owners.length &&
+      new Set(units).size === units.length,
+    "Bitte jede Person und Einheit nur einmal zuordnen.",
+    400,
+  );
+  for (const id of owners)
+    allow(
+      s.state.people.some(
+        (p) =>
+          p.id === id &&
+          (p.active || (existing && ownerIds(existing).includes(id))),
+      ),
+      "Verantwortliche Person fehlt.",
+      400,
+    );
+  for (const id of units) {
+    if (id !== next.unit && existing?.extraUnits?.includes(id)) continue;
+    s.write(id);
+    if (["goal", "pillar", "decision"].includes(kind))
+      allow(s.access[id] !== "editor");
+  }
+  // Only replace the visible subset. An editor may not see every participating unit.
+  const previous = existing && s.rows.find((i) => i.id === existing.id);
+  const hidden = previous?.extraUnits?.filter((id) => !s.access[id]) ?? [];
+  return {
+    extraOwners: owners.slice(1),
+    extraUnits: [...units.slice(1), ...hidden],
+  };
+}
+async function setAssignments(
+  db: Db,
+  t: string,
+  id: string,
+  extra: ReturnType<typeof validateAssignments>,
+) {
+  await db.query("DELETE FROM item_owner WHERE tenant=$1 AND item=$2", [t, id]);
+  await db.query("DELETE FROM item_unit WHERE tenant=$1 AND item=$2", [t, id]);
+  await db.query(
+    "INSERT INTO item_owner SELECT $1,$2,* FROM unnest($3::uuid[]) WITH ORDINALITY",
+    [t, id, extra.extraOwners],
+  );
+  await db.query(
+    "INSERT INTO item_unit SELECT $1,$2,* FROM unnest($3::uuid[]) WITH ORDINALITY",
+    [t, id, extra.extraUnits],
+  );
+}
 export async function save(
   db: Db,
   s: Scope,
@@ -10,9 +74,18 @@ export async function save(
   existing?: Entry,
   source?: StatoSource,
 ) {
-  const { t, me, write, items, state } = s;
+  const { t, me, write, items } = s;
   const r = input.parse(body);
-  write(r.unit);
+  const extra = validateAssignments(
+    s,
+    {
+      extraOwners: existing?.extraOwners,
+      extraUnits: existing?.extraUnits,
+      ...r,
+    },
+    r.kind,
+    existing,
+  );
   if (existing?.stato && !source) {
     allow(
       r.unit === existing.unit &&
@@ -51,11 +124,7 @@ export async function save(
     );
     allow(r.kind === existing.kind && !existing.archived);
   }
-  allow(
-    state.people.some((p) => p.id === r.owner && p.active),
-    "Verantwortliche Person fehlt.",
-    400,
-  );
+
   const targets = [...new Set(r.links)].map((id) =>
     items.find((x) => x.id === id),
   );
@@ -100,6 +169,7 @@ export async function save(
       existing ? [...args, existing.id] : args,
     )
   ).rows[0];
+  await setAssignments(db, t, saved.id, extra);
   const links = [...new Set([...r.links, ...hidden])];
   await db.query("DELETE FROM link WHERE tenant=$1 AND source=$2", [
     t,
@@ -143,6 +213,7 @@ export async function save(
     saved.id,
     {
       ...saved,
+      ...extra,
       links,
     },
   );
@@ -167,6 +238,7 @@ export async function change(
     "Der Eintrag wurde geändert. Bitte neu laden.",
     409,
   );
+  let extra: Assignment = s.rows.find((i) => i.id === id)!;
   if (mode === "unlink-stato") {
     allow(
       !r.archived &&
@@ -182,6 +254,11 @@ export async function change(
     allow(!r.stato, "Messwerte über den StatO-Import aktualisieren.", 409);
     allow(!r.archived && ["objective", "kr", "kpi"].includes(r.kind));
     const c = update.parse(body);
+    if (c.assignments) {
+      const validated = validateAssignments(s, c.assignments, r.kind, r);
+      extra = { ...c.assignments, ...validated };
+      await setAssignments(db, t, id, validated);
+    }
     const numeric = r.kind !== "objective" && !r.data.qualitative;
     allow(
       numeric ? c.value != null : c.value === null && !!c.note,
@@ -193,7 +270,7 @@ export async function change(
       [t, id, me, c.value, c.status, c.confidence, c.note, r.data],
     );
     await db.query(
-      "UPDATE item SET status=$3,data=$4,version=version+1 WHERE tenant=$1 AND id=$2",
+      "UPDATE item SET status=$3,data=$4,unit=$5,owner=$6,version=version+1 WHERE tenant=$1 AND id=$2",
       [
         t,
         id,
@@ -204,6 +281,8 @@ export async function change(
           confidence: c.confidence,
           interpretation: c.note,
         },
+        extra.unit,
+        extra.owner,
       ],
     );
   } else {
@@ -243,7 +322,12 @@ export async function change(
           ? "Archiviert"
           : "Wiederhergestellt",
     id,
-    { ...result, links: s.rows.find((x) => x.id === id)!.links },
+    {
+      ...result,
+      extraOwners: extra.extraOwners,
+      extraUnits: extra.extraUnits,
+      links: s.rows.find((x) => x.id === id)!.links,
+    },
   );
   return { id };
 }
