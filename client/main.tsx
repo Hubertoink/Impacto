@@ -1,3 +1,4 @@
+import { ConfirmationProvider } from "./Confirmation";
 import { Assistant, AssistantSettings } from "./Assistant";
 import { Settings } from "lucide-react";
 import { createRoot } from "react-dom/client";
@@ -529,7 +530,10 @@ function App() {
     [error, fail] = useState(false);
   const refresh = async () => set(await api<State>("state"));
   useEffect(() => {
-    const logout = () => set(null);
+    const logout = () => {
+      history.replaceState(null, "");
+      set(null);
+    };
     window.addEventListener("expired", logout);
     api<{ demo: boolean; session: boolean }>("config")
       .then((config) => {
@@ -546,15 +550,20 @@ function App() {
         message="Abmeldung fehlgeschlagen. Bitte erneut versuchen."
         onClose={() => fail(false)}
       />
-      <Workspace
-        state={state}
-        refresh={refresh}
-        exit={() =>
-          api("logout", {})
-            .then(() => set(null))
-            .catch(() => fail(true))
-        }
-      />
+      <ConfirmationProvider key={state.tenant.id + state.me}>
+        <Workspace
+          state={state}
+          refresh={refresh}
+          exit={() =>
+            api("logout", {})
+              .then(() => {
+                history.replaceState(null, "");
+                set(null);
+              })
+              .catch(() => fail(true))
+          }
+        />
+      </ConfirmationProvider>
     </>
   ) : state === null ? (
     <Login reload={refresh} demo={demo} />

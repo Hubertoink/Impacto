@@ -1,3 +1,4 @@
+import { useConfirmation } from "./Confirmation";
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -176,6 +177,7 @@ export async function withDocuments(form: FormData, data: unknown) {
   return { ...(data as object), additions };
 }
 export function Documents({ item }: { item: Entry }) {
+  const ask = useConfirmation();
   const { editable } = useApp();
   const canEdit = editable(item) && !item.archived,
     path = "documents/" + item.id;
@@ -296,22 +298,37 @@ export function Documents({ item }: { item: Entry }) {
               e.preventDefault();
               void commit({
                 action: "rename",
+                url: d.url
+                  ? new FormData(e.currentTarget).get("url")
+                  : undefined,
                 id: d.id,
                 title: new FormData(e.currentTarget).get("title"),
               });
             }}
           >
-            <input
-              autoFocus
-              aria-label="Neuer Name"
-              name="title"
-              required
-              defaultValue={d.title}
-              maxLength={200}
-            />
+            <div className="documentEdit">
+              <input
+                autoFocus
+                aria-label="Neuer Name"
+                name="title"
+                required
+                defaultValue={d.title}
+                maxLength={200}
+              />
+              {d.url && (
+                <input
+                  type="url"
+                  required
+                  name="url"
+                  aria-label="Linkadresse"
+                  maxLength={2048}
+                  defaultValue={d.url}
+                />
+              )}
+            </div>
             <button
               className="icon"
-              aria-label="Namen speichern"
+              aria-label={d.url ? "Link speichern" : "Namen speichern"}
               disabled={busy}
             >
               <Check />
@@ -319,7 +336,9 @@ export function Documents({ item }: { item: Entry }) {
             <button
               className="icon"
               type="button"
-              aria-label="Umbenennen abbrechen"
+              aria-label={
+                d.url ? "Bearbeiten abbrechen" : "Umbenennen abbrechen"
+              }
               onClick={() => edit("")}
             >
               <X />
@@ -351,8 +370,10 @@ export function Documents({ item }: { item: Entry }) {
               <>
                 <button
                   className="icon"
-                  aria-label={"Umbenennen · " + d.title}
-                  title="Umbenennen"
+                  aria-label={
+                    (d.url ? "Link bearbeiten · " : "Umbenennen · ") + d.title
+                  }
+                  title={d.url ? "Link bearbeiten" : "Umbenennen"}
                   disabled={busy}
                   onClick={() => edit(d.id)}
                 >
@@ -363,11 +384,18 @@ export function Documents({ item }: { item: Entry }) {
                   aria-label={"Entfernen · " + d.title}
                   title="Entfernen"
                   disabled={busy}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
-                        "„" + d.title + "“ aus dieser Maßnahme entfernen?",
-                      )
+                      await ask({
+                        title: d.url ? "Link entfernen?" : "Datei entfernen?",
+                        description:
+                          "„" +
+                          d.title +
+                          "“ aus dieser Maßnahme entfernen?" +
+                          (d.url ? "" : " Die Datei wird dabei gelöscht."),
+                        action: "Entfernen",
+                        destructive: true,
+                      })
                     )
                       void commit({ action: "remove", id: d.id });
                   }}

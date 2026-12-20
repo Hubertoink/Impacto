@@ -1749,3 +1749,64 @@ nav .collectionToggle:hover {
   flex-shrink: 0;
   margin-top: 3px;
 }
+
+.confirmBox.MuiPaper-root {
+  width: min(410px, calc(100% - 32px));
+  margin: 16px;
+  border-radius: 15px;
+  box-shadow: 0 12px 48px #18143326;
+  padding: 20px;
+  gap: 14px;
+  color: inherit;
+}
+.confirmHead,
+.confirmActions,
+.confirmHead span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.confirmHead span {
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--purple);
+  background: #f0edff;
+}
+.confirmHead span.removeIcon {
+  color: #bd2850;
+  background: #fff0f4;
+}
+.confirmHead svg {
+  width: 18px;
+  height: 18px;
+}
+.confirmHead h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.confirmBox p {
+  margin: 0;
+  color: #505773;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.confirmActions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.btn.removeAction {
+  color: white;
+  background: #bd2850;
+  border-color: transparent;
+}
+.btn.removeAction:hover {
+  background: #a31e42;
+}

@@ -272,6 +272,26 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
           const list = await reader(path);
           assert.equal(list.length, 2);
           const doc = list.find((r: any) => !r.url);
+
+          const link = list.find((r: any) => r.url);
+          const correction = {
+            action: "rename",
+            title: "Handbuch",
+            id: link.id,
+            url: "https://example.org/handbuch.pdf",
+          };
+          await reader(path, correction, 403);
+          await editor(
+            path,
+            { ...correction, url: "http://example.org/handbuch.pdf" },
+            400,
+          );
+          await editor(path, { ...correction, id: doc.id }, 400);
+          await editor(path, correction);
+          assert.equal(
+            (await reader(path)).find((r: any) => r.id === link.id).url,
+            correction.url,
+          );
           assert.equal(doc.size, 4);
           assert.ok(!doc.contents);
           await demo(path, undefined, 403);
@@ -699,7 +719,8 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
           !i.archived &&
           i.period.startsWith(filter.period),
       )!;
-      const publicQuery = "Berliner Qualitätshandbuch Jugendarbeit Original";
+      const publicQuery =
+        "Berliner Qualitätshandbuch Jugendarbeit PDF site:berlin.de";
       let searches = 0;
       const ask = {
         filter,
@@ -753,8 +774,8 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
               type: "url_citation",
               start_index: 7,
               end_index: 10,
-              url: "https://example.org/handbuch",
-              title: "Handbuch",
+              url: "https://example.org/publikationen/?page=2",
+              title: "Publikationen",
             };
             return Response.json({
               status: "completed",
@@ -765,10 +786,17 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
                   content: [
                     {
                       type: "output_text",
-                      text: "Quelle (1)",
+                      text: "Quelle (1) PDF (2)",
                       annotations: [
                         cite,
                         { ...cite, url: "http://example.org/insecure" },
+                        {
+                          ...cite,
+                          start_index: 15,
+                          end_index: 18,
+                          title: "Handbuch",
+                          url: "https://example.org/handbuch.pdf",
+                        },
                         cite,
                       ],
                     },
@@ -911,17 +939,21 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         const initial = (await demo(docs)).length;
         const result = (await demo("ai/chat", confirm)).messages[1];
         assert.equal(searches, 1);
-        assert.equal(result.text, "Quelle [1]");
-        assert.equal(result.web.sources.length, 1);
+        assert.equal(result.text, "Quelle [1] PDF [2]");
+        assert.equal(result.web.sources.length, 2);
         assert.equal(
           result.drafts[0].attachment.url,
-          "https://example.org/handbuch",
+          "https://example.org/handbuch.pdf",
         );
         await demo("ai/chat", confirm, 409);
         assert.equal(searches, 1);
         assert.equal((await demo(docs)).length, initial);
         await demo("ai/apply", { id: plan.id, index: 1, rows: result.drafts });
         assert.equal((await demo(docs)).length, initial + 1);
+        assert.equal(
+          (await demo(docs))[0].url,
+          "https://example.org/handbuch.pdf",
+        );
         await demo("ai/remove", {});
         assert.equal((await demo("state")).aiEnabled, false);
         assert.equal(

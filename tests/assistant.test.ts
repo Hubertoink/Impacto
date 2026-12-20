@@ -68,7 +68,7 @@ test("Stream trennt Werkzeuge, UTF-8 und Entwürfe vom sichtbaren Text", async (
   );
 });
 
-import { researchWeb } from "../server/research.ts";
+import { attachmentSource, researchWeb } from "../server/research.ts";
 test("Websuche verwirft unbelegte Links und meldet eine fehlende Suche", async (t) => {
   const run = () =>
     researchWeb(
@@ -111,4 +111,36 @@ test("Websuche verwirft unbelegte Links und meldet eine fehlende Suche", async (
   assert.deepEqual((await run()).sources, []);
   complete = false;
   await assert.rejects(run, /Keine Websuche abgeschlossen/);
+});
+
+test("Dokumentensuche bevorzugt Direktlinks und lässt unklare Zuordnungen offen", () => {
+  const listing = {
+    title: "Publikationen",
+    url: "https://example.org/katalog",
+  };
+  const direct = {
+    title: "Handbuch",
+    url: "https://example.org/handbuch.PDF?src=abc#page=1",
+  };
+  const other = {
+    title: "Weiteres Handbuch",
+    url: "https://example.org/zweites.pdf",
+  };
+  assert.equal(attachmentSource("Handbuch", "", [listing, direct]), direct);
+  assert.equal(attachmentSource("Handbuch PDF", "", [listing]), undefined);
+  assert.equal(
+    attachmentSource("Handbuch PDF", "", [direct, other]),
+    undefined,
+  );
+  assert.equal(
+    attachmentSource("Handbuch PDF", "Direktdownload " + other.url, [
+      direct,
+      other,
+    ]),
+    other,
+  );
+  assert.equal(
+    attachmentSource("Webseite Publikationen", "", [listing]),
+    listing,
+  );
 });

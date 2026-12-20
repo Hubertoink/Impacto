@@ -1,3 +1,4 @@
+import { useConfirmation } from "./Confirmation";
 import { QuickStatus } from "./StatusPill";
 import { StrategyCards } from "./StrategyCards";
 import { ImpactChain, StageLabel } from "./ImpactChain";
@@ -84,6 +85,7 @@ function Organization({ setList }: { setList: (v: boolean) => void }) {
   );
 }
 function Team() {
+  const ask = useConfirmation();
   const { state, open, unit, refresh, notify } = useApp();
   return (
     <div className="stack">
@@ -109,12 +111,18 @@ function Team() {
                 className="btn"
                 onClick={async () => {
                   if (
-                    confirm(
-                      t.name +
-                        (t.active
-                          ? " sperren und Sitzungen beenden?"
-                          : " freigeben?"),
-                    )
+                    await ask({
+                      title: t.active
+                        ? "Mandant sperren?"
+                        : "Mandant freigeben?",
+                      description: t.active
+                        ? "Alle laufenden Sitzungen für „" +
+                          t.name +
+                          "“ werden beendet."
+                        : "Zugriff auf „" + t.name + "“ wieder erlauben?",
+                      action: t.active ? "Sperren" : "Freigeben",
+                      destructive: t.active,
+                    })
                   )
                     try {
                       await api("admin/toggle", {

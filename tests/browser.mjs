@@ -119,6 +119,8 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
+  assert.deepEqual(await rows.locator(".taskTitle").allTextContents(), titles);
+  await p.locator(".taskTabs").getByText("Alle").click();
   await p.locator(".moreTasks").click();
   await p.locator(".taskRow").nth(6).waitFor();
   await click("Karten");
@@ -470,9 +472,11 @@ try {
   assert.equal(await p.locator(".optionalFields[open]").count(), 0);
   await p.getByLabel("Titel").fill("Zweiter Workshop");
   await p.getByLabel("Frist bis").fill("2025-11-15");
-  const reject = p.waitForEvent("dialog").then((d) => d.dismiss());
   await p.goBack();
-  await reject;
+  await p
+    .getByRole("dialog", { name: "Eingaben verwerfen?" })
+    .getByRole("button", { name: "Abbrechen" })
+    .click();
   assert.equal(await p.getByLabel("Titel").inputValue(), "Zweiter Workshop");
   await click("Speichern");
   await p
@@ -484,10 +488,32 @@ try {
     .getByText("Zweiter Workshop")
     .click();
   await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
+  await p.reload();
   await p.locator('.projectFiles a[download="Ablauf.txt"]').waitFor();
   await p
-    .locator('.projectFiles a[href="https://example.org/workshop"]')
-    .waitFor();
+    .getByRole("button", { name: "Link bearbeiten · example.org" })
+    .click();
+  await p.getByLabel("Linkadresse").fill("https://example.org/handbuch.pdf");
+  await p.getByLabel("Neuer Name").fill("Handbuch");
+  await click("Link speichern");
+  const pdf = p.locator(
+    '.projectFiles a[href="https://example.org/handbuch.pdf"]',
+  );
+  await pdf.waitFor();
+  await click("Entfernen · Handbuch");
+  await p
+    .getByRole("dialog", { name: "Link entfernen?" })
+    .getByRole("button", { name: "Abbrechen" })
+    .click();
+  assert.ok(await pdf.isVisible());
+  await click("Entfernen · Handbuch");
+  await p
+    .getByRole("dialog", { name: "Link entfernen?" })
+    .getByRole("button", { name: "Entfernen", exact: true })
+    .click();
+  await pdf.waitFor({ state: "detached" });
+  await p.locator('.projectFiles a[download="Ablauf.txt"]').waitFor();
+
   await click("Bearbeiten");
   assert.equal(await p.locator(".pickedLink").count(), 3);
   await p.locator(".statusField .statusPill").getByText("Gefährdet").waitFor();
@@ -502,6 +528,8 @@ try {
   await click("Liste");
   await click("Strategische Ziele");
   await p.locator(".strategyLink").first().click();
+  await p.locator(".selectedGoal").waitFor();
+  await p.reload();
   await p.locator(".selectedGoal").waitFor();
   await p.goBack();
   await p
@@ -541,6 +569,8 @@ try {
     .waitFor();
   await p.locator(".selectedGoal .goalExpand").click();
   await click("Wirkungskarte");
+  await p.locator(".impactEntries").first().waitFor();
+  await p.reload();
   await p.locator(".impactEntries").first().waitFor();
   const field = p.locator(".fieldBranch .pillarNode").first();
   const impactTitle = await field.locator("strong").first().innerText();
@@ -610,9 +640,11 @@ try {
   }
   await frame.locator("#copy").click();
   await frame.locator("#pop-name").fill("Entwurf");
-  const keepPlan = p.waitForEvent("dialog").then((d) => d.dismiss());
   await p.goBack();
-  await keepPlan;
+  await p
+    .getByRole("dialog", { name: "Planung verlassen?" })
+    .getByRole("button", { name: "Abbrechen" })
+    .click();
   assert.equal(await frame.locator("#pop-name").inputValue(), "Entwurf");
   await frame.locator("#pop-ok").click();
   await frame.locator("#add").click();
@@ -881,8 +913,8 @@ try {
   await hoursRow.getByText("5 h", { exact: true }).waitFor();
   assert.equal(await hoursRow.count(), 1);
   await hoursRow.click();
-  p.once("dialog", (d) => d.accept());
   await click("StatO-Verknüpfung lösen");
+  await click("Verknüpfung lösen");
   await p.getByRole("button", { name: "Check-in", exact: true }).waitFor();
   await click("Schließen");
   await click("Aus StatO");
@@ -1019,6 +1051,8 @@ try {
     }
   });
   await p.reload();
+  await p.getByRole("heading", { name: "Team", exact: true }).waitFor();
+  await click("Mein Bereich");
   await p.locator(".taskCard .goalProjects").first().waitFor();
   const projectCard = p
     .locator(".taskCard")

@@ -17,6 +17,55 @@ const content = z.object({
   annotations: z.array(z.unknown()),
 });
 
+// Citation order follows the prose. An introductory citation can be a
+// publisher's catalogue, even when a later citation is the actual handbook.
+export function attachmentSource(
+  query: string,
+  text: string,
+  sources: WebSource[],
+) {
+  const pdf = /\bpdf\b/i.test(query);
+  const document =
+    pdf ||
+    /handbuch|leitfaden|bericht|studie|broschüre|download|dokument|publikation|vorlage/i.test(
+      query,
+    );
+  const direct = sources.filter((s) => {
+    const url = new URL(s.url);
+    return (
+      /\.pdf(?:$|[?#&])/i.test(url.pathname + url.search) ||
+      url.searchParams.get("format")?.toLowerCase() === "pdf"
+    );
+  });
+  if (pdf && !direct.length) return;
+  const candidates = document && direct.length ? direct : sources;
+  if (candidates.length === 1) return candidates[0];
+  const mentioned = candidates.filter((s) => text.includes(s.url));
+  if (mentioned.length === 1) return mentioned[0];
+  const terms = new Set(
+    query
+      .toLowerCase()
+      .replace(/site:\S+/g, "")
+      .match(/[\p{L}\d]{4,}/gu),
+  );
+  const ranked = candidates
+    .map((source) => {
+      const title = (
+        source.title +
+        " " +
+        new URL(source.url).pathname
+      ).toLowerCase();
+      return {
+        source,
+        score: [...terms].filter((term) => title.includes(term)).length,
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+  if (ranked.length > 1 && ranked[0].score > ranked[1].score)
+    return ranked[0].source;
+  // No reliable preference. Require an explicit selection in the draft.
+}
+
 // The public search has no MCP tools, internal data, chat messages or write capabilities.
 // Only HTTPS citations returned by the provider may become suggested attachments.
 export async function researchWeb(

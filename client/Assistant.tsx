@@ -1,3 +1,4 @@
+import { useConfirmation } from "./Confirmation";
 import { Description, Formatted } from "./Description";
 import { sourceLink } from "../shared/assistant";
 import {
@@ -102,10 +103,17 @@ export function AssistantSettings({ close }: { close: () => void }) {
       if (x.configured) await load();
     });
   }, []);
-  function save(remove = false) {
+  const ask = useConfirmation();
+  async function save(remove = false) {
     if (
       remove &&
-      !confirm("Verbindung und alle persönlichen KI-Chats löschen?")
+      !(await ask({
+        title: "KI-Verbindung trennen?",
+        description:
+          "Dein API-Schlüssel und alle persönlichen KI-Chats werden gelöscht.",
+        action: "Trennen",
+        destructive: true,
+      }))
     )
       return;
     if (
@@ -113,9 +121,13 @@ export function AssistantSettings({ close }: { close: () => void }) {
       stored &&
       ((stored.options.notes && !config.notes) ||
         (stored.options.names && !config.names)) &&
-      !confirm(
-        "Mit der eingeschränkten Freigabe werden bisherige Chats gelöscht. Fortfahren?",
-      )
+      !(await ask({
+        title: "Freigabe einschränken?",
+        description:
+          "Wenn du diese Einstellung speicherst, werden deine bisherigen KI-Chats gelöscht.",
+        action: "Speichern und löschen",
+        destructive: true,
+      }))
     )
       return;
     void run(async () => {
@@ -403,11 +415,15 @@ function Review({
             {included &&
               d.attachment?.type === "link" &&
               a.web &&
-              a.web.sources.length > 1 && (
+              (a.web.sources.length > 1 || !d.attachment.url) && (
                 <label>
                   Quelle für den Link
                   <select
-                    value={d.attachment.url}
+                    value={
+                      a.web.sources.some((s) => s.url === d.attachment?.url)
+                        ? d.attachment.url
+                        : ""
+                    }
                     onChange={(e) => {
                       const source = a.web?.sources.find(
                         (s) => s.url === e.target.value,
@@ -549,6 +565,9 @@ function Review({
           busy ||
           !selected.length ||
           missingParent ||
+          selected.some(
+            (d) => d.attachment?.type === "link" && !d.attachment.url?.trim(),
+          ) ||
           (!file && selected.some((d) => d.attachment?.type === "file"))
         }
         onClick={apply}
@@ -634,6 +653,7 @@ export function Assistant({
   page: Page;
   settings: () => void;
 }) {
+  const ask = useConfirmation();
   const { filters, view, filtered, state } = useApp();
   const [open, show] = useState(false),
     [wide, expand] = useState(false),
@@ -760,7 +780,16 @@ export function Assistant({
         return;
       }
       if (item && remove) {
-        if (!confirm("Chat löschen?")) return;
+        if (
+          !(await ask({
+            title: "Chat löschen?",
+            description:
+              "„" + item.title + "“ wird aus deinem Verlauf entfernt.",
+            action: "Löschen",
+            destructive: true,
+          }))
+        )
+          return;
         await api("ai/delete", { id: item.id });
         if (item.id === id) setThread(undefined);
       }

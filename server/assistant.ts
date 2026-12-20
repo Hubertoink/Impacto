@@ -1,4 +1,4 @@
-import { researchWeb } from "./research.ts";
+import { attachmentSource, researchWeb } from "./research.ts";
 import { attach } from "./documents.ts";
 import { upload } from "../shared/documents.ts";
 import { derive } from "../shared/workspace.ts";
@@ -264,15 +264,17 @@ async function ask(
       query,
     );
     const project = proposal.project;
-    const first = sources[0];
+    const preferred = attachmentSource(query, text, sources);
     const drafts =
-      project && first
+      project && sources.length
         ? tools.prepare([
             {
               action: "attach",
               ref: project,
               kind: "project",
-              attachment: sourceLink(first),
+              attachment: preferred
+                ? sourceLink(preferred)
+                : { type: "link", url: "" },
             },
           ])
         : [];

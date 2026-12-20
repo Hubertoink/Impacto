@@ -1,7 +1,11 @@
+import { useConfirmation } from "./Confirmation";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { State, Kind } from "../shared/domain";
+import { selection } from "../shared/assistant";
 import {
   initial,
+  pages,
+  pageKinds,
   type Page,
   type Panel,
   type MapTarget,
@@ -24,13 +28,76 @@ export type View = {
 type Screen = { page: Page; view: View; panels: Panel[]; filters: Filters };
 type Step = { screen: Screen; scroll?: number; panelScroll?: number };
 
-// Keep the actual screens in this signed-in workspace only. URLs and browser
-// history never contain record titles, search queries or form values.
+// Keep only navigation metadata in each tab history entry. Never serialize
+// forms, titles, search queries or chat text. Resolve IDs against fresh state.
+function bookmark(screen: Screen) {
+  const { page, view, filters, panels } = screen;
+  return {
+    page,
+    view,
+    filters,
+    details: panels.flatMap((p) => (p.mode === "detail" && p.id ? [p.id] : [])),
+  };
+}
+type Bookmark = ReturnType<typeof bookmark>;
+function restore(state: State, data?: Bookmark): Screen | undefined {
+  if (
+    !data ||
+    !pages.includes(data.page) ||
+    (data.page === "Team" && !state.admin)
+  )
+    return;
+  const parsed = selection.safeParse(data.filters);
+  if (!parsed.success || !data.view || !Array.isArray(data.details)) return;
+  const filters = parsed.data;
+  if (!state.units.some((u) => u.id === filters.unit)) filters.unit = "";
+  if (
+    !state.items.some(
+      (i) => i.kind === "pillar" && !i.archived && i.id === filters.pillar,
+    )
+  )
+    filters.pillar = "";
+  const view = { ...data.view };
+  if (view.kind && !pageKinds[data.page]?.includes(view.kind)) delete view.kind;
+  if (view.planning && (!state.admin || data.page !== "Organisation"))
+    delete view.planning;
+  if (
+    view.personalGroup &&
+    !["Alle", "Ziele", "Maßnahmen", "Messwerte", "Weitere"].includes(
+      view.personalGroup,
+    )
+  )
+    delete view.personalGroup;
+  const panels: Panel[] = data.details
+    .filter((id) => state.items.some((i) => i.id === id))
+    .map((id) => ({ mode: "detail", id }));
+  return { page: data.page, view, filters, panels };
+}
+
 export function useNavigation(state: State) {
-  const [screen, render] = useState<Screen>(() => {
+  const ask = useConfirmation();
+  const workspace = state.tenant.id + "/" + state.me;
+  const latest = useRef(state);
+  latest.current = state;
+  const [start] = useState(() => {
+    const entry = history.state;
+    if (
+      entry?.workspace === workspace &&
+      Number.isSafeInteger(entry.n) &&
+      entry.n >= 0 &&
+      typeof entry.session === "string"
+    ) {
+      const saved = restore(state, entry.bookmark);
+      if (saved)
+        return {
+          screen: saved,
+          n: entry.n as number,
+          session: entry.session as string,
+        };
+    }
     const example =
       state.tenant.demo && state.items.find((i) => i.kind === "objective");
-    return {
+    const screen: Screen = {
       page: "Mein Bereich",
       view: {},
       panels: [],
@@ -38,11 +105,20 @@ export function useNavigation(state: State) {
         ? { ...initial, period: example.period.slice(0, 4) }
         : initial,
     };
+    return { screen, n: 0, session: crypto.randomUUID() };
   });
-  const [session] = useState(() => crypto.randomUUID());
-  const steps = useRef<Step[]>([{ screen }]),
-    index = useRef(0),
+  const { session } = start;
+  const [screen, render] = useState(start.screen);
+  const steps = useRef<Step[]>([]),
+    index = useRef(start.n),
     returning = useRef(false);
+  steps.current[index.current] ??= { screen };
+  const record = (n: number, s: Screen) => ({
+    workspace,
+    session,
+    n,
+    bookmark: bookmark(s),
+  });
   const current = () => steps.current[index.current];
   function capture() {
     current().scroll = window.scrollY;
@@ -56,9 +132,9 @@ export function useNavigation(state: State) {
       return;
     capture();
     const n = index.current + (replace ? 0 : 1);
-    if (replace) history.replaceState({ session, n }, "");
+    if (replace) history.replaceState(record(n, next), "");
     else {
-      history.pushState({ session, n }, "");
+      history.pushState(record(n, next), "");
       steps.current.length = n;
     }
     const prior = current().screen;
@@ -70,25 +146,50 @@ export function useNavigation(state: State) {
     render(next);
   }
   useLayoutEffect(() => {
-    history.replaceState({ session, n: 0 }, "");
+    history.replaceState(record(index.current, current().screen), "");
     const old = history.scrollRestoration;
     history.scrollRestoration = "manual";
-    function pop(event: PopStateEvent) {
+    let deciding = false;
+    async function pop(event: PopStateEvent) {
       const n = event.state?.n;
-      if (event.state?.session !== session || !steps.current[n]) return;
+      if (
+        event.state?.session !== session ||
+        !Number.isSafeInteger(n) ||
+        n < 0 ||
+        deciding
+      )
+        return;
+      if (!steps.current[n]) {
+        const saved = restore(latest.current, event.state.bookmark);
+        if (!saved) return;
+        steps.current[n] = { screen: saved };
+      }
       const manual = returning.current;
       returning.current = false;
       if (n === index.current) return;
-      if (
-        !manual &&
-        (!window.dispatchEvent(
-          new Event("impacto:leave", { cancelable: true }),
-        ) ||
-          (document.querySelector('.panelBody form[data-changed="true"]') &&
-            !window.confirm("Ungespeicherte Eingaben verwerfen?")))
-      ) {
-        history.go(index.current - n);
-        return;
+      if (!manual) {
+        const detail: { confirm?: () => Promise<boolean> } = {};
+        const allowed = window.dispatchEvent(
+          new CustomEvent("impacto:leave", { cancelable: true, detail }),
+        );
+        if (document.querySelector('.panelBody form[data-changed="true"]'))
+          detail.confirm = () =>
+            ask({
+              title: "Eingaben verwerfen?",
+              description: "Die Änderungen wurden noch nicht gespeichert.",
+              action: "Verwerfen",
+              destructive: true,
+            });
+        deciding = true;
+        const proceed =
+          allowed && (!detail.confirm || (await detail.confirm()));
+        deciding = false;
+        if (history.state?.session !== session) return;
+        if (!proceed || history.state.n !== n) {
+          const delta = index.current - history.state.n;
+          if (delta) history.go(delta);
+          return;
+        }
       }
       capture();
       index.current = n;
@@ -99,7 +200,7 @@ export function useNavigation(state: State) {
       window.removeEventListener("popstate", pop);
       history.scrollRestoration = old;
     };
-  }, [session]);
+  }, [session, ask]);
   useLayoutEffect(() => {
     const step = current();
     if (step.scroll !== undefined) window.scrollTo(0, step.scroll);

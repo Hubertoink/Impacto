@@ -1,3 +1,4 @@
+import { useConfirmation } from "./Confirmation";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@mui/material";
 import {
@@ -13,6 +14,14 @@ import { liveVariant, type Project, type Review } from "../shared/planning";
 type Stored = { revision: number; project: Project };
 
 export function Planning({ close }: { close: () => void }) {
+  const ask = useConfirmation();
+  const discard = () =>
+    ask({
+      title: "Planung verlassen?",
+      description: "Ungespeicherte Änderungen der Planung gehen verloren.",
+      action: "Verwerfen",
+      destructive: true,
+    });
   const { state, refresh, notify } = useApp();
   const [stored, load] = useState<Stored>();
   const [ready, setReady] = useState(false),
@@ -71,16 +80,12 @@ export function Planning({ close }: { close: () => void }) {
         if (!busy) show(undefined);
         return;
       }
-      if (
-        busy ||
-        ((dirty || editing) &&
-          !window.confirm("Ungespeicherte Änderungen der Planung verwerfen?"))
-      )
-        e.preventDefault();
+      if (busy) e.preventDefault();
+      else if (dirty || editing) (e as CustomEvent).detail.confirm = discard;
     }
     window.addEventListener("impacto:leave", guard);
     return () => window.removeEventListener("impacto:leave", guard);
-  }, [dirty, editing, busy, review]);
+  }, [dirty, editing, busy, review, ask]);
   function leave() {
     if (busy) return;
     if (!ready) close();
@@ -106,11 +111,7 @@ export function Planning({ close }: { close: () => void }) {
         return;
       }
       if (data.type === "leave") {
-        if (
-          changes.current === savedAt.current ||
-          window.confirm("Ungespeicherte Änderungen der Planung verwerfen?")
-        )
-          close();
+        if (changes.current === savedAt.current || (await discard())) close();
         return;
       }
       if (data.type === "preview") {

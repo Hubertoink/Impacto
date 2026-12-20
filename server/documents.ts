@@ -155,6 +155,7 @@ documents.post("/:project", async (req, res) => {
         }),
         z.object({
           action: z.literal("rename"),
+          url: httpsLink.optional(),
           id: z.uuid(),
           title: documentTitle,
         }),
@@ -176,16 +177,30 @@ documents.post("/:project", async (req, res) => {
         "DELETE FROM project_document WHERE tenant=$1 AND project=$2 AND id=$3",
         ids,
       );
-    else
-      await db.query(
-        "UPDATE project_document SET title=$4 WHERE tenant=$1 AND project=$2 AND id=$3",
-        [...ids, titled(data.title, entry.url ? "" : extension(entry.title))],
+    else {
+      allow(
+        !data.url || entry.url,
+        "Nur bei Links kann die Adresse geändert werden.",
+        400,
       );
+      await db.query(
+        "UPDATE project_document SET title=$4,url=$5 WHERE tenant=$1 AND project=$2 AND id=$3",
+        [
+          ...ids,
+          titled(data.title, entry.url ? "" : extension(entry.title)),
+          data.url ? new URL(data.url).href : entry.url,
+        ],
+      );
+    }
     await audit(
       db,
       s.t,
       s.me,
-      data.action === "rename" ? "Anhang umbenannt" : "Anhang entfernt",
+      data.action === "remove"
+        ? "Anhang entfernt"
+        : data.url && data.url !== entry.url
+          ? "Link geändert"
+          : "Anhang umbenannt",
       row.id,
       { title: entry.title },
     );

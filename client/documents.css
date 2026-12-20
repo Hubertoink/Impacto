@@ -102,3 +102,10 @@
     display: none;
   }
 }
+
+.documentEdit {
+  min-width: 0;
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}

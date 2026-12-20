@@ -1,3 +1,4 @@
+import { useConfirmation } from "./Confirmation";
 import { Documents, NewDocuments, withDocuments } from "./Documents";
 import { acceptsCheck } from "../shared/personal";
 import { QuickStatus } from "./StatusPill";
@@ -190,11 +191,15 @@ function Detail({ row }: { row: Entry }) {
   const links = state.items.filter(
     (i) => i.links.includes(row.id) || row.links.includes(i.id),
   );
+  const ask = useConfirmation();
   async function unlink() {
     if (
-      !window.confirm(
-        "StatO-Verknüpfung lösen und manuelle Check-ins aktivieren? Der letzte Messwert, seine Quellenangabe und der bisherige Verlauf bleiben erhalten.",
-      )
+      !(await ask({
+        title: "StatO-Verknüpfung lösen?",
+        description:
+          "Manuelle Check-ins werden wieder aktiviert. Der letzte Messwert, seine Quellenangabe und der bisherige Verlauf bleiben erhalten.",
+        action: "Verknüpfung lösen",
+      }))
     )
       return;
     try {
