@@ -1,3 +1,4 @@
+import { GoalProjects } from "./GoalProjects";
 import { QuickStatus } from "./StatusPill";
 import { ImpactChain, StageLabel } from "./ImpactChain";
 import { useEffect, type CSSProperties } from "react";
@@ -97,7 +98,6 @@ function Goal({
   const entries = filtered.filter((r) => ancestors(r, active).has(item.id));
   const badges: [Kind, LucideIcon, string][] = [
     ["decision", Gavel, "Entscheidungen"],
-    ["project", Layers, "Maßnahmen"],
     ["kpi", ChartNoAxesCombined, "Kennzahlen"],
   ];
   return (
@@ -127,19 +127,22 @@ function Goal({
           {selected ? <ChevronUp /> : <ArrowRight />}
         </button>
       </div>
-      <button
-        aria-label={"Beiträge zu " + item.title}
-        className="mapNode contributions"
-        onClick={focus}
-      >
-        {badges.map(([kind, Icon, title]) => (
-          <span key={kind} title={title}>
-            <Icon />
-            {title}
-            <b>{entries.filter((r) => r.kind === kind).length}</b>
-          </span>
-        ))}
-      </button>
+      <div className="mapNode contributions">
+        <button
+          aria-label={"Beiträge zu " + item.title}
+          className="contributionCounts"
+          onClick={focus}
+        >
+          {badges.map(([kind, Icon, title]) => (
+            <span key={kind} title={title}>
+              <Icon />
+              {title}
+              <b>{entries.filter((r) => r.kind === kind).length}</b>
+            </span>
+          ))}
+        </button>
+        <GoalProjects goal={item} />
+      </div>
     </>
   );
 }

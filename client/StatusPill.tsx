@@ -21,6 +21,7 @@ function StatusPill({
 }) {
   return (
     <Drop
+      menuClass="statusMenu"
       title={title + " · " + value}
       variant={"statusPill s" + states.indexOf(value)}
       label={<Badge s={value} />}

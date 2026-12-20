@@ -159,6 +159,20 @@ export function derive(state: State, f: Filters) {
         (!impactStage(i) &&
           active.some((a) => impactStage(a) === f.level && related(i, a.id)))),
   );
+  // Use the same visible paths as the strategy map, even for projects owned by colleagues.
+  const projectsByGoal = new Map<string, Entry[]>();
+  const goals = new Set(
+    active.filter((i) => i.kind === "goal").map((i) => i.id),
+  );
+  for (const project of filtered) {
+    if (project.kind !== "project") continue;
+    for (const id of ancestors(project, active)) {
+      if (!goals.has(id)) continue;
+      const rows = projectsByGoal.get(id) ?? [];
+      rows.push(project);
+      projectsByGoal.set(id, rows);
+    }
+  }
   const objectives = filtered.filter((i) => i.kind === "objective");
   const pillars = active.filter(
     (i) =>
@@ -206,6 +220,7 @@ export function derive(state: State, f: Filters) {
     active,
     objectives,
     filtered,
+    projectsFor: (goal: Entry) => projectsByGoal.get(goal.id) ?? [],
     pillars,
     score,
     percent,
@@ -248,12 +263,14 @@ export function Drop({
   label,
   items,
   variant = "",
+  menuClass = "",
   arrow = true,
   title,
 }: {
   label: ReactNode;
   items: [ReactNode, () => void, boolean?][];
   variant?: string;
+  menuClass?: string;
   arrow?: boolean;
   title?: string;
 }) {
@@ -275,7 +292,7 @@ export function Drop({
         anchorEl={anchor}
         open={!!anchor}
         onClose={() => set(null)}
-        slotProps={{ paper: { className: "popup" } }}
+        slotProps={{ paper: { className: "popup " + menuClass } }}
       >
         {items.map(([name, fn, selected], i) => (
           <MenuItem

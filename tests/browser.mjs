@@ -51,6 +51,20 @@ try {
   assert.ok(await overflows());
   await p.locator(".nextTask .statusPill").click();
   await p.getByRole("menu").waitFor();
+  const menu = p.locator(".statusMenu");
+  assert.equal(await menu.getByRole("menuitem").count(), 5);
+  assert.equal(await menu.locator(".Mui-selected").innerText(), "Gefährdet");
+  assert.notEqual(
+    await menu.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(255, 255, 255)",
+  );
+  assert.ok(
+    await menu
+      .locator(".badge")
+      .evaluateAll((nodes) =>
+        nodes.every((el) => el.clientWidth >= el.parentElement.clientWidth - 1),
+      ),
+  );
   assert.deepEqual(await position(), initialPosition);
   await p.keyboard.press("Escape");
   await p.locator(".myKeys").getByText("Offen").click();
@@ -129,6 +143,15 @@ try {
   await click("Galerie");
   await p.locator(".story img").first().waitFor();
   assert.equal(await p.locator(".story img").count(), 5);
+  await click("Strategische Ziele");
+  const namedProject = "Beteiligungskonzept entwickeln";
+  await p.locator(".story .projectLink").getByText(namedProject).click();
+  await p
+    .getByRole("dialog")
+    .getByRole("heading", { name: namedProject })
+    .waitFor();
+  await click("Schließen");
+  await click("Handlungsfelder");
   await p.locator(".story > button").first().click();
   await click("Bearbeiten");
   const description = p.getByLabel("Beschreibung", { exact: true });
@@ -146,6 +169,12 @@ try {
   await p.locator(".story .formatted b").getByText("Jugendforum").waitFor();
   await p.locator(".story img[src^='data:image/jpeg']").waitFor();
   await click("Strategiekarte");
+  await p
+    .locator(".contributions .projectLink")
+    .getByText(namedProject)
+    .click();
+  await p.locator(".panelBody h1").getByText(namedProject).waitFor();
+  await click("Schließen");
   const mapUnits = p.locator(".pillarNode .mapUnit");
   assert.deepEqual(await mapUnits.allTextContents(), [
     "Jugendbeteiligung",
@@ -736,6 +765,61 @@ try {
   await p.locator(".profilePreview").waitFor();
   await click("Speichern");
   await p.locator(".account img.avatar").waitFor();
+  // Only in the isolated demo schema. Test indirect, duplicate and direct paths to the same goal.
+  await p.evaluate(async () => {
+    const s = await (await fetch("/api/state")).json();
+    const goal = s.items.find((i) => i.kind === "goal" && i.owner === s.me);
+    const related = s.items.find(
+      (i) => i.kind === "objective" && i.links.includes(goal.id),
+    );
+    const colleague = s.people.find((person) => person.id !== s.me);
+    for (const [idx, title] of [
+      "Fortbildungsprogramm entwickeln",
+      "Qualitätszirkel moderieren",
+      "Feedback einholen",
+    ].entries()) {
+      const res = await fetch("/api/items", {
+        method: "POST",
+        headers: { "X-ImpactO": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "project",
+          unit: goal.unit,
+          owner: colleague.id,
+          period: goal.period,
+          status: idx ? "Im Plan" : "Gefährdet",
+          data: {},
+          title,
+          links:
+            idx === 0
+              ? [related.id]
+              : idx === 1
+                ? [goal.id, related.id]
+                : [goal.id],
+        }),
+      });
+      if (!res.ok) throw Error(String(res.status));
+    }
+  });
+  await p.reload();
+  await p.locator(".taskCard .goalProjects").first().waitFor();
+  const projectCard = p
+    .locator(".taskCard")
+    .filter({ hasText: "Fachliche Qualität sichern" })
+    .filter({ has: p.locator(".goalProjects") });
+  assert.equal(await projectCard.locator(".projectLink").count(), 2);
+  assert.equal(await projectCard.locator(".projectHead b").innerText(), "3");
+  await projectCard.getByText("Fortbildungsprogramm entwickeln").click();
+  await p
+    .locator(".panelBody h1")
+    .getByText("Fortbildungsprogramm entwickeln")
+    .waitFor();
+  await click("Schließen");
+  await projectCard.getByText("Alle anzeigen").click();
+  await p.locator(".panelBody .entryLink").nth(2).waitFor();
+  assert.equal(await p.locator(".panelBody .entryLink").count(), 3);
+  await p.locator(".panelBody").getByText("Feedback einholen").click();
+  await p.locator(".panelBody h1").getByText("Feedback einholen").waitFor();
+  await click("Schließen");
   await click("Übersicht");
   await click("Filter");
   await p

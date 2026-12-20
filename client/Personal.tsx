@@ -1,3 +1,4 @@
+import { GoalProjects } from "./GoalProjects";
 import { useState } from "react";
 import {
   LayoutGrid,
@@ -97,6 +98,7 @@ function Focus({ task }: { task?: Task }) {
           </button>
           <p className={due?.late ? "late" : ""}>{reason}</p>
         </div>
+        {item.kind === "goal" && <GoalProjects goal={item} compact />}
         <div className="focusButtons">
           <Action item={item} primary />
           <QuickStatus item={item} />
@@ -181,6 +183,7 @@ function TaskEntry({
             <small>
               {kinds[item.kind]} · {locations(item)}
             </small>
+            {item.kind === "goal" && <GoalProjects goal={item} compact />}
           </div>
         </div>
         <div className="taskData listValues">{values}</div>
@@ -211,6 +214,7 @@ function TaskEntry({
       <div>
         {name}
         <small>{locations(item)}</small>
+        {item.kind === "goal" && <GoalProjects goal={item} />}
       </div>
       <div className="taskData">
         {values}

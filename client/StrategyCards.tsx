@@ -1,3 +1,4 @@
+import { GoalProjects } from "./GoalProjects";
 import { ArrowRight, Image, Compass } from "lucide-react";
 import { ancestors } from "../shared/domain";
 import { useApp, Bar, Empty } from "./lib";
@@ -90,6 +91,7 @@ export function StrategyCards({ setList }: { setList: (v: boolean) => void }) {
                   {text && <Formatted text={text} />}
                 </span>
               </button>
+              {goals && <GoalProjects goal={item} />}
               <div className="storyLinks">
                 {percent !== null && (
                   <div className="storyProgress">

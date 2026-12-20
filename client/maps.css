@@ -107,13 +107,13 @@ body:has(.fullscreen) {
 .zoom,
 .switch button,
 .groupTitle,
-.contributions,
+.contributionCounts,
 .nodeMeta,
 .goalExpand,
 .mapNode small,
 .mapAdd,
 .visionText span,
-.contributions span,
+.contributionCounts span,
 .reveal {
   display: flex;
   align-items: center;
@@ -487,7 +487,7 @@ body:has(.fullscreen) {
   font-size: 9.5px;
 }
 .goalExpand,
-.contributions {
+.contributionCounts {
   width: 100%;
   border-top: 1px solid var(--thin);
   padding: 10px 15px;
@@ -501,12 +501,12 @@ body:has(.fullscreen) {
   font-weight: 585;
 }
 .goalExpand:hover,
-.contributions:hover,
+.contributionCounts:hover,
 .goalExpand:focus-visible {
   background: #f1edff;
   color: var(--purple);
 }
-.contributions {
+.contributionCounts {
   padding-block: 14px;
   color: #5c657b;
   flex-direction: column;
@@ -514,17 +514,17 @@ body:has(.fullscreen) {
   gap: 11px;
   text-align: left;
 }
-.contributions span {
+.contributionCounts span {
   gap: 8px;
 }
-.contributions b {
+.contributionCounts b {
   margin-left: auto;
   color: var(--ink);
 }
 .goalExpand {
   border-radius: 0 0 8px 8px;
 }
-.contributions span svg {
+.contributionCounts span svg {
   width: 15px;
 }
 .mapGroup {
