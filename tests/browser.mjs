@@ -32,6 +32,10 @@ try {
   });
   const p = await b.newPage({ viewport: { width: 1366, height: 800 } });
   const errors = [];
+  const fontUrls = [];
+  p.on("request", (r) => {
+    if (r.resourceType() === "font") fontUrls.push(new URL(r.url()));
+  });
   p.on("pageerror", (err) => errors.push(err));
   p.setDefaultTimeout(4500);
   await p.goto(process.env.APP_ORIGIN);
@@ -61,6 +65,19 @@ try {
     "0px",
   );
   await header.locator(".headerSplash").waitFor();
+  assert.ok(fontUrls.some((u) => u.pathname.includes("sansation")));
+  assert.ok(fontUrls.every((u) => u.origin === process.env.APP_ORIGIN));
+  assert.ok(
+    await p.evaluate(
+      () =>
+        document.fonts.check('14px "Sansation"') &&
+        getComputedStyle(document.body).fontFamily.includes("Sansation"),
+    ),
+  );
+  await p.evaluate(() => scrollTo(0, 250));
+  await p.waitForFunction(() => window.scrollY > 0);
+  assert.equal((await header.boundingBox()).y, 0);
+  await p.evaluate(() => scrollTo(0, 0));
   await toggleRail.click();
   await p.waitForFunction(
     () => document.querySelector(".rail").offsetWidth === 72,
@@ -611,6 +628,9 @@ try {
   await p.locator(".impactEntries").first().waitFor();
   await p.reload();
   await p.locator(".impactEntries").first().waitFor();
+  assert.equal(await p.locator(".chain [data-stage=Input]").count(), 0);
+  assert.equal(await p.locator(".chainSteps button").count(), 3);
+  assert.equal(await p.locator(".chainSteps button:last-child svg").count(), 0);
   const field = p.locator(".fieldBranch .pillarNode").first();
   const impactTitle = await field.locator("strong").first().innerText();
   for (const name of ["Arbeitsziel", "Maßnahme", "Kennzahl"]) {
@@ -974,10 +994,19 @@ try {
   assert.equal(await hoursRow.count(), 1);
   await click("Kennzahl erstellen");
   await p.getByLabel("Titel").fill("Testwert");
+  await p
+    .locator(".optionalFields")
+    .filter({ hasText: "Weitere Angaben" })
+    .locator("summary")
+    .click();
+  await p.locator('select[name="level"]').selectOption("Input");
   await p.getByLabel("Zielwert").fill("100");
   await p.getByLabel("Aktueller Wert").fill("40");
   await click("Speichern");
   await p.locator(".record").filter({ hasText: "Testwert" }).click();
+  await p
+    .locator('.panelBody .chain [data-stage="Input"][aria-current="step"]')
+    .waitFor();
   await click("Check-in");
   await p.locator(".metricValues").getByText("100", { exact: true }).waitFor();
   await p.getByLabel("Aktueller Wert").fill("76");
@@ -1178,6 +1207,7 @@ try {
   }
   await click("Filter");
   await click("Wirkungsebene");
+  await filter.getByText("Ressourcen (Input)").waitFor();
   const bounds = await filter.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 360);
   await click("Zurücksetzen");

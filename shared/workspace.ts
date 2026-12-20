@@ -109,6 +109,7 @@ export function derive(state: State, f: Filters) {
     state,
     active,
     objectives,
+    hasResources: cycleItems.some((i) => impactStage(i) === "Input"),
     filtered,
     projectsFor: (goal: Entry) => projectsByGoal.get(goal.id) ?? [],
     pillars,

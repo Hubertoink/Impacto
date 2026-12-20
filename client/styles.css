@@ -1,8 +1,9 @@
 :root {
   font:
-    14px/1.45 "Inter Variable",
+    14px/1.45 "Sansation",
     Arial,
     sans-serif;
+  --header-height: 68px;
   color: #20232f;
   --muted: #697080;
   --line: #e4e6ed;
@@ -20,6 +21,9 @@
   color-scheme: light;
 }
 @media screen {
+  html:has(.shell) {
+    scroll-padding-top: calc(var(--header-height) + 10px);
+  }
   html:has(.shell),
   .panelBody {
     scrollbar-gutter: stable;
@@ -413,13 +417,14 @@ nav b {
 }
 
 .rail aside {
+  scrollbar-width: thin;
   border-right: none;
   overflow-x: hidden;
 }
 .rail::after {
   content: "";
   position: absolute;
-  inset: 68px 0 0 auto;
+  inset: var(--header-height) 0 0 auto;
   width: 1px;
   background: var(--line);
   pointer-events: none;
@@ -496,9 +501,11 @@ nav .railToggle svg {
 }
 header {
   background: var(--chrome);
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 12;
   isolation: isolate;
-  height: 68px;
+  height: var(--header-height);
   padding: 0 var(--pad) 0 calc(var(--pad) - 7px);
   border-bottom: 1px solid var(--line);
   gap: 15px;
@@ -638,7 +645,10 @@ header > i {
   justify-content: flex-start;
 }
 kbd {
-  font: 11px "Inter Variable";
+  font:
+    11px "Sansation",
+    Arial,
+    sans-serif;
   margin-left: auto;
   border: 1px solid #e2e3eb;
   padding: 2px 5px;
@@ -1001,6 +1011,7 @@ main {
   min-height: 39px;
 }
 .fieldRow strong {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1441,6 +1452,7 @@ dd {
 @media (max-width: 1000px) {
   :root {
     --rail: 0px;
+    --header-height: 60px;
     --pad: 21px;
   }
   .mobile {
@@ -1462,7 +1474,6 @@ dd {
   }
   header {
     gap: 9px;
-    height: 60px;
   }
   .org {
     max-width: 55%;
@@ -2091,5 +2102,29 @@ nav .collectionToggle:hover {
     padding-inline: 7px;
     font-size: 12px;
     gap: 7px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tools .btn,
+  .tools .btn.primary {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .tools .filterToggle:has(b) svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 330px) {
+  .tools .btn:first-child svg:first-child,
+  .tools .btn.primary svg {
+    display: none;
+  }
+  .tools .btn {
+    gap: 3px;
+  }
+  .heading h1 {
+    overflow-wrap: anywhere;
   }
 }

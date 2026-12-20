@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { states } from "../shared/domain";
 import { initial, useApp } from "./lib";
-import { levels } from "./ImpactChain";
+import { visibleLevels } from "./ImpactChain";
 
 type Field = "unit" | "pillar" | "status" | "level";
 export default function FilterMenu() {
@@ -63,7 +63,7 @@ export default function FilterMenu() {
 }
 
 function FilterOptions({ close }: { close: () => void }) {
-  const { filters, setFilters, state, active } = useApp();
+  const { filters, setFilters, state, active, hasResources } = useApp();
   const [draft, update] = useState(filters);
   const [expanded, expand] = useState<{
     field: Field;
@@ -100,10 +100,9 @@ function FilterOptions({ close }: { close: () => void }) {
       key: "level",
       label: "Wirkungsebene",
       icon: Orbit,
-      options: levels.map(([level, title]) => [
-        level,
-        title + " (" + level + ")",
-      ]),
+      options: visibleLevels(hasResources || filters.level === "Input").map(
+        ([level, title]) => [level, title + " (" + level + ")"],
+      ),
     },
   ];
   return (

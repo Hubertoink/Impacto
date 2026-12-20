@@ -2,12 +2,15 @@ import { ArrowRight } from "lucide-react";
 import { useApp } from "./lib";
 import { impactStage, type Entry } from "../shared/domain";
 
-export const levels = [
+const levels = [
   ["Input", "Ressourcen", "Was setzen wir ein?"],
   ["Output", "Leistungen", "Was bieten wir an?"],
   ["Outcome", "Veränderung", "Was verändert sich für junge Menschen?"],
   ["Impact", "Wirkung", "Was soll sich langfristig ändern?"],
 ] as const;
+export function visibleLevels(includeResources: boolean) {
+  return levels.filter(([key]) => key !== "Input" || includeResources);
+}
 export function LevelOptions() {
   return (
     <>
@@ -31,6 +34,9 @@ export function ImpactChain({ current }: { current?: Entry }) {
   const { filtered, open } = useApp();
   const selected = current && impactStage(current);
   if (current && !selected) return null;
+  const visible = visibleLevels(
+    selected === "Input" || filtered.some((i) => impactStage(i) === "Input"),
+  );
   return (
     <section
       className={"chain" + (current ? " compact" : " card")}
@@ -38,7 +44,7 @@ export function ImpactChain({ current }: { current?: Entry }) {
     >
       {!current && <h2>Wirkungskette</h2>}
       <div className="chainSteps">
-        {levels.map(([key, title, question], i) => {
+        {visible.map(([key, title, question], i) => {
           const entries = filtered.filter((item) => impactStage(item) === key);
           return (
             <button
@@ -63,7 +69,7 @@ export function ImpactChain({ current }: { current?: Entry }) {
               </span>
               <strong>{title}</strong>
               {!current && <small>{question}</small>}
-              {i < 3 && <ArrowRight size={16} />}
+              {i < visible.length - 1 && <ArrowRight size={16} />}
             </button>
           );
         })}

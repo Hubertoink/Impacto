@@ -337,7 +337,8 @@
 }
 .chainSteps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .chainSteps button {
@@ -387,32 +388,32 @@
   padding: 0;
   margin: 0;
 }
-.compact .chainSteps {
+.chain.compact .chainSteps {
   gap: 5px;
 }
-.compact .chainSteps button {
+.chain.compact .chainSteps button {
   padding: 7px 4px;
   align-items: center;
   opacity: 0.72;
 }
-.compact .chainSteps button[aria-current] {
+.chain.compact .chainSteps button[aria-current] {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--spot) inset;
 }
-.compact .chainSteps button span {
+.chain.compact .chainSteps button span {
   justify-content: center;
   font-size: 10px;
   gap: 4px;
 }
-.compact .chainSteps button strong {
+.chain.compact .chainSteps button strong {
   font-size: 11px;
 }
-.compact .chainSteps button i {
+.chain.compact .chainSteps button i {
   width: 11px;
   height: 11px;
   border-width: 3px;
 }
-.compact .chainSteps button svg {
+.chain.compact .chainSteps button svg {
   display: none;
 }
 .mapCanvas > .chain {
@@ -436,9 +437,6 @@
   }
 }
 @media (max-width: 1100px) {
-  .mapStage:not(.orgStage) .mapTools .switch button:first-child {
-    max-width: 100px;
-  }
   .mapStage:not(.orgStage) .mapTools .link,
   .mapStage:not(.orgStage) .mapTools .flat {
     padding-inline: 3px;
@@ -450,8 +448,11 @@
   }
 }
 @media (max-width: 800px) {
-  main > .chain .chainSteps {
+  main > .chain .chainSteps:has([data-stage="Input"]) {
+    grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
+  }
+  main > .chain .chainSteps {
     gap: 12px;
   }
   main > .chain button svg {
@@ -475,7 +476,11 @@
   main > .chain {
     padding: 10px;
   }
-  .compact .chainSteps {
+  main > .chain .chainSteps:not(:has([data-stage="Input"])) {
+    grid-auto-flow: row;
+  }
+  .chain.compact .chainSteps:has([data-stage="Input"]) {
+    grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
   }
 }

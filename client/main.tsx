@@ -31,7 +31,10 @@ import {
   X,
   PanelLeftClose,
 } from "lucide-react";
-import "@fontsource-variable/inter/index.css";
+import "@fontsource/sansation/400.css";
+import "@fontsource/sansation/700.css";
+import "@fontsource/sansation/400-italic.css";
+import "@fontsource/sansation/700-italic.css";
 import "./styles.css";
 import "./workspace.css";
 import { type State } from "../shared/domain";
@@ -60,7 +63,7 @@ import Section from "./Section";
 import Panels from "./Panels";
 import FilterMenu from "./FilterMenu";
 const theme = createTheme({
-  typography: { fontFamily: '"Inter Variable",sans-serif', fontSize: 13 },
+  typography: { fontFamily: '"Sansation",Arial,sans-serif', fontSize: 13 },
   shape: { borderRadius: 7 },
   palette: { primary: { main: "#6840dc" } },
 });

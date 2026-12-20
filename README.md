@@ -64,7 +64,7 @@ JPG, PNG und WebP bis 12 MB werden im Browser mittig zugeschnitten und als JPEG 
 
 Optional aktiviert `PEXAFY_API_KEY` in der privaten `.env` die [Pexafy-Suche](https://docs.pexafy.com/quickstart) für Leitung und Personen mit Adminrechten. Nach einer Änderung den App-Dienst mit `docker compose up -d --build app` neu erstellen. Die Suche sendet nur den eingegebenen Suchbegriff und Suchoptionen über den Server an Pexafy. Vorschaubilder und ausgewählte Fotos lädt der Browser direkt von Pexels, Unsplash oder Pixabay. Das gewählte Bild und der Bildnachweis bleiben lokal im Eintrag. Ohne Schlüssel sind Uploads weiterhin möglich.
 
-Unter **Wirkung** und auf der **Wirkungskarte** zeigt jede Farbe eine Ebene. Rosa steht für Ressourcen, Blau für Leistungen, Gelb für Veränderungen und Dunkelblau für langfristige Wirkung. Ein Klick zeigt die zugeordneten Einträge der aktuellen Auswahl. Maßnahmen stehen bei den Leistungen, Arbeits- und Wirkungsziele bei Veränderungen, Handlungsfelder und strategische Ziele bei der langfristigen Wirkung. Bei Kennzahlen und Schlüsselergebnissen wählst du die Ebene selbst. Diese Einordnung beschreibt die Planung und liefert keinen Wirkungsnachweis.
+Unter **Wirkung** und auf der **Wirkungskarte** zeigt jede Farbe eine Ebene. Die rosa Ressourcen-Kachel erscheint nur, wenn passende Einträge vorliegen. Du kannst Kennzahlen oder Schlüsselergebnisse wie eingesetzte Stunden über **Weitere Angaben → Wirkungsebene → Ressourcen (Input)** zuordnen. Blau für Leistungen, Gelb für Veränderungen und Dunkelblau für langfristige Wirkung. Ein Klick zeigt die zugeordneten Einträge der aktuellen Auswahl. Maßnahmen stehen bei den Leistungen, Arbeits- und Wirkungsziele bei Veränderungen, Handlungsfelder und strategische Ziele bei der langfristigen Wirkung. Bei Kennzahlen und Schlüsselergebnissen wählst du die Ebene selbst. Diese Einordnung beschreibt die Planung und liefert keinen Wirkungsnachweis.
 
 ## Strategiekarte und Organigramm
 
@@ -135,7 +135,7 @@ React, TypeScript und Material UI bilden den Client. Der modulare Node-Monolith 
 
 Für Maßnahmen und Entscheidungen stehen verknüpfte Basiseinträge zur Verfügung. Die Wirkungsperspektive ist eine Leseansicht. Die nächsten Phasen umfassen Wirkungsplanung und IOOI-Editor, Wirkungstreppe, gemeinsames Arbeiten über Mandanten hinweg, Reflexions- und Entscheidungsworkflows, Evaluationen und konfigurierbare PDF-/XLSX-Berichte. Direkte mandantenübergreifende Links sind gesperrt. Der MVP lädt den berechtigten Datenbestand in einer Anfrage. Für große Datenmengen sind Pagination und serverseitige Aggregationen einzuplanen.
 
-Das helle Layout nutzt Inter, Lucide, schmale Konturen und farbige Statusmarkierungen mit Text. Das animierte Living Field beim Login und die Körnung der Akzente verwenden die [MIT-lizenzierten Toolcraft-Komponenten](public/toolcraft-living-field.txt). Die Bewegungspräferenz des Betriebssystems wird berücksichtigt.
+Das helle Layout nutzt lokal ausgeliefertes Sansation (über Fontsource, inklusive Fett- und Kursivschnitten), Lucide, schmale Konturen und farbige Statusmarkierungen mit Text. Das animierte Living Field beim Login und die Körnung der Akzente verwenden die [MIT-lizenzierten Toolcraft-Komponenten](public/toolcraft-living-field.txt). Die Bewegungspräferenz des Betriebssystems wird berücksichtigt.
 
 ## Qualitätssicherung
 

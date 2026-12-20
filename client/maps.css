@@ -74,7 +74,7 @@ main:has(.fullscreen) :is(.tools, .chips) {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 68px);
+  height: calc(100dvh - var(--header-height));
   --wire: #b7bfd3;
   --node: 204px;
   --gap: clamp(17px, 2.4vh, 26px);
@@ -770,9 +770,6 @@ body:has(.fullscreen) {
 }
 
 @media (max-width: 1000px) {
-  .mapStage {
-    height: calc(100dvh - 60px);
-  }
   main:has(.mapStage) {
     --edge: 10px;
     --top: 72px;
