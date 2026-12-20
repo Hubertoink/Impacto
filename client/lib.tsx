@@ -35,6 +35,7 @@ import {
   states,
   ancestors,
   progress,
+  measurementAt,
   mean,
   below,
 } from "../shared/domain";
@@ -224,6 +225,7 @@ export function derive(state: State, f: Filters) {
     pillars,
     score,
     percent,
+    measurement: (item: Entry) => measurementAt(item, state.checks, cutoff),
     group,
     unit,
     name,

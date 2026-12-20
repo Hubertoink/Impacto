@@ -233,6 +233,17 @@ export function mean(values: (number | null)[]) {
     ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length)
     : null;
 }
+export function measurementAt(
+  item: Entry,
+  checks: Check[],
+  until: number,
+): Entry["data"] {
+  if (until === Infinity) return item.data;
+  const check = checks.find(
+    (c) => c.item === item.id && +new Date(c.at) < until,
+  );
+  return { ...(check?.definition ?? item.data), value: check?.value };
+}
 export function progress(
   item: Entry,
   items: Entry[],
@@ -247,14 +258,14 @@ export function progress(
         )
         .map((i) => progress(i, items, checks, until)),
     );
-  const check =
-    until === Infinity
-      ? undefined
-      : checks.find((c) => c.item === item.id && +new Date(c.at) < until);
-  const { baseline, target, qualitative } = check?.definition ?? item.data;
+  const {
+    baseline,
+    target,
+    qualitative,
+    value: v,
+  } = measurementAt(item, checks, until);
   if (qualitative || baseline == null || target == null || target === baseline)
     return null;
-  const v = until === Infinity ? item.data.value : check?.value;
   return v == null
     ? null
     : Math.round(

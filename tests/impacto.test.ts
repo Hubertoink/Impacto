@@ -6,6 +6,7 @@ import pg from "pg";
 import type { AddressInfo } from "node:net";
 import {
   progress,
+  measurementAt,
   ancestors,
   type State,
   type Entry,
@@ -167,6 +168,19 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
       });
       const state: State = await other("state");
       assert.equal(progress(state.items[0], state.items, state.checks), 25);
+      assert.equal(
+        measurementAt(state.items[0], state.checks, Infinity).target,
+        0,
+      );
+      assert.equal(
+        measurementAt(state.items[0], state.checks, 0).value,
+        undefined,
+      );
+      assert.equal(
+        measurementAt(state.items[0], state.checks.slice(1), Date.now() + 10000)
+          .target,
+        50,
+      );
       assert.equal(
         progress(
           state.items[0],

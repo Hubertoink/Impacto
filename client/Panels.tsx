@@ -600,10 +600,13 @@ export default function Panels({
             <p>
               Öffne „Strategie“. Über das Plus an der Vision legst du ein
               Handlungsfeld an. Das Plus darunter ergänzt ein strategisches
-              Ziel. Der Pfeil bei „Arbeitsziele“ zeigt Entscheidungen,
-              Maßnahmen, Ziele und Kennzahlen direkt in der Karte. Der Titel
-              eines Arbeitsziels klappt die Beiträge auf. Über „Alle
-              Handlungsfelder“ oder Esc kommst du zur Übersicht.
+              Ziel. Über „Arbeitsziele“ siehst du, wie sich das Ziel aufteilt.
+              Wähle eine Karte für die zugehörigen Maßnahmen und
+              Schlüsselergebnisse. Der Fortschritt zeigt den Durchschnitt der
+              messbaren Arbeitsziele. Die angestrebte Wirkung und ihre
+              Kennzahlen findest du darunter. Über „Ziel wechseln“ springst du
+              zu einem anderen Ziel. Mit „Alle Handlungsfelder“ oder Esc kommst
+              du zur Übersicht.
             </p>
             <h2>Strategie als Galerie</h2>
             <p>

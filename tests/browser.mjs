@@ -231,12 +231,6 @@ try {
   assert.equal(await canPoint(), true);
   const branches = p.locator(".goalBranch");
   const count = await branches.count();
-  await p.locator(".goalExpand").last().click();
-  await p.locator(".mapGroup.objective").waitFor();
-  await p
-    .locator(".selectedField .mapUnit")
-    .getByText("Jugendförderung", { exact: true })
-    .waitFor();
   assert.ok(
     await mapUnits.evaluateAll((nodes) =>
       nodes.every(
@@ -246,33 +240,89 @@ try {
       ),
     ),
   );
+  await p.locator(".goalExpand").last().click();
+  await p
+    .locator(".goalPath .mapUnit")
+    .getByText("Jugendförderung", { exact: true })
+    .waitFor();
   await p.goBack();
   await p.locator(".selectedGoal").waitFor({ state: "detached" });
+  assert.equal(await branches.count(), count);
   await p.goForward();
   await p.locator(".selectedGoal").waitFor();
   assert.ok(await vision.isVisible());
-  assert.equal(await branches.count(), count);
-  await p.locator(".objectiveLabel button").first().click();
-  assert.equal(await p.locator(".unfold:not([inert])").count(), 0);
-  await p.locator(".objectiveLabel button").nth(2).click();
-  assert.equal(await p.locator(".unfold:not([inert])").count(), 1);
-  await p.locator(".goalExpand").first().click();
+  await p.locator(".objectiveLabel").first().click();
+  assert.equal(await p.locator(".workDetails").count(), 0);
+  await p.locator(".objectiveLabel").nth(2).click();
+  assert.equal(await p.locator(".workDetails").count(), 1);
+  await click("Ziel wechseln");
+  assert.equal(
+    await p.locator(".goalSwitchMenu [role=menuitem]").count(),
+    count,
+  );
+  await p.getByRole("menuitem", { name: /Jugendbeteiligung stärken/ }).click();
+  await p
+    .locator(".goalSummary")
+    .getByText("Jugendbeteiligung stärken")
+    .waitFor();
   assert.ok(await vision.isVisible());
   assert.equal(await p.locator(".selectedGoal").count(), 1);
+  assert.equal(await p.locator(".objectiveCard").count(), 6);
+  await p.locator(".scoreToggle").filter({ hasText: "82 %" }).click();
   await p
-    .locator(".mapGroup.decision")
+    .locator(".goalSummary p")
+    .getByText(/6 von 6/)
+    .waitFor();
+  await p.locator(".scoreToggle").click();
+  await p.locator(".workDetails").getByText("8 von 10 Einrichtungen").waitFor();
+  assert.equal(
+    await p.locator(".selectedGoal").getByText(namedProject).count(),
+    1,
+  );
+  await p.locator(".goalDecisions summary").click();
+  await p
+    .locator(".goalDecisions")
     .getByText("Jugendforen auf weitere Standorte ausweiten?")
     .waitFor();
-  await p.locator(".mapGroup.kpi").getByText(/72 %/).waitFor();
-  const krPlus = p.locator(".expanded .childRows .mapAdd").first();
+  await p.locator(".outcomeToggle").filter({ hasText: "72 %" }).click();
+  await p.locator(".outcomeBody").getByText("Ziel 85 %").waitFor();
+  await p.locator(".outcomeBody").getByText("Ist 72 %").waitFor();
+  for (const width of [360, 390, 810, 1366]) {
+    await p.setViewportSize({ width, height: 800 });
+    await p.waitForFunction(
+      () =>
+        document.querySelector(".mapFrame").scrollWidth <=
+        document.querySelector(".mapFrame").clientWidth + 1,
+    );
+    const [first, second, details] = await Promise.all([
+      p.locator(".objectiveCard").first().boundingBox(),
+      p.locator(".objectiveCard").nth(1).boundingBox(),
+      p.locator(".workDetails").boundingBox(),
+    ]);
+    assert.ok(width < 600 ? second.y > details.y : first.y === second.y);
+    assert.ok(
+      await p
+        .locator(".mapTools .link")
+        .evaluate((n) => n.clientWidth >= n.scrollWidth - 1),
+    );
+  }
+  await p.locator(".mapFrame").evaluate((n) => (n.scrollTop = 0));
+  const krPlus = p.locator(".workDetails .kr .mapAdd");
   await krPlus.hover();
   await p.waitForFunction(
     () =>
-      getComputedStyle(
-        document.querySelector(".expanded .childRows .mapAdd svg"),
-      ).stroke === "rgb(255, 255, 255)",
+      getComputedStyle(document.querySelector(".workDetails .kr .mapAdd svg"))
+        .stroke === "rgb(255, 255, 255)",
   );
-  await p.locator(".mapGroup.project .mapAdd").click();
+  await krPlus.click();
+  await p
+    .locator(".pickedLink")
+    .getByText("Beteiligungsformate in Einrichtungen ausbauen")
+    .waitFor();
+  await click("Schließen");
+  await p.locator(".workDetails .project .statusPill").click();
+  await p.getByRole("menuitem", { name: "Im Plan" }).click();
+  await p.locator(".generalProjects .mapAdd").click();
   await p
     .locator(".pickedLink")
     .getByText("Jugendbeteiligung stärken")
@@ -311,8 +361,14 @@ try {
   await reject;
   assert.equal(await p.getByLabel("Titel").inputValue(), "Zweiter Workshop");
   await click("Speichern");
-  await p.locator(".mapGroup.project").getByText("Zweiter Workshop").waitFor();
-  await p.locator(".mapGroup.project").getByText("Zweiter Workshop").click();
+  await p
+    .locator(".workDetails .project")
+    .getByText("Zweiter Workshop")
+    .waitFor();
+  await p
+    .locator(".workDetails .project")
+    .getByText("Zweiter Workshop")
+    .click();
   await p.locator(".facts").getByText("15.11.2025 · Überfällig").waitFor();
   await click("Bearbeiten");
   assert.equal(await p.locator(".pickedLink").count(), 3);
@@ -342,7 +398,7 @@ try {
   await second.locator(".strategyLink").click();
   await p
     .locator(".expanded .objectiveLabel")
-    .getByText(title, { exact: true })
+    .filter({ hasText: title })
     .waitFor();
   await p.emulateMedia({ reducedMotion: "reduce" });
   await click("Alle Handlungsfelder");
@@ -769,7 +825,7 @@ try {
   await p.evaluate(async () => {
     const s = await (await fetch("/api/state")).json();
     const goal = s.items.find((i) => i.kind === "goal" && i.owner === s.me);
-    const related = s.items.find(
+    const [related, alsoRelated] = s.items.filter(
       (i) => i.kind === "objective" && i.links.includes(goal.id),
     );
     const colleague = s.people.find((person) => person.id !== s.me);
@@ -793,7 +849,7 @@ try {
             idx === 0
               ? [related.id]
               : idx === 1
-                ? [goal.id, related.id]
+                ? [goal.id, related.id, alsoRelated.id]
                 : [goal.id],
         }),
       });
@@ -820,6 +876,23 @@ try {
   await p.locator(".panelBody").getByText("Feedback einholen").click();
   await p.locator(".panelBody h1").getByText("Feedback einholen").waitFor();
   await click("Schließen");
+  await click("Strategie");
+  await p
+    .locator(".goalNode")
+    .filter({ hasText: "Fachliche Qualität sichern" })
+    .locator(".goalExpand")
+    .click();
+  const workProjects = p.locator(".workDetails .project .branchLink");
+  await workProjects.nth(1).waitFor();
+  assert.equal(await workProjects.count(), 2);
+  await p.locator(".generalProjects summary").click();
+  await p.locator(".generalProjects").getByText("Feedback einholen").waitFor();
+  assert.equal(await p.locator(".generalProjects .branchLink").count(), 1);
+  await p.locator(".objectiveLabel").nth(1).click();
+  await workProjects
+    .filter({ hasText: "Qualitätszirkel moderieren" })
+    .waitFor();
+  assert.equal(await workProjects.count(), 1);
   await click("Übersicht");
   await click("Filter");
   await p

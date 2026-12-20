@@ -106,15 +106,13 @@ body:has(.fullscreen) {
 .switch,
 .zoom,
 .switch button,
-.groupTitle,
 .contributionCounts,
 .nodeMeta,
 .goalExpand,
 .mapNode small,
 .mapAdd,
 .visionText span,
-.contributionCounts span,
-.reveal {
+.contributionCounts span {
   display: flex;
   align-items: center;
 }
@@ -399,15 +397,11 @@ body:has(.fullscreen) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.strategyTree:not(.hasFocus) .fieldBody > .mapUnit,
-.selectedField .fieldBody > .mapUnit {
+.strategyTree .fieldBody > .mapUnit {
   align-items: flex-start;
-}
-.strategyTree:not(.hasFocus) .fieldBody > .mapUnit {
   min-height: 2lh;
 }
-.strategyTree:not(.hasFocus) .fieldBody > .mapUnit > span,
-.selectedField .fieldBody > .mapUnit > span {
+.strategyTree .fieldBody > .mapUnit > span {
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -418,14 +412,6 @@ body:has(.fullscreen) {
   .nodeContent
   > strong {
   min-height: 60px;
-}
-.hasFocus .fieldBranch:not(.selectedField) .mapUnit,
-.hasFocus .goalBranch:not(.selectedGoal) .mapUnit {
-  font-size: 10.5px;
-  gap: 4px;
-}
-.hasFocus .selectedField .pillarNode .mapUnit {
-  margin-top: 3px;
 }
 .pillarNode strong {
   font-size: 13.7px;
@@ -458,8 +444,6 @@ body:has(.fullscreen) {
   width: 100%;
 }
 .nodeContent:hover,
-.contribution > button:hover,
-.childRows > button:hover,
 .pillarNode > button:hover strong {
   color: var(--purple);
 }
@@ -467,8 +451,7 @@ body:has(.fullscreen) {
   margin: 8px 0 10px;
   min-height: 40px;
 }
-.goalNode .bar span,
-.contribution .bar span {
+.goalNode .bar span {
   width: auto;
   flex: 1;
 }
@@ -527,107 +510,21 @@ body:has(.fullscreen) {
 .contributionCounts span svg {
   width: 15px;
 }
-.mapGroup {
-  width: 100%;
-  cursor: default;
-}
-.groupTitle {
-  padding: 14px;
-  gap: 8px;
-  font-weight: 615;
-  font-size: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.groupTitle svg {
-  color: var(--purple);
-}
-.groupTitle small {
-  margin-right: auto;
-}
-.groupTitle .mapAdd,
-.childRows .mapAdd {
-  position: static;
-}
-.mapGroup .empty {
-  font-size: 12px;
-  padding: 18px;
-}
-.contribution {
-  padding: 14px 15px;
-}
-.contribution + .contribution,
 .impactEntries button + button {
   border-top: 1px solid var(--thin);
 }
-.contribution > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 8px;
-  text-align: left;
-}
-.contribution strong,
 .impactEntries strong {
   font-size: 13px;
   font-weight: 540;
 }
-.contribution p,
-.childRows small,
-.impactEntries small,
-.contribution .badge {
+.impactEntries small {
   margin-top: 7px;
   font-size: 11.5px;
-}
-.contribution > button > svg {
-  color: #8e91a4;
-}
-.contribution .bar {
-  flex: 1;
-  max-width: 45%;
-  font-size: 12px;
-}
-.reveal {
-  margin-top: 10px;
-  font-size: 12px;
-  color: #6443ce;
-}
-.childRows {
-  background: #f7f7fc;
-  padding: 8px 12px 11px;
-  border-radius: 5px;
-  margin-top: 12px;
-}
-.childRows > button {
-  width: 100%;
-  text-align: left;
-  font-size: 12.5px;
-  padding-bottom: 7px;
-}
-.childRows small,
-.impactEntries small {
   color: #6e4bcc;
   margin-bottom: 4px;
 }
-.childRows .inline {
-  font-size: 11px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
 .strategyTree {
   --slot: clamp(228px, calc(var(--available) / var(--columns)), 298px);
-  --extent: max(680px, var(--slot) * var(--columns));
-  --mini: clamp(
-    120px,
-    calc((var(--extent) - 690px) / max(1, var(--columns) - 1)),
-    186px
-  );
-  --large: clamp(
-    660px,
-    calc(var(--extent) - var(--mini) * (var(--columns) - 1)),
-    880px
-  );
   --cell: var(--slot);
 }
 .strategyTree .branch {
@@ -669,174 +566,6 @@ body:has(.fullscreen) {
 }
 .strategyTree .goalExpand svg {
   transform: rotate(90deg);
-}
-.strategyTree .goalExpand[aria-expanded="true"] svg {
-  transform: none;
-}
-.strategyTree.hasFocus {
-  --cell: var(--mini);
-  --gap: 15px;
-}
-.hasFocus .selectedField {
-  --span: calc(var(--large) + (var(--slots) - 1) * var(--mini));
-}
-.hasFocus .selectedGoal {
-  width: var(--large);
-}
-.hasFocus .selectedGoal .goalNode {
-  width: min(490px, calc(100% - 22px));
-  border-color: #a692e9;
-  box-shadow: 0 4px 16px #6840dc12;
-}
-.hasFocus .selectedField .pillarNode {
-  border-color: #b8a8e9;
-}
-.hasFocus .goalBranch:not(.selectedGoal) .goalNode {
-  width: calc(100% - 12px);
-}
-.hasFocus .fieldBranch:not(.selectedField) .pillarNode {
-  width: calc(var(--span) - 12px);
-}
-.hasFocus .pillarNode > button:first-child {
-  padding: 10px 10px 14px;
-  min-height: 84px;
-}
-.hasFocus .pillarNode > button:first-child small {
-  display: none;
-}
-.hasFocus .pillarNode strong,
-.hasFocus .goalNode strong {
-  min-height: 0;
-  font-size: 12px;
-}
-.hasFocus .pillarNode .fieldIcon {
-  float: none;
-  margin-bottom: 4px;
-  width: 21px;
-  height: 21px;
-}
-.hasFocus .selectedField .pillarNode > button:first-child {
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.hasFocus .selectedField .pillarNode > button:first-child small {
-  display: block;
-  height: auto;
-  margin: 0 0 2px;
-  color: var(--muted);
-}
-.hasFocus .selectedField .fieldIcon {
-  margin-bottom: 0;
-}
-.hasFocus .selectedField .pillarNode strong {
-  font-size: 14px;
-}
-.hasFocus .nodeMeta,
-.hasFocus .contributions {
-  display: none;
-}
-.hasFocus .nodeContent {
-  padding: 10px;
-}
-.hasFocus .goalNode .nodeContent small {
-  font-size: 10px;
-}
-.hasFocus .goalNode .nodeContent strong {
-  margin: 5px 0 7px;
-}
-.hasFocus .goalExpand {
-  font-size: 11px;
-  padding: 8px;
-  gap: 2px;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent small {
-  font-size: 11px;
-  color: var(--muted);
-  gap: 5px;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent strong {
-  flex: 1;
-  font-size: 14px;
-  margin: 0;
-}
-.hasFocus .selectedGoal .goalNode .bar {
-  width: 26%;
-}
-.hasFocus .selectedGoal .goalExpand {
-  justify-content: center;
-  gap: 6px;
-  font-size: 12px;
-  padding: 6px;
-}
-.focused {
-  width: 100%;
-  min-width: 0;
-}
-.focused .branch {
-  width: 29%;
-  padding-inline: 5px;
-}
-.focused .branch:nth-child(2) {
-  width: 42%;
-}
-.focused .groupTitle {
-  font-size: 12.5px;
-  gap: 5px;
-  padding: 10px 8px;
-}
-.focused .groupTitle .mapAdd {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-}
-.focused .contribution {
-  padding: 10px 12px;
-}
-.focused .contribution strong {
-  font-size: 12.5px;
-}
-.focused .reveal {
-  margin-top: 7px;
-}
-.focused {
-  animation: revealCluster 0.34s cubic-bezier(0.22, 0.74, 0.24, 1);
-}
-@keyframes revealCluster {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes openGroup {
-  from {
-    opacity: 0;
-    transform: translateY(-22px) scale(0.91);
-  }
-}
-.unfold {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows 0.36s ease,
-    opacity 0.28s;
-}
-.unfold[inert] {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-.unfold > div {
-  min-height: 0;
-  overflow: hidden;
 }
 @media (max-width: 1000px) {
   .mapStage {
@@ -1205,50 +934,7 @@ body:has(.fullscreen) {
     max-width: 300px;
   }
 }
-.objectiveLabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.objectiveLabel button:first-child {
-  flex: 1;
-  text-align: left;
-}
-.objectiveLabel .detailLink {
-  padding: 3px;
-  color: #717991;
-}
-.objectiveLabel button:hover,
-.expanded .objectiveLabel strong {
-  color: var(--purple);
-}
-.objective .contribution {
-  transition:
-    background 0.3s,
-    box-shadow 0.3s;
-}
-.objective .expanded {
-  background: #fcfbff;
-  box-shadow: inset 3px 0 #8965ea;
-}
-.objective .expanded strong {
-  font-weight: 620;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent .bar {
-  margin-left: auto;
-  flex: none;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent > strong {
-  flex: 1;
-}
-.hasFocus .selectedGoal .goalNode .nodeContent > .nodeMeta {
-  display: none;
-}
 @media (max-width: 550px) {
-  .hasFocus .selectedGoal .goalNode,
-  .hasFocus .selectedField .pillarNode {
-    width: min(330px, 90vw);
-  }
   .orgStage .mapFrame {
     padding-top: 134px;
   }
@@ -1259,13 +945,6 @@ body:has(.fullscreen) {
   }
   .mapTools .switch button {
     padding-inline: 6px;
-  }
-}
-/* Keep controls clear of the expanded objectives at the right edge. */
-@media (min-width: 760px) {
-  .mapStage:has(.selectedField:nth-last-child(-n + 2)) .zoom {
-    left: var(--edge);
-    right: auto;
   }
 }
 @media (min-width: 551px) and (max-width: 640px) {
@@ -1288,12 +967,6 @@ body:has(.fullscreen) {
 @media (hover: none) {
   .orgNode.level2 .mapAdd {
     opacity: 1;
-  }
-}
-@media (max-width: 550px) {
-  .hasFocus .selectedGoal .goalNode .nodeContent small {
-    font-size: 0;
-    gap: 0;
   }
 }
 @media (any-pointer: coarse) {

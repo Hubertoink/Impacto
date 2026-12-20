@@ -1,0 +1,581 @@
+.strategyTree.hasFocus {
+  width: min(920px, var(--available, 760px));
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.strategyTree.hasFocus > .branches,
+.strategyTree.hasFocus .selectedField {
+  width: 100%;
+  padding: 0;
+}
+.strategyTree.hasFocus > .branches:before,
+.strategyTree.hasFocus .selectedField:before {
+  display: none;
+}
+.goalPath,
+.goalPath .visionText span,
+.goalSummary small,
+.goalDetail .workTitle,
+.cardTop,
+.workCounts,
+.workCounts span,
+.goalDetail summary,
+.entryFacts,
+.branchLink,
+.outcomeToggle,
+.outcomeToggle span:last-child,
+.outcomeToggle small,
+.pathVision,
+.workHeading span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.goalPath {
+  width: 100%;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.goalPath .visionText {
+  width: auto;
+  padding: 0;
+}
+.goalPath .visionText span {
+  margin: 0;
+}
+.goalPath .visionText:before {
+  display: none;
+}
+.goalPath .mapUnit {
+  margin: 0;
+}
+.pathField {
+  font-weight: 550;
+  text-align: left;
+}
+.pathVision {
+  width: 100%;
+  background: white;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  justify-content: space-between;
+}
+.goalPath .goalSwitch {
+  margin-left: auto;
+  min-height: 30px;
+  font-size: 12px;
+}
+.goalSwitchMenu .MuiMenuItem-root {
+  white-space: normal;
+  max-width: min(360px, 85vw);
+  overflow-wrap: anywhere;
+}
+.goalSwitchMenu small {
+  display: block;
+  color: var(--muted);
+}
+.goalDetail {
+  width: 100%;
+  container-type: inline-size;
+  --accent: #6740e4;
+  --blue: #076492;
+  --green: #006756;
+  --gold: #805300;
+  --branch: #acb9d9;
+  line-height: 1.42;
+}
+.goalDetail :is(small, p, dl),
+.workCounts,
+.goalDetail .workTitle {
+  font-size: 12px;
+}
+.goalDetail svg,
+.goalPath svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.goalDetail .mapAdd {
+  position: static;
+  flex: none;
+  margin-left: auto;
+}
+.goalDetail p {
+  margin: 6px 0;
+  color: #505d74;
+}
+.goalDetail button {
+  overflow-wrap: anywhere;
+}
+.goalSummary,
+.workDetails,
+.objectiveCard,
+.goalOutcome,
+.extraResults {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+}
+.goalSummary {
+  width: min(100%, 520px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-color: #a88bff;
+  box-shadow: 0 3px 8px #2b125408;
+}
+.goalSummary button {
+  text-align: left;
+  padding: 16px;
+}
+.goalSummary small {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.goalSummary strong {
+  font-size: 17px;
+  font-weight: 625;
+  letter-spacing: -0.3px;
+}
+.goalSummary .scoreToggle {
+  color: var(--accent);
+  text-align: right;
+  font-size: 15px;
+  font-weight: 550;
+}
+.scoreToggle svg {
+  display: inline;
+  vertical-align: middle;
+}
+.scoreToggle small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.goalSummary p {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--thin);
+  padding: 12px 16px;
+  margin: 0;
+}
+.goalDetail [aria-expanded="true"] > svg:last-child,
+.outcomeToggle[aria-expanded="true"] span:last-child svg,
+.expanded .workCounts > svg,
+.goalDetail details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.goalDetail .workHeading {
+  position: relative;
+  justify-content: center;
+  height: 40px;
+  color: #42516d;
+}
+.workHeading:before,
+.objectiveCard:before,
+.objectiveCard.expanded:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border-left: 1px solid var(--branch);
+  height: 15px;
+}
+.workHeading:before {
+  top: 0;
+  height: 100%;
+}
+.workHeading span {
+  position: relative;
+  background: #f8f9fc;
+  padding-inline: 5px;
+  gap: 10px;
+}
+.objectiveGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 14px;
+  grid-auto-flow: row dense;
+  position: relative;
+  padding-top: 14px;
+}
+.objectiveGrid:before {
+  content: "";
+  position: absolute;
+  inset: 0 calc((100% + 14px) / var(--cols) / 2 - 7px) auto;
+  border-top: 1px solid var(--branch);
+}
+.objectiveCard {
+  position: relative;
+  padding: 11px 13px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  box-shadow: 0 1px 3px #16264505;
+}
+.objectiveCard:nth-of-type(-n + 3):before {
+  top: -15px;
+}
+.objectiveCard:nth-of-type(n + 4):before {
+  display: none;
+}
+.objectiveCard.expanded:after {
+  bottom: -16px;
+  border-left: 2px solid #9473ff;
+}
+.objectiveCard:hover {
+  border-color: #bca5ff;
+}
+.objectiveCard.expanded {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cardTop,
+.workCounts {
+  color: var(--accent);
+}
+.cardTop {
+  justify-content: space-between;
+}
+.objectiveCard .statusPill,
+.workCounts button {
+  position: relative;
+  z-index: 1;
+}
+.objectiveLabel {
+  text-align: left;
+  font-weight: 570;
+  line-height: 1.42;
+  margin-bottom: auto;
+  font-size: 13.5px;
+}
+.objectiveLabel:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.objectiveLabel:focus-visible:after {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.objectiveCard .bar {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+}
+.objectiveCard .bar span {
+  flex: 1;
+}
+.workCounts {
+  gap: 14px;
+  border-top: 1px solid var(--thin);
+  padding-top: 6px;
+}
+.workCounts span:first-child,
+.workGroup.project .workTitle,
+.generalProjects summary {
+  color: var(--blue);
+}
+.workCounts span:nth-child(2),
+.workGroup.kr .workTitle,
+.workGroup.kr .entryFacts strong {
+  color: var(--green);
+}
+.workCounts button {
+  margin-left: auto;
+  padding: 4px;
+  color: #637093;
+}
+.workSr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.workDetails {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px;
+  border-color: #a587fe;
+}
+.workGroup {
+  border-radius: 8px;
+  padding: 10px 13px;
+  background: #eaf6ff;
+}
+.workGroup.kr {
+  background: #e8f8f3;
+}
+.goalDetail .workTitle {
+  font-weight: 560;
+}
+.workGroup small {
+  color: #505d74;
+  display: block;
+  margin: 3px 0;
+}
+.branchEntry {
+  padding-top: 6px;
+}
+.branchEntry + .branchEntry {
+  margin-top: 9px;
+  border-top: 1px solid #1c344b1a;
+  padding-top: 10px;
+}
+.branchLink {
+  text-align: left;
+  width: 100%;
+  justify-content: space-between;
+  font-weight: 560;
+  line-height: 1.4;
+}
+.branchLink:hover,
+.pathField:hover,
+.goalSummary button:hover,
+.workCounts button:hover,
+.objectiveLabel:hover {
+  color: var(--purple);
+}
+.branchEntry p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.entryFacts {
+  justify-content: space-between;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+}
+.entryFacts strong {
+  font-weight: 580;
+}
+.goalDetail .statusPill svg {
+  width: 13px;
+  height: 13px;
+}
+.goalOutcome,
+.extraResults {
+  margin-top: 14px;
+}
+.goalOutcome {
+  background: #fff8e4;
+  border-color: #ede1be;
+  --tone: var(--gold);
+}
+.goalOutcome.standaloneKpi {
+  background: #faf9ff;
+  border-color: #ded6f9;
+  --tone: var(--accent);
+}
+.outcomeToggle {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 14px 16px;
+  gap: 12px;
+  font-weight: 550;
+}
+.outcomeToggle small,
+.outcomeToggle span:last-child,
+.outcomeBody .workTitle {
+  color: var(--tone);
+}
+.outcomeToggle small {
+  margin-bottom: 3px;
+}
+.outcomeToggle span:last-child {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 450;
+}
+.outcomeToggle b {
+  font-weight: 580;
+  font-size: 15px;
+}
+.outcomeBody {
+  background: #ffffffb8;
+  border-radius: 0 0 10px 10px;
+  padding: 12px 16px;
+  border-top: 1px solid #15243b12;
+}
+.outcomeBody .workTitle {
+  margin-top: 6px;
+}
+.outcomeBody .entryFacts {
+  justify-content: flex-start;
+}
+.entryFacts > :is(.badge, .statusPill):last-child:not(:only-child) {
+  margin-left: auto;
+}
+.goalDetail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+}
+.goalDetail dl:empty {
+  display: none;
+}
+.goalDetail dt {
+  color: var(--muted);
+}
+.goalDetail dd {
+  margin: 0;
+}
+.goalExtras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.goalExtras > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.goalExtras > div:has(details[open]) {
+  width: 100%;
+}
+.goalExtras details[open] {
+  flex: 1;
+  min-width: 0;
+}
+.goalExtras details[open],
+.extraResults {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.goalDetail summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 525;
+  min-height: 24px;
+  color: var(--accent);
+  list-style: none;
+}
+.goalDetail summary::-webkit-details-marker {
+  display: none;
+}
+.goalExtras .branchEntry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.goalExtras .branchLink {
+  flex: 1;
+  min-width: 0;
+}
+.goalExtras .generalProjects summary {
+  color: var(--blue);
+}
+@container (max-width:620px) {
+  .objectiveGrid,
+  .workDetails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .objectiveGrid:before,
+  .objectiveCard:nth-of-type(n + 2):before {
+    display: none;
+  }
+  .objectiveCard {
+    gap: 6px;
+  }
+  .goalSummary button {
+    padding: 12px;
+  }
+  .goalSummary strong {
+    font-size: 15px;
+  }
+  .outcomeToggle {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .outcomeToggle span:last-child {
+    justify-content: flex-end;
+  }
+  .goalExtras .branchEntry {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .goalExtras .branchLink {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .goalPath {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 7px;
+  }
+  .goalPath .mapUnit {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-width: calc(100% - 130px);
+  }
+  .goalPath .goalSwitch {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .pathVision {
+    grid-column: 1/-1;
+  }
+}
+.goalDetail dl {
+  padding: 10px 0 0;
+  border-bottom: 0;
+}
+.goalExtras details:not([open]) {
+  border: 0;
+  padding: 0;
+}
+.goalExtras .mapAdd.withCaption {
+  margin: 0;
+  gap: 6px;
+  min-height: 26px;
+  width: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.goalExtras .mapAdd.withCaption:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: #eee9fe;
+}
+.goalExtras > div:empty {
+  display: none;
+}
+.mapStage:has(.goalDetail) .mapFrame {
+  margin: calc(var(--top) - 8px) 0 60px;
+  padding: 8px 0 15px;
+  scroll-padding: 8px 0 16px;
+}
+main:has(.chips) .mapStage:has(.goalDetail) .mapFrame {
+  margin-top: calc(var(--top) + 22px);
+}
+.mapStage:has(.goalDetail) .zoom {
+  bottom: 8px;
+  left: auto;
+  right: var(--edge);
+}
+.mapStage:has(.goalDetail) {
+  background: #f8f9fc;
+}

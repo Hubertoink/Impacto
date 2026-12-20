@@ -453,21 +453,6 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.strategyTree .mapGroup.project .groupTitle {
-  background: #eaf7fd;
-  color: #08618d;
-}
-.strategyTree .mapGroup.objective .groupTitle {
-  background: #fff7d9;
-  color: #81550a;
-}
-.strategyTree .mapGroup.impact .groupTitle {
-  background: #fff7d9;
-  color: #81550a;
-}
-.strategyTree .childRows .inline {
-  flex-wrap: wrap;
-}
 @media (max-width: 1200px) {
   .mapStage:not(.orgStage) .mapTools .switch button {
     padding-inline: 6px;
@@ -527,7 +512,8 @@
     padding-inline: 3px;
   }
   .mapStage:not(.orgStage) .mapTools .link {
-    max-width: 82px;
+    white-space: normal;
+    max-width: 108px;
   }
 }
 
@@ -681,9 +667,6 @@
 }
 .statusField .badge {
   font-size: 13px;
-}
-.mapStatus {
-  margin-top: 7px;
 }
 .fieldItem {
   position: relative;

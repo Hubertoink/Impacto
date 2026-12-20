@@ -132,7 +132,7 @@ export function MapStage({
   useLayoutEffect(() => {
     zoom(null);
     frame.current!.scrollTop = 0;
-  }, [reset]);
+  }, [reset, focus]);
   useLayoutEffect(() => {
     const box = frame.current!;
     const goal = box.querySelector<HTMLElement>(".selectedGoal");
@@ -177,7 +177,7 @@ export function MapStage({
           (box.clientWidth - 38) / content.offsetWidth,
           (box.clientHeight -
             parseFloat(getComputedStyle(box).paddingTop) -
-            60) /
+            parseFloat(getComputedStyle(box).paddingBottom)) /
             content.offsetHeight,
         ),
       ),
@@ -242,7 +242,8 @@ export function MapStage({
           if (
             e.pointerType === "touch" ||
             e.button !== 0 ||
-            (e.target as Element).closest("button,select,input")
+            !e.currentTarget.contains(e.target as Node) ||
+            (e.target as Element).closest("button,select,input,summary")
           )
             return;
           const box = e.currentTarget;
