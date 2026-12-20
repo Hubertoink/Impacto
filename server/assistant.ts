@@ -1,3 +1,5 @@
+import { attach } from "./documents.ts";
+import { upload } from "../shared/documents.ts";
 import { derive } from "../shared/workspace.ts";
 import { Router, type Request } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -8,6 +10,7 @@ import { transaction, tokenHash, type Db, audit } from "./db.ts";
 import { change, save } from "./items.ts";
 import {
   options,
+  followup,
   defaults,
   selection,
   draft,
@@ -219,11 +222,13 @@ const chat = z.object({
   question: z.string().trim().min(1).max(5000),
   page: z.string().max(80),
   focus: z.uuid().optional(),
+  hasFile: z.boolean().optional(),
 });
 const args = z.object({
   text: z.string().trim().min(1).max(16000),
   sources: z.array(z.string()).default([]),
   chart: z.array(z.string()).default([]),
+  followups: z.array(followup).max(4).optional(),
   drafts: z.array(z.unknown()).max(12).default([]),
 });
 async function ask(
@@ -232,6 +237,7 @@ async function ask(
   q: z.infer<typeof chat>,
   prior: Answer[],
   signal: AbortSignal,
+  emit?: (text: string) => void,
 ): Promise<Answer> {
   const key = getKey(s, c),
     { effort } = c.options;
@@ -247,8 +253,12 @@ async function ask(
         role: "assistant",
         content: JSON.stringify({
           answer: a.text,
+          followups: a.followups,
           sources: a.sources,
-          drafts: a.drafts,
+          drafts: a.drafts.map(({ attachment, ...rest }) => ({
+            ...rest,
+            attachment: attachment?.type,
+          })),
           applied: a.applied,
         }).slice(0, 6000),
       },
@@ -262,20 +272,28 @@ async function ask(
         focus: q.focus ? tools.focus(q.focus) : undefined,
         overview: tools.overview,
         question: q.question,
+        hasFile: q.hasFile,
       }),
     },
   ];
   try {
     const available = await tools.start();
     for (let n = 0; n < 6; n++) {
-      const output = await respond(key, model, effort, signal, {
-        instructions,
-        input,
-        tools: [...available, finalTool],
-        tool_choice:
-          n === 5 ? { type: "function", name: "answer" } : "required",
-        max_output_tokens: 6000,
-      });
+      const output = await respond(
+        key,
+        model,
+        effort,
+        signal,
+        {
+          instructions,
+          input,
+          tools: [...available, finalTool],
+          tool_choice:
+            n === 5 ? { type: "function", name: "answer" } : "required",
+          max_output_tokens: 6000,
+        },
+        emit,
+      );
       const fn = output.find((t) => t.type === "function_call");
       allow(
         fn && typeof fn.arguments === "string" && typeof fn.name === "string",
@@ -306,6 +324,7 @@ async function ask(
               ? "\n\nEinige Entwürfe fehlen wegen unklarer Zuordnung oder fehlender Rechte."
               : ""),
           model,
+          followups: a.data.followups,
           sources: ids(a.data.sources, 16),
           chart: ids(a.data.chart, 8),
           drafts,
@@ -363,35 +382,69 @@ assistant.post(
         ]),
       ],
     };
-    const answer = await ask(s, c, q, old?.messages ?? [], signal);
-    const result = await transaction(async (db) => {
-      const next = await session(db, req, q);
-      allow(
-        !signal.aborted &&
-          next.c.revision === c.revision &&
-          readable(next.s, scope),
-        "Verbindung oder Berechtigungen geändert. Bitte neu starten.",
-        409,
+    const stream = req.get("accept") === "application/x-ndjson";
+    const send = (event: object) => {
+      if (!res.destroyed) res.write(JSON.stringify(event) + "\n");
+    };
+    if (stream) {
+      res.set({
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      });
+      res.flushHeaders();
+    }
+    try {
+      const answer = await ask(
+        s,
+        c,
+        q,
+        old?.messages ?? [],
+        signal,
+        stream ? (delta) => send({ delta }) : undefined,
       );
-      const messages = [...(next.old?.messages ?? []), answer];
-      const params = [...owner(s), scope, JSON.stringify(messages)];
-      const row = await db.query<Stored>(
-        q.id
-          ? "UPDATE ai_thread SET context=$3,messages=$4,touched=now() WHERE tenant=$1 AND person=$2 AND id=$5 RETURNING *"
-          : "INSERT INTO ai_thread(tenant,person,context,messages) VALUES($1,$2,$3,$4) RETURNING *",
-        q.id ? [...params, q.id] : params,
-      );
-      return expose(row.rows[0]);
-    });
-    res.json(result);
+      const result = await transaction(async (db) => {
+        const next = await session(db, req, q);
+        allow(
+          !signal.aborted &&
+            next.c.revision === c.revision &&
+            readable(next.s, scope),
+          "Verbindung oder Berechtigungen geändert. Bitte neu starten.",
+          409,
+        );
+        const messages = [...(next.old?.messages ?? []), answer];
+        const params = [...owner(s), scope, JSON.stringify(messages)];
+        const row = await db.query<Stored>(
+          q.id
+            ? "UPDATE ai_thread SET context=$3,messages=$4,touched=now() WHERE tenant=$1 AND person=$2 AND id=$5 RETURNING *"
+            : "INSERT INTO ai_thread(tenant,person,context,messages) VALUES($1,$2,$3,$4) RETURNING *",
+          q.id ? [...params, q.id] : params,
+        );
+        return expose(row.rows[0]);
+      });
+      if (stream) {
+        send({ thread: result });
+        res.end();
+      } else res.json(result);
+    } catch (e) {
+      if (!stream) throw e;
+      send({
+        error:
+          e instanceof Failure
+            ? e.message
+            : "Antwort nicht verfügbar. Bitte erneut versuchen.",
+      });
+      res.end();
+    }
   },
 );
 
 assistant.post("/apply", async (req, res) => {
-  const { id, index, rows } = z
+  const { id, index, rows, file } = z
     .object({
       id: z.uuid(),
       index: z.int().nonnegative(),
+      file: upload.optional(),
       rows: z
         .array(draft.extend({ unit: z.uuid() }))
         .min(1)
@@ -409,13 +462,22 @@ assistant.post("/apply", async (req, res) => {
       409,
     );
     const created = new Map<string, string>();
+    answer.actions = [];
+    allow(
+      rows.filter((r) => r.attachment?.type === "file").length <= 1,
+      "Bitte je Anfrage eine Datei zuordnen.",
+      400,
+    );
     for (const row of rows) {
       const d = answer.drafts.find(
         (r) =>
           r.ref === row.ref && r.kind === row.kind && r.action === row.action,
       );
       allow(
-        d && !created.has(d.ref) && d.parent === row.parent,
+        d &&
+          !created.has(d.ref) &&
+          d.parent === row.parent &&
+          d.attachment?.type === row.attachment?.type,
         "Bitte Entwurf prüfen.",
         400,
       );
@@ -447,6 +509,7 @@ assistant.post("/apply", async (req, res) => {
         s.items.push({
           id,
           kind: row.kind,
+          unit: row.unit,
           archived: false,
         } as Scope["items"][number]);
       } else {
@@ -465,7 +528,7 @@ assistant.post("/apply", async (req, res) => {
             confidence: item.data.confidence ?? null,
             note: row.note ?? "",
           });
-        } else {
+        } else if (row.action === "edit") {
           await save(
             db,
             s,
@@ -482,6 +545,11 @@ assistant.post("/apply", async (req, res) => {
         }
         created.set(d.ref, item.id);
       }
+      const resultId = created.get(d.ref)!;
+      const name = row.attachment
+        ? await attach(db, s, resultId, row.attachment, file)
+        : undefined;
+      answer.actions.push({ id: resultId, action: d.action, attachment: name });
     }
     answer.applied = [...created.values()];
     await db.query(

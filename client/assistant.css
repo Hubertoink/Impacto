@@ -434,3 +434,175 @@ body:has(.mapStage) .aiFab {
     right: calc(450px + var(--edge));
   }
 }
+
+.aiDock :is(.aiScroll, textarea) {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.aiDock :is(.aiScroll, textarea):hover {
+  scrollbar-color: #9685ce99 transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  .aiDock :is(.aiScroll, textarea),
+  .aiDock :is(.aiScroll, textarea):hover {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .aiDock :is(.aiScroll, textarea)::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  .aiDock :is(.aiScroll, textarea)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .aiDock :is(.aiScroll, textarea)::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+  .aiDock :is(.aiScroll, textarea):hover::-webkit-scrollbar-thumb {
+    background-image: linear-gradient(#9386e27d, #ac78be80);
+  }
+}
+.aiScroll {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+}
+.aiReply {
+  grid-template-columns: minmax(0, 1fr);
+}
+.aiPartial {
+  margin-top: 14px;
+}
+.aiPartial:after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  border-radius: 4px;
+  background: #9162df;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.aiReferences {
+  display: grid;
+  gap: 12px;
+}
+.aiReferences:empty {
+  display: none;
+}
+.aiReferences summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.aiReferences summary:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+  margin: 0 3px 4px auto;
+}
+.aiReferences details[open] summary:after {
+  transform: rotate(225deg);
+  margin-bottom: -2px;
+}
+.aiReferences .aiSources {
+  margin: 0;
+}
+.aiReferences .aiSources button {
+  padding: 9px 0;
+  color: #433477;
+}
+.aiReferences .aiSources button:hover {
+  color: var(--purple);
+}
+.aiReferences small {
+  display: block;
+  font-size: 11px;
+}
+.aiInline,
+.aiAttachment {
+  display: grid;
+  gap: 14px;
+}
+.aiInline {
+  padding: 14px;
+  background: #ffffffa8;
+  border: 1px solid #fff;
+  border-radius: 15px;
+}
+.aiInline > div {
+  display: grid;
+  gap: 8px;
+}
+.aiInline > div > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.aiInline > div button {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  color: #6144ad;
+  background: #ede8ff;
+  border: 1px solid #dad0fc;
+}
+.aiInline button[aria-pressed="true"] {
+  background: #6840dc;
+  color: white;
+}
+.aiInline input {
+  font-size: 13px;
+  border-radius: 9px;
+}
+.aiInline .btn {
+  justify-self: end;
+}
+.aiComposer .icon {
+  color: #665791;
+  align-self: end;
+  width: 34px;
+  height: 34px;
+}
+.aiChosen {
+  display: flex;
+  align-items: center;
+  background: #fffc;
+  border-radius: 12px;
+  justify-content: space-between;
+  font-size: 12px;
+  margin: 0 0 7px;
+  padding: 4px 8px;
+  text-align: left;
+}
+.aiComposer input[hidden],
+.projectFiles input[hidden] {
+  display: none;
+}
+.aiAttachment input[type="file"] {
+  font-size: 12px;
+}
+
+.aiFileSelection {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.aiFileSelection .btn {
+  justify-self: start;
+}
+.aiFileSelection input[hidden] {
+  display: none;
+}
+html:has(.aiDock) {
+  scrollbar-color: transparent transparent;
+}
+html:has(.aiDock):not(:has(body:hover)) {
+  scrollbar-color: #9685ce99 transparent;
+}

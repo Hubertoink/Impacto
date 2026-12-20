@@ -78,3 +78,11 @@ CREATE TABLE IF NOT EXISTS ai_thread (
  FOREIGN KEY (tenant,person) REFERENCES ai_settings(tenant,person) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS ai_history ON ai_thread(tenant,person,touched);
+
+CREATE TABLE IF NOT EXISTS project_document (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant uuid NOT NULL, project uuid NOT NULL,
+ title text NOT NULL, url text, contents bytea, created timestamptz NOT NULL DEFAULT now(),
+ CHECK ((url IS NULL) <> (contents IS NULL)),
+ FOREIGN KEY(tenant,project) REFERENCES item(tenant,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS project_files ON project_document(tenant,project,created);

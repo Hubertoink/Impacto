@@ -21,6 +21,12 @@ Für den App-Container einmalig `IMPACTO_AI_KEY` setzen. Erzeuge 32 zufällige B
 - Der interne MCP-Server nutzt einen speicherinternen Transport pro Anfrage. Er bietet ausschließlich Lesezugriffe im aktuellen Berechtigungskontext. Die Oberfläche zeigt verlinkte Quellen, Fortschritt aus den aktuellen Daten und bearbeitbare Entwürfe. Erst **Auswahl übernehmen** speichert die ausgewählten Änderungen gemeinsam mit Rechte- und Versionsprüfung. Ein Entwurf lässt sich nur einmal übernehmen.
 - Persönliche Chats mit bis zu 20 Fragen bleiben nach der letzten Frage 14 Tage abrufbar. Die stündliche Bereinigung entfernt abgelaufene Chats aus der Datenbank. Einzelne Chats lassen sich im Verlauf sofort löschen.
 
+## Dateien und Rückfragen
+
+- In einer Maßnahme öffnet **Dateien & Links** die Ablage für PDF, Office-Dokumente, Text, CSV und Bilder bis 10 MB sowie HTTPS-Links. Beim Anlegen und Bearbeiten kannst du eine Datei und einen Link ergänzen. In den Details kannst du weitere Anhänge hinzufügen, umbenennen, herunterladen oder entfernen. Die Ablage erbt die Leserechte der Maßnahme. Änderungen brauchen Bearbeitungsrechte und eine aktive Maßnahme. Bis zu 100 Anhänge werden je Maßnahme in PostgreSQL gespeichert. Dateiendung und Format werden geprüft, ein Virenscan ist nicht enthalten.
+- Im Assistenten wählst du eine Datei über die Büroklammer aus und beschreibst die gewünschte Zuordnung. OpenAI erfährt, dass eine Datei ausgewählt wurde. Dateiname und Inhalt der gewählten Datei bleiben bis zur Übernahme im Browser und werden dabei nur an ImpactO gesendet. Beim erneuten Öffnen eines gespeicherten Chats ist die Datei erneut auszuwählen. Der Assistent kann auch HTTPS-Links aus der Anfrage oder neue Textdokumente als Entwurf vorbereiten. Prüfe Ziel, Webadresse und Inhalt vor dem Übernehmen.
+- Der Chat zeigt Antworttext bereits während der Übertragung. Rückfragen zur letzten Antwort lassen sich direkt im Verlauf beantworten. Quellen und tatsächlich gespeicherte Änderungen sind getrennt aufgeführt.
+
 ## Bedienung
 
 **Leitlinie für den Alltag (80/20)**

@@ -1,0 +1,53 @@
+.projectFiles,
+.projectFiles form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.projectFiles .documentRow,
+.documentRow a,
+.projectFiles form.fileRename {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.projectFiles form:not(.fileRename) {
+  padding: 12px;
+  background: #f7f6fc;
+  border-radius: 9px;
+}
+.projectFiles .documentRow {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.documentRow a {
+  flex: 1;
+  color: var(--purple);
+  text-decoration: none;
+  font-size: 13px;
+  gap: 10px;
+}
+.documentRow a:hover span {
+  text-decoration: underline;
+}
+.documentRow a span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.documentRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.documentRow svg {
+  width: 16px;
+  height: 16px;
+}
+.projectFiles [role="alert"] {
+  color: #a72944;
+}
+.addDocuments label {
+  margin-top: 12px;
+}

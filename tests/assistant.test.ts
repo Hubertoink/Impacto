@@ -22,3 +22,48 @@ test("Modellliste priorisiert aktuelle Standardmodelle und respektiert feste Aus
     "gpt-6.10",
   );
 });
+
+import { readResponse } from "../server/stream.ts";
+test("Stream trennt Werkzeuge, UTF-8 und Entwürfe vom sichtbaren Text", async () => {
+  const event = (v: unknown) => "data: " + JSON.stringify(v) + "\r\n\r\n";
+  const begin = (name: string, index: number) =>
+    event({
+      type: "response.output_item.added",
+      output_index: index,
+      item: { type: "function_call", name },
+    });
+  const delta = (delta: string, index = 1) =>
+    event({
+      type: "response.function_call_arguments.delta",
+      output_index: index,
+      delta,
+    });
+  const raw = JSON.stringify({
+    text: 'Grüße "Nord"\nund Süd',
+    drafts: [{ note: "privat" }],
+  });
+  const wire =
+    begin("detail", 0) +
+    delta(raw, 0) +
+    begin("answer", 1) +
+    delta(raw.slice(0, 14)) +
+    delta(raw.slice(14, 22)) +
+    delta(raw.slice(22)) +
+    event({ type: "response.completed", response: { status: "completed" } });
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const b of Buffer.from(wire)) controller.enqueue(Uint8Array.of(b));
+      controller.close();
+    },
+  });
+  const parts: string[] = [];
+  assert.deepEqual(await readResponse(body, (t) => parts.push(t)), {
+    status: "completed",
+  });
+  assert.ok(parts.length > 1);
+  assert.equal(parts.join(""), JSON.parse(raw).text);
+  await assert.rejects(
+    readResponse(new Response(begin("answer", 1) + delta(raw)).body!, () => {}),
+    /unterbrochen/,
+  );
+});

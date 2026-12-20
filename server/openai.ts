@@ -1,3 +1,4 @@
+import { readResponse } from "./stream.ts";
 import { Failure, allow } from "./access.ts";
 import type { Options } from "../shared/assistant.ts";
 import { z } from "zod";
@@ -66,7 +67,12 @@ export function selected(list: ReturnType<typeof catalogue>, model: string) {
   );
   return id;
 }
-async function request(key: string, signal: AbortSignal, body?: object) {
+async function request(
+  key: string,
+  signal: AbortSignal,
+  body?: object,
+  emit?: (text: string) => void,
+) {
   try {
     const res = await fetch(
       "https://api.openai.com/v1/" + (body ? "responses" : "models"),
@@ -94,6 +100,12 @@ async function request(key: string, signal: AbortSignal, body?: object) {
                 : "OpenAI ist gerade nicht erreichbar.";
       throw new Failure(msg, 502);
     }
+    if (
+      emit &&
+      res.body &&
+      res.headers.get("content-type")?.includes("text/event-stream")
+    )
+      return await readResponse(res.body, emit);
     return await res.json();
   } catch (e) {
     if (e instanceof Failure) throw e;
@@ -122,16 +134,23 @@ export async function respond(
   effort: Options["effort"],
   signal: AbortSignal,
   params: object,
+  emit?: (text: string) => void,
 ) {
   const response = result.safeParse(
-    await request(key, signal, {
-      model,
-      reasoning: { effort },
-      store: false,
-      include: ["reasoning.encrypted_content"],
-      parallel_tool_calls: false,
-      ...params,
-    }),
+    await request(
+      key,
+      signal,
+      {
+        model,
+        reasoning: { effort },
+        store: false,
+        include: ["reasoning.encrypted_content"],
+        parallel_tool_calls: false,
+        ...params,
+        stream: emit ? true : undefined,
+      },
+      emit,
+    ),
   );
   allow(
     response.success && response.data.status === "completed",

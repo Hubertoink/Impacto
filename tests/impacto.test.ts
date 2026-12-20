@@ -196,60 +196,137 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
       assert.equal((await other("history/" + id)).length, 4);
     },
   );
-  await t.test("Hierarchie, Rollen und Mehrfachmitgliedschaften", async () => {
-    const child = (await other("admin/unit", { name: "Nord", parent: unit }))
-      .id;
-    const leaf = (await other("admin/unit", { name: "Treff", parent: child }))
-      .id;
-    await other("admin/unit", { id: child, name: "Nord", parent: leaf }, 400);
-    for (const [client, role] of [
-      [reader, "reader"],
-      [editor, "editor"],
-    ] as const) {
-      const email = role + "@example.org";
-      await other("admin/person", {
-        name: role,
-        email,
-        password,
-        active: true,
-        memberships: [
-          { unit: child, role },
-          ...(role === "editor" ? [{ unit, role: "reader" }] : []),
-        ],
+  await t.test(
+    "Hierarchie, Rollen und Mehrfachmitgliedschaften",
+    async (sub) => {
+      const child = (await other("admin/unit", { name: "Nord", parent: unit }))
+        .id;
+      const leaf = (await other("admin/unit", { name: "Treff", parent: child }))
+        .id;
+      await other("admin/unit", { id: child, name: "Nord", parent: leaf }, 400);
+      for (const [client, role] of [
+        [reader, "reader"],
+        [editor, "editor"],
+      ] as const) {
+        const email = role + "@example.org";
+        await other("admin/person", {
+          name: role,
+          email,
+          password,
+          active: true,
+          memberships: [
+            { unit: child, role },
+            ...(role === "editor" ? [{ unit, role: "reader" }] : []),
+          ],
+        });
+        await client("login", { slug: "test", email, password });
+        await client("admin/unit", { name: "Nein", parent: child }, 403);
+        await client("items/" + id + "/archive", { version: 4 }, 403);
+      }
+      const r: State = await reader("state");
+      assert.equal(r.items.length, 0);
+      assert.equal(r.units.length, 2);
+      await reader("items", { ...item, unit: leaf, owner: r.me }, 403);
+      await editor("items", {
+        ...item,
+        unit: leaf,
+        owner: (await editor("state")).me,
       });
-      await client("login", { slug: "test", email, password });
-      await client("admin/unit", { name: "Nein", parent: child }, 403);
-      await client("items/" + id + "/archive", { version: 4 }, 403);
-    }
-    const r: State = await reader("state");
-    assert.equal(r.items.length, 0);
-    assert.equal(r.units.length, 2);
-    await reader("items", { ...item, unit: leaf, owner: r.me }, 403);
-    await editor("items", {
-      ...item,
-      unit: leaf,
-      owner: (await editor("state")).me,
-    });
-    assert.equal((await reader("state")).items.length, 1);
-    const before: State = await reader("state");
-    const path = "items/" + before.items[0].id + "/status";
-    const status = { version: before.items[0].version, status: "Gefährdet" };
-    await reader(path, status, 403);
-    await editor(path, { ...status, status: "ungültig" }, 400);
-    await editor(path, status);
-    await editor(path, status, 409);
-    const after: State = await reader("state");
-    assert.equal(after.items[0].status, "Gefährdet");
-    assert.deepEqual(after.items[0].data, before.items[0].data);
-    assert.deepEqual(after.checks, before.checks);
-    assert.equal(
-      (await editor("history/" + before.items[0].id))[0].action,
-      "Status geändert",
-    );
-    await reader("org-planning", undefined, 403);
-    await reader("logout", {});
-    await reader("state", undefined, 401);
-  });
+      assert.equal((await reader("state")).items.length, 1);
+      const before: State = await reader("state");
+      const path = "items/" + before.items[0].id + "/status";
+      const status = { version: before.items[0].version, status: "Gefährdet" };
+      await reader(path, status, 403);
+      await editor(path, { ...status, status: "ungültig" }, 400);
+      await editor(path, status);
+      await editor(path, status, 409);
+      const after: State = await reader("state");
+      assert.equal(after.items[0].status, "Gefährdet");
+      assert.deepEqual(after.items[0].data, before.items[0].data);
+      assert.deepEqual(after.checks, before.checks);
+      assert.equal(
+        (await editor("history/" + before.items[0].id))[0].action,
+        "Status geändert",
+      );
+      await reader("org-planning", undefined, 403);
+      await sub.test(
+        "Maßnahmenanhänge erben Rechte, behalten Endungen und erlauben nur HTTPS",
+        async () => {
+          const file = {
+            name: "Übersicht.txt",
+            bytes: Buffer.from("Text").toString("base64"),
+          };
+          const draft = {
+            ...item,
+            kind: "project",
+            unit: leaf,
+            title: "Arbeitsgruppe",
+            data: {},
+            additions: [
+              { attachment: { type: "file" }, file },
+              { attachment: { type: "link", url: "https://example.org/doc" } },
+            ],
+          };
+          const { id } = await editor("items", draft);
+          const path = "documents/" + id;
+          const list = await reader(path);
+          assert.equal(list.length, 2);
+          const doc = list.find((r: any) => !r.url);
+          assert.equal(doc.size, 4);
+          assert.ok(!doc.contents);
+          await demo(path, undefined, 403);
+          await demo(path + "/" + doc.id, undefined, 403);
+          await reader(path, { action: "remove", id: doc.id }, 403);
+          await editor(path, {
+            action: "rename",
+            title: "Bericht",
+            id: doc.id,
+          });
+          assert.ok(
+            (await reader(path)).some((r: any) => r.title === "Bericht.txt"),
+          );
+          await editor(
+            path,
+            {
+              action: "add",
+              attachment: { type: "link", url: "javascript:alert(1)" },
+            },
+            400,
+          );
+          await editor(
+            path,
+            {
+              action: "add",
+              attachment: { type: "file" },
+              file: { ...file, name: "x.pdf" },
+            },
+            400,
+          );
+          await editor(path, { action: "remove", id: doc.id });
+          assert.equal((await editor(path)).length, 1);
+          await editor(path + "/" + doc.id, undefined, 403);
+          await editor(
+            "items",
+            {
+              ...draft,
+              additions: [
+                { attachment: { type: "link", url: "http://example.org" } },
+              ],
+            },
+            400,
+          );
+          assert.equal(
+            (await reader("state")).items.filter(
+              (i: Entry) => i.title === draft.title,
+            ).length,
+            1,
+          );
+        },
+      );
+      await reader("logout", {});
+      await reader("state", undefined, 401);
+    },
+  );
   await t.test(
     "Zusätzliche Zuständigkeiten bleiben im Check-in und in Versionen erhalten",
     async () => {
@@ -730,6 +807,10 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         assert.equal((await demo("state")).items.length, before.items.length);
         const done = await demo("ai/apply", apply);
         await demo("ai/apply", apply, 409);
+        assert.deepEqual(
+          done.messages[0].actions.map((x: any) => x.action),
+          ["create", "create", "check"],
+        );
         const [pillar, goal] = done.messages[0].applied;
         const after: State = await demo("state");
         assert.ok(

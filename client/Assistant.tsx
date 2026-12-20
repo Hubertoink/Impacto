@@ -1,3 +1,12 @@
+import {
+  askStream,
+  References,
+  InlineQuestions,
+  AttachmentEditor,
+} from "./ChatParts";
+import { encodeFile, checkFile } from "./Documents";
+import { acceptFiles } from "../shared/documents";
+import { Paperclip } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@mui/material";
 import {
@@ -278,13 +287,16 @@ function Review({
   thread,
   index,
   update,
+  initialFile,
 }: {
+  initialFile?: File;
   thread: Thread;
   index: number;
   update: (t: Thread) => void;
 }) {
   const { active, state, refresh, notify, editable } = useApp();
   const a = thread.messages[index];
+  const [file, choose] = useState<File | undefined>(initialFile);
   const [drafts, set] = useState(a.drafts),
     [skip, omit] = useState<string[]>([]),
     [busy, wait] = useState(false),
@@ -304,6 +316,10 @@ function Review({
         id: thread.id,
         index,
         rows: selected,
+        file:
+          selected.some((d) => d.attachment?.type === "file") && file
+            ? await encodeFile(file)
+            : undefined,
       });
       update(next);
       await refresh();
@@ -314,12 +330,7 @@ function Review({
       wait(false);
     }
   }
-  if (a.applied)
-    return (
-      <strong className="aiLine">
-        <Check /> {a.applied.length} übernommen
-      </strong>
-    );
+  if (a.applied) return null;
   return (
     <div className="aiReview">
       {" "}
@@ -372,11 +383,26 @@ function Review({
                   )
                 }
               />
-              {check ? "Check-in" : create ? "Neu" : "Ändern"} · {kinds[d.kind]}
+              {d.action === "attach"
+                ? "Anhang"
+                : check
+                  ? "Check-in"
+                  : create
+                    ? "Neu"
+                    : "Ändern"}{" "}
+              · {kinds[d.kind]}
             </label>
             {parent && <small>↳ {parent}</small>}
             {item && <strong>{item.title}</strong>}
-            {included && (
+            {included && d.attachment && (
+              <AttachmentEditor
+                attachment={d.attachment}
+                update={(attachment) => patch(i, { attachment })}
+                file={file}
+                choose={choose}
+              />
+            )}
+            {included && d.action !== "attach" && (
               <>
                 {create && (
                   <label>
@@ -473,7 +499,12 @@ function Review({
       {error && <p role="alert">{error}</p>}
       <button
         className="btn primary"
-        disabled={busy || !selected.length || missingParent}
+        disabled={
+          busy ||
+          !selected.length ||
+          missingParent ||
+          (!file && selected.some((d) => d.attachment?.type === "file"))
+        }
         onClick={apply}
       >
         <Check />
@@ -483,10 +514,18 @@ function Review({
   );
 }
 function Reply({
+  latest,
+  send,
+  pending,
   thread,
   index,
   update,
+  initialFile,
 }: {
+  latest: boolean;
+  send: (v: string) => void;
+  pending: boolean;
+  initialFile?: File;
   thread: Thread;
   index: number;
   update: (t: Thread) => void;
@@ -496,8 +535,7 @@ function Reply({
     app = derive(state, thread.filter);
   const entries = (ids: string[]) =>
     [...new Set(ids)].flatMap((id) => app.active.filter((x) => x.id === id));
-  const chart = entries(a.chart).filter((i) => app.score(i) != null),
-    sources = entries([...a.sources, ...(a.applied ?? [])]);
+  const chart = entries(a.chart).filter((i) => app.score(i) != null);
   return (
     <div className="aiReply">
       <div className="aiQuestion">{a.question}</div>
@@ -517,22 +555,15 @@ function Reply({
         </div>
       )}
       {!!a.drafts.length && (
-        <Review thread={thread} index={index} update={update} />
+        <Review
+          thread={thread}
+          index={index}
+          update={update}
+          initialFile={initialFile}
+        />
       )}
-      {!!sources.length && (
-        <details className="aiSources">
-          <summary>
-            <BookOpen /> {sources.length}{" "}
-            {sources.length === 1 ? "Eintrag" : "Einträge"} in ImpactO
-          </summary>
-          {sources.map((i) => (
-            <button key={i.id} onClick={() => detail(i)}>
-              {i.title}
-              <ArrowUpRight />
-            </button>
-          ))}
-        </details>
-      )}
+      {latest && <InlineQuestions answer={a} send={send} busy={pending} />}
+      <References answer={a} entries={entries} />
       <small>{a.model}</small>
     </div>
   );
@@ -552,6 +583,15 @@ export function Assistant({
     [text, write] = useState(""),
     [pending, setPending] = useState(""),
     [error, fail] = useState("");
+  const [partial, stream] = useState(""),
+    [file, choose] = useState<File>();
+  const picker = useRef<HTMLInputElement>(null),
+    pinned = useRef(true);
+  const [provided, provide] = useState<{
+    id: string;
+    index: number;
+    file: File;
+  }>();
   const controller = useRef<AbortController | null>(null),
     scroll = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null);
@@ -579,28 +619,38 @@ export function Assistant({
   useEffect(() => {
     controller.current?.abort();
     setThread(undefined);
+    choose(undefined);
+    provide(undefined);
     fail("");
     list(undefined);
   }, [pageFilter]);
   useEffect(() => {
     if (open && !history && !pending) input.current?.focus();
     const el = scroll.current;
-    if (el) {
+    if (el && (pinned.current || pending || !el.scrollTop)) {
       const last = el.querySelector<HTMLElement>(".aiReply:last-child");
       el.scrollTop = last ? Math.max(0, last.offsetTop - 18) : el.scrollHeight;
     }
   }, [open, history, pending, id]);
-  async function send() {
-    const question = text.trim();
+  useEffect(() => {
+    const el = scroll.current;
+    if (el && partial && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [partial]);
+  async function send(inline?: string) {
+    const question =
+      inline ||
+      text.trim() ||
+      (file ? "Bitte diese Datei einer Maßnahme zuordnen." : "");
     if (controller.current || !question) return;
     const ctrl = new AbortController();
     controller.current = ctrl;
-    write("");
+    if (!inline) write("");
+    stream("");
+    pinned.current = true;
     setPending(question);
     fail("");
     try {
-      const next = await api<Thread>(
-        "ai/chat",
+      const next = await askStream(
         {
           id,
           count: thread?.messages.length ?? 0,
@@ -608,14 +658,30 @@ export function Assistant({
           filter: thread?.filter ?? filters,
           page,
           focus: focus?.id,
+          hasFile: !!file,
         },
         ctrl.signal,
+        (delta) => {
+          if (!ctrl.signal.aborted) stream((v) => v + delta);
+        },
       );
-      if (!ctrl.signal.aborted) setThread(next);
+      if (!ctrl.signal.aborted) {
+        if (
+          file &&
+          next.messages
+            .at(-1)
+            ?.drafts.some((d) => d.attachment?.type === "file")
+        ) {
+          provide({ id: next.id, index: next.messages.length - 1, file });
+          choose(undefined);
+        }
+        setThread(next);
+      }
     } catch (e) {
       if (!ctrl.signal.aborted) fail((e as Error).message);
-      write(question);
+      if (!inline) write(question);
     } finally {
+      stream("");
       controller.current = null;
       setPending("");
     }
@@ -625,6 +691,8 @@ export function Assistant({
       fail("");
       if (item && !remove) {
         setThread(await api("ai/history?id=" + item.id));
+        choose(undefined);
+        provide(undefined);
         list(undefined);
         write("");
         return;
@@ -642,6 +710,8 @@ export function Assistant({
   function fresh() {
     list(undefined);
     setThread(undefined);
+    choose(undefined);
+    provide(undefined);
     write("");
     fail("");
     input.current?.focus();
@@ -727,7 +797,15 @@ export function Assistant({
           <div className="aiContext" title={target}>
             {target}
           </div>
-          <div className="aiScroll" ref={scroll}>
+          <div
+            className="aiScroll"
+            ref={scroll}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              pinned.current =
+                el.scrollHeight - el.clientHeight - el.scrollTop < 52;
+            }}
+          >
             {!thread && !pending && (
               <div className="aiHello">
                 <div className="aiStar">
@@ -746,14 +824,29 @@ export function Assistant({
                 thread={thread}
                 index={i}
                 update={setThread}
+                latest={
+                  i === thread.messages.length - 1 &&
+                  thread.messages.length < 20
+                }
+                send={send}
+                pending={!!pending}
+                initialFile={
+                  provided?.id === thread.id && provided.index === i
+                    ? provided.file
+                    : undefined
+                }
               />
             ))}
             {pending && (
               <>
                 <div className="aiQuestion">{pending}</div>
-                <span className="aiThinking" role="status">
-                  <Sparkles /> Ich arbeite daran …
-                </span>
+                {partial ? (
+                  <div className="aiAnswer aiPartial">{partial}</div>
+                ) : (
+                  <span className="aiThinking" role="status">
+                    <Sparkles /> Ich arbeite daran …
+                  </span>
+                )}
               </>
             )}
           </div>
@@ -763,7 +856,46 @@ export function Assistant({
             </button>
           ) : (
             <div className="aiComposer">
+              {file && (
+                <section className="aiChosen">
+                  <span>{file.name} · bleibt lokal bis zur Übernahme</span>
+                  <Icon
+                    label="Datei entfernen"
+                    disabled={!!pending}
+                    click={() => choose(undefined)}
+                  >
+                    <X />
+                  </Icon>
+                </section>
+              )}
               <div>
+                <input
+                  ref={picker}
+                  type="file"
+                  hidden
+                  accept={acceptFiles}
+                  aria-label="Datei für Maßnahme"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) {
+                      try {
+                        checkFile(f);
+                        choose(f);
+                        fail("");
+                      } catch (err) {
+                        fail((err as Error).message);
+                      }
+                    }
+                  }}
+                />
+                <Icon
+                  label="Datei einer Maßnahme zuordnen"
+                  disabled={!!pending}
+                  click={() => picker.current?.click()}
+                >
+                  <Paperclip />
+                </Icon>
                 <textarea
                   rows={2}
                   maxLength={5000}
@@ -787,7 +919,7 @@ export function Assistant({
                 <button
                   className="btn primary"
                   aria-label={pending ? "Antwort stoppen" : "Senden"}
-                  disabled={!pending && !text.trim()}
+                  disabled={!pending && !text.trim() && !file}
                   onClick={() =>
                     pending ? controller.current?.abort() : send()
                   }

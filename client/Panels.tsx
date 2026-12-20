@@ -1,3 +1,4 @@
+import { Documents, NewDocuments, withDocuments } from "./Documents";
 import { acceptsCheck } from "../shared/personal";
 import { QuickStatus } from "./StatusPill";
 import { Formatted, coverOf } from "./Media";
@@ -255,6 +256,7 @@ function Detail({ row }: { row: Entry }) {
       </div>
       <ImpactChain current={row} />
       <Facts row={row} />
+      {row.kind === "project" && <Documents item={row} />}
       {!!links.length && (
         <>
           <h2 className="detailHeading">
@@ -523,6 +525,11 @@ export default function Panels({
           vision: new FormData(e.currentTarget).get("vision"),
           before: state.tenant.vision,
         });
+      else if (kind === "project" && (mode === "edit" || mode === "new"))
+        await api(
+          path,
+          await withDocuments(new FormData(e.currentTarget), data),
+        );
       else await api(path, data);
       await refresh();
       close();
@@ -710,6 +717,7 @@ export default function Panels({
                   kind={kind}
                   check={mode === "check"}
                 />
+                {kind === "project" && <NewDocuments />}
               </>
             ) : (
               <AdminForm panel={panel} />

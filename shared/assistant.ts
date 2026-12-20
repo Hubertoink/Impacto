@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attachment } from "./documents.ts";
 import { states } from "./domain.ts";
 
 export const options = z.object({
@@ -26,7 +27,8 @@ export const selection = z.object({
 });
 export type Selection = z.infer<typeof selection>;
 export const draft = z.object({
-  action: z.enum(["create", "check", "edit"]),
+  action: z.enum(["create", "check", "edit", "attach"]),
+  attachment: attachment.optional(),
   ref: z.string().max(80),
   kind: z.enum([
     "pillar",
@@ -47,7 +49,19 @@ export const draft = z.object({
   measure: z.string().max(60).optional(),
 });
 export type Draft = z.infer<typeof draft> & { version?: number; unit?: string };
+export const followup = z.object({
+  question: z.string().trim().min(1).max(500),
+  choices: z.array(z.string().trim().min(1).max(100)).max(6).optional(),
+});
+export type Followup = z.infer<typeof followup>;
+export type Applied = {
+  id: string;
+  action: Draft["action"];
+  attachment?: string;
+};
 export type Answer = {
+  actions?: Applied[];
+  followups?: Followup[];
   question: string;
   text: string;
   model: string;

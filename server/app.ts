@@ -1,3 +1,5 @@
+import { attachment, upload } from "../shared/documents.ts";
+import { attach, documents } from "./documents.ts";
 import { assistant } from "./assistant.ts";
 import { searchPhotos } from "./photos.ts";
 import express from "express";
@@ -71,7 +73,13 @@ app.use(
     next();
   },
   (req, res, next) =>
-    (req.path === "/org-planning" ? planJSON : normalJSON)(req, res, next),
+    (req.path === "/org-planning" ||
+      req.path === "/ai/apply" ||
+      req.path === "/items" ||
+      /^\/items\/[^/]+\/edit$/.test(req.path) ||
+      req.path.startsWith("/documents/")
+      ? planJSON
+      : normalJSON)(req, res, next),
 );
 app.get("/api/config", (req, res) =>
   res.json({ demo, session: !!req.headers.cookie?.match(/(?:^|; *)impacto=/) }),
@@ -151,6 +159,7 @@ app.post(
     res.json(await searchPhotos(req.body));
   },
 );
+app.use("/api/documents", documents);
 app.use("/api/ai", assistant);
 app.use("/api", async (req, res) => {
   const result = await transaction(async (db) => {
@@ -208,8 +217,25 @@ app.use("/api", async (req, res) => {
         return importOrgado(db, s, req.body);
       if (req.path === "/integrations/stato")
         return importStato(db, s, req.body);
-      if (resource === "items")
-        return id ? change(db, s, id, mode, req.body) : save(db, s, req.body);
+      if (resource === "items") {
+        const result = id
+          ? await change(db, s, id, mode, req.body)
+          : await save(db, s, req.body);
+        if (
+          req.body.kind === "project" &&
+          (!id || mode === "edit") &&
+          req.body.additions?.length
+        ) {
+          const additions = z
+            .array(z.object({ attachment, file: upload.optional() }))
+            .max(2)
+            .parse(req.body.additions);
+          const current = await context(db, req);
+          for (const a of additions)
+            await attach(db, current, id || result.id, a.attachment, a.file);
+        }
+        return result;
+      }
       if (resource === "admin") return administer(db, s, id, req.body);
       if (resource === "avatar") {
         const image = avatar.parse(req.body.avatar);
