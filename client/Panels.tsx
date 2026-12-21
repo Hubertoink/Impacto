@@ -1,3 +1,4 @@
+import { ProdoPanel } from "./Prodo";
 import { useConfirmation } from "./Confirmation";
 import { Documents, NewDocuments, withDocuments } from "./Documents";
 import { acceptsCheck } from "../shared/personal";
@@ -261,6 +262,9 @@ function Detail({ row }: { row: Entry }) {
       </div>
       <ImpactChain current={row} />
       <Facts row={row} />
+      {row.kind === "project" && state.prodoAvailable && (
+        <ProdoPanel key={row.id} item={row} />
+      )}
       {row.kind === "project" && <Documents item={row} />}
       {!!links.length && (
         <>

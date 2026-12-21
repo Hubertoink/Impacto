@@ -1,3 +1,4 @@
+import { ProdoSettings } from "./Prodo";
 import { useConfirmation } from "./Confirmation";
 import { Description, Formatted } from "./Description";
 import { sourceLink } from "../shared/assistant";
@@ -159,6 +160,7 @@ export function AssistantSettings({ close }: { close: () => void }) {
             <X />
           </Icon>
         </div>
+        {state.prodoAvailable && <ProdoSettings />}
         <strong className="aiLine">
           <Sparkles /> KI-Assistent{" "}
           {stored?.configured && <small>Verbunden</small>}

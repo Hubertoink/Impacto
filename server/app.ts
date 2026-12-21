@@ -1,5 +1,6 @@
 import { attachment, upload } from "../shared/documents.ts";
 import { attach, documents } from "./documents.ts";
+import { prodo } from "./prodo.ts";
 import { assistant } from "./assistant.ts";
 import { searchPhotos } from "./photos.ts";
 import express from "express";
@@ -159,6 +160,7 @@ app.post(
     res.json(await searchPhotos(req.body));
   },
 );
+app.use("/api/prodo", prodo);
 app.use("/api/documents", documents);
 app.use("/api/ai", assistant);
 app.use("/api", async (req, res) => {

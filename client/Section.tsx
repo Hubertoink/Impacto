@@ -1,3 +1,4 @@
+import { useProdoOverview } from "./Prodo";
 import { useConfirmation } from "./Confirmation";
 import { QuickStatus } from "./StatusPill";
 import { StrategyCards } from "./StrategyCards";
@@ -352,6 +353,9 @@ export default function Section({ page }: { page: Page }) {
   const kind = view.kind ?? types[0],
     archive = view.archive,
     list = view.list;
+  const boards = useProdoOverview(
+    !!state.prodoAvailable && kind === "project" && !archive,
+  );
   const setList = (value: boolean) =>
     changeView({ list: value, full: false, gallery: false });
   if (page === "Strategie" && view.gallery)
@@ -439,6 +443,8 @@ export default function Section({ page }: { page: Page }) {
                   <small>
                     <StageLabel item={i} /> {locations(i)} · {owners(i)} ·{" "}
                     {labelPeriod(i.period)}
+                    {boards[i.id] &&
+                      ` · ProDo ${boards[i.id].done}/${boards[i.id].total} erledigt`}
                     {i.data.due && (
                       <span className={deadline(i)?.late ? "late" : undefined}>
                         {" "}

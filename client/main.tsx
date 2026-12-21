@@ -212,6 +212,18 @@ function Workspace({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  useEffect(() => {
+    const id = new URLSearchParams(location.hash.slice(1)).get("measure");
+    if (!id) return;
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+    if (state.items.some((x) => x.id === id && x.kind === "project"))
+      open({ mode: "detail", id });
+    else notify("Die Maßnahme ist in diesem Konto nicht verfügbar.");
+  }, []);
   const me = app.name(state.me);
   const filtered =
     filters.mine || filters.level || filters.status || filters.pillar;

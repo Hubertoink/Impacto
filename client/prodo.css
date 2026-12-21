@@ -1,0 +1,57 @@
+.pdStack {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.pdPanel {
+  background: linear-gradient(125deg, #f6f5ff, #fbf8ff);
+  border: 1px solid #e6e1f8;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pdPanel progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  background: #e8e4f6;
+  accent-color: var(--purple);
+}
+.pdPanel progress::-webkit-progress-bar {
+  background: #e8e4f6;
+  border-radius: 12px;
+}
+.pdPanel progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #885bea, #6145d3);
+  border-radius: 12px;
+}
+.pdStack select,
+.pdStack input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+}
+.pdStack label {
+  min-width: 0;
+}
+.pdLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pdLine a {
+  color: var(--purple);
+  text-decoration: none;
+  font-weight: 600;
+}
+.pdLine a:hover {
+  text-decoration: underline;
+}
+.pdSettings {
+  font-size: 13px;
+}

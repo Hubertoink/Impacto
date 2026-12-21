@@ -176,6 +176,7 @@ export type Person = {
 export type State = {
   photoSearch?: boolean;
   aiEnabled?: boolean;
+  prodoAvailable?: boolean;
   me: string;
   tenant: Tenant;
   admin: boolean;

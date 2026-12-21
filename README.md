@@ -2,6 +2,16 @@
 
 ImpactO verbindet Strategie, Ziele und fachliche Einschätzungen für die Kinder- und Jugendhilfe. Dieser Stand deckt den Kern von Phase 1 ab. Die Entwicklungsumgebung ist für Tests mit fiktiven oder aggregierten Angaben vorgesehen. Bitte keine personenbezogenen Falldaten eintragen.
 
+## Optionale Verbindung mit ProDo
+
+Setze im ImpactO-Server `PRODO_URL` auf die HTTPS-Adresse des ProDo-Teamservers und dort `IMPACTO_URL` auf die HTTPS-Adresse von ImpactO. Hinterlege ein gemeinsames zufälliges Geheimnis (32 Zufallsbytes als Hexwert) ausschließlich in den Serverumgebungen als `PRODO_BRIDGE_KEY` bzw. `IMPACTO_BRIDGE_KEY`. Ohne Konfiguration bleibt die Funktion ausgeblendet.
+
+Erzeuge in ProDo unter **Einstellungen → ImpactO verbinden** einen persönlichen Einmalcode und gib ihn in ImpactO unter **Einstellungen → Verbindungen** innerhalb von zehn Minuten ein. Erst dann zeigt eine Maßnahme die Umsetzung in ProDo. Beide Apps prüfen die jeweiligen Zugriffsrechte.
+
+Du kannst ein Projekt oder ein Board anlegen oder ein bestehendes Board zuordnen. Übertragen werden Titel, Zeitraum und Frist. Wähle bei Bedarf eine verantwortliche Person aus ProDo und gib Beschreibung und Ziel gesondert frei. Geänderte Angaben kannst du gezielt aktualisieren. Der Kartenfortschritt wird bei Rückkehr zum Fenster und alle 30 Sekunden bei sichtbarer Ansicht abgerufen. Er verändert die fachliche Bewertung in ImpactO nicht.
+
+„Verknüpfung lösen“ entfernt die Zuordnung und den Maßnahmenkontext vom Board. „Konto trennen“ beendet nur deinen persönlichen Zugriff. Projekte, Boards und Karten bleiben in beiden Fällen erhalten.
+
 ## Lokal mit Docker Compose starten
 
 1. Kopiere `.env.example` nach `.env`. Ersetze beide DB-Platzhalter durch denselben zufälligen Hexwert und wähle ein separates langes Administrationspasswort. Ein zufälliger Wert lässt sich jeweils mit `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"` erzeugen.

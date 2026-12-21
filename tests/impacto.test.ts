@@ -1,4 +1,5 @@
 import { personalWork } from "../shared/personal.ts";
+import { createServer } from "node:http";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -90,6 +91,77 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
   });
   const a: State = await demo("state"),
     b: State = await other("state");
+  await t.test(
+    "ProDo prüft Mandant, Freigaben und Version vor der Übertragung",
+    async (t) => {
+      const row = a.items.find((x) => x.kind === "project" && !x.archived)!;
+      const path = "prodo/" + row.id;
+      const old = {
+        PRODO_URL: process.env.PRODO_URL,
+        PRODO_BRIDGE_KEY: process.env.PRODO_BRIDGE_KEY,
+      };
+      const requests: Record<string, unknown>[] = [];
+      const totals = { [row.id]: { done: 2, total: 3 } };
+      const bridge = createServer(async (req, res) => {
+        let data = "";
+        for await (const part of req) data += part;
+        requests.push(JSON.parse(data));
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+          JSON.stringify({
+            connected: true,
+            totals: { ...totals, [randomUUID()]: { done: 1, total: 1 } },
+          }),
+        );
+      });
+      t.after(() => {
+        bridge.close();
+        for (const [name, value] of Object.entries(old)) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+      });
+      await new Promise<void>((resolve) =>
+        bridge.listen(0, "127.0.0.1", resolve),
+      );
+      process.env.PRODO_URL =
+        "http://127.0.0.1:" + (bridge.address() as AddressInfo).port;
+      delete process.env.PRODO_BRIDGE_KEY;
+      await demo(path, undefined, 404);
+      process.env.PRODO_BRIDGE_KEY = randomUUID();
+      await other(path, undefined, 403);
+      await demo(path, { action: "project", version: row.version - 1 }, 409);
+      await demo(
+        path,
+        { action: "project", version: row.version, person: b.me },
+        400,
+      );
+      assert.equal(requests.length, 0);
+      const response = await demo(path, {
+        action: "project",
+        version: row.version,
+      });
+      assert.ok(
+        !JSON.stringify(response).includes(process.env.PRODO_BRIDGE_KEY),
+      );
+      assert.deepEqual(requests[0], {
+        action: "project",
+        tenant: a.tenant.id,
+        person: a.me,
+        item: row.id,
+        details: {
+          title: row.title,
+          description: "",
+          goal: "",
+          due: row.data.due || null,
+          period: row.period,
+          owner: null,
+        },
+      });
+      assert.deepEqual(await demo("prodo/overview"), { totals });
+      assert.deepEqual(await other("prodo/overview"), { totals: {} });
+    },
+  );
   const kr = a.items.find((i) => i.kind === "kr")!;
   const unit = b.units[0].id;
   const item = {

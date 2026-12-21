@@ -1,3 +1,4 @@
+import { prodoOrigin } from "./prodoConfig.ts";
 import type { Request } from "express";
 import { type Db, tokenHash } from "./db.ts";
 import {
@@ -115,6 +116,7 @@ export async function context(db: Db, req: Request) {
       ).rows
     : [];
   const state: State = {
+    prodoAvailable: !!prodoOrigin(),
     aiEnabled:
       !!process.env.IMPACTO_AI_KEY &&
       !!(
