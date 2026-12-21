@@ -52,12 +52,17 @@ try {
   const initialPosition = await position();
   const header = p.locator("header");
   const toggleRail = p.locator(".workspaceLabel .railToggle");
-  assert.equal(
-    await header.evaluate((el) => getComputedStyle(el).backgroundColor),
-    await p
-      .locator(".rail aside")
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  );
+  const glass = await header.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      background: style.backgroundColor,
+      filter: style.backdropFilter,
+      grain: getComputedStyle(el, "::before").backgroundImage,
+    };
+  });
+  assert.match(glass.background, /^rgba\(.+, 0\.\d+\)$/);
+  assert.match(glass.filter, /blur\(/);
+  assert.match(glass.grain, /grain/);
   assert.equal(
     await p
       .locator(".rail aside")
@@ -1240,8 +1245,20 @@ try {
     dock.evaluate((el) =>
       Promise.all(el.getAnimations().map((a) => a.finished.then(() => true))),
     );
+  const gutter = () =>
+    p.evaluate(() => ({
+      // On short pages clientWidth includes the stable gutter in Chromium.
+      width:
+        innerWidth - document.documentElement.getBoundingClientRect().width,
+      surface: getComputedStyle(document.documentElement, "::-webkit-scrollbar")
+        .backgroundImage,
+    }));
+  const closedGutter = await gutter();
   await fab.click();
   await settled();
+  const openGutter = await gutter();
+  assert.equal(openGutter.width, closedGutter.width);
+  assert.match(openGutter.surface, /radial-gradient/);
   assert.ok(await message.evaluate((el) => el === document.activeElement));
   assert.equal((await dock.boundingBox()).width, 450);
   await message.fill("Entwurf");
@@ -1252,6 +1269,7 @@ try {
   await settled();
   await click("Assistent schließen");
   await dock.waitFor({ state: "hidden" });
+  assert.deepEqual(await gutter(), closedGutter);
   assert.ok(await fab.evaluate((el) => el === document.activeElement));
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.setViewportSize({ width: 390, height: 770 });

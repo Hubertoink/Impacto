@@ -95,23 +95,29 @@ body:has(.mapStage) .aiFab {
 .aiSettings .aiLine:last-child {
   justify-content: flex-end;
 }
+:root {
+  --dock: 450px;
+  --assistant-surface:
+    radial-gradient(ellipse 85% 43% at 108% 8%, #f7d9f8aa, transparent),
+    radial-gradient(ellipse 95% 47% at 0% 19%, #d1e4ffb5, transparent),
+    radial-gradient(ellipse 100% 52% at 85% 76%, #e0d9ffac, transparent),
+    linear-gradient(158deg, #eeebff, #fffcff 54%, #e3efff);
+}
+html:has(.aiDock.aiWide) {
+  --dock: 680px;
+}
 .aiDock {
-  --dock: min(450px, 100vw);
   position: fixed;
   z-index: 26;
   inset: 0 0 0 auto;
-  width: var(--dock);
+  width: min(var(--dock), 100%);
   display: flex;
   flex-direction: column;
   isolation: isolate;
   overflow-wrap: anywhere;
   box-shadow: -5px 0 32px #46347610;
   border-left: 1px solid #ddd9f1;
-  background:
-    radial-gradient(ellipse 85% 43% at 108% 8%, #f7d9f8aa, transparent),
-    radial-gradient(ellipse 95% 47% at 0% 19%, #d1e4ffb5, transparent),
-    radial-gradient(ellipse 100% 52% at 85% 76%, #e0d9ffac, transparent),
-    linear-gradient(158deg, #eeebff, #fffcff 54%, #e3efff);
+  background: var(--assistant-surface);
 }
 .aiDock:before,
 .aiStar:before {
@@ -166,9 +172,6 @@ body:has(.mapStage) .aiFab {
   body:has(.aiDock) .mapStage.fullscreen {
     transition: right 280ms cubic-bezier(0.22, 0.75, 0.22, 1);
   }
-}
-.aiDock.aiWide {
-  --dock: min(680px, 100vw);
 }
 .aiHead {
   height: 64px;
@@ -639,11 +642,34 @@ body:has(.mapStage) .aiFab {
 .aiFileSelection input[hidden] {
   display: none;
 }
-html:has(.aiDock:not([inert])) {
-  scrollbar-color: transparent transparent;
-}
-html:has(.aiDock:not([inert])):not(:has(body:hover)) {
-  scrollbar-color: #9685ce99 transparent;
+@media screen and (forced-colors: none) {
+  html:has(.aiDock:not([inert])) {
+    scrollbar-color: #9685ce99 #ede9fa;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    /* Paint the reserved gutter even on short pages. Keep the native width. */
+    body:has(.aiDock:not([inert])):not(:has(.fullscreen)) {
+      overflow-y: scroll;
+    }
+    html:has(.aiDock:not([inert])) {
+      scrollbar-color: auto;
+      &::-webkit-scrollbar {
+        background-image:
+          linear-gradient(#30245008, #30245008), var(--assistant-surface);
+        background-size: min(var(--dock), 100vw) 100%;
+        background-position: right;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: #9281c56b;
+        background-clip: padding-box;
+        border: 4px solid transparent;
+        border-radius: 20px;
+      }
+      &::-webkit-scrollbar-thumb:hover {
+        background-color: #826abbad;
+      }
+    }
+  }
 }
 
 .aiResearch,
