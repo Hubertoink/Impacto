@@ -25,7 +25,6 @@ body:has(.mapStage) .aiFab {
 .aiLine h2,
 .aiLine > label:not(.tick),
 .aiHead strong,
-.aiSettings .aiLine small,
 .aiHist > button:first-child {
   flex: 1;
 }
@@ -43,23 +42,124 @@ body:has(.mapStage) .aiFab {
   opacity: 0.42;
 }
 .aiHead strong svg,
-.aiSettings strong svg,
 .aiThinking {
   color: var(--purple);
 }
-.aiSettings,
-.aiSettings fieldset,
-.aiSettings details[open] label,
 .aiReview,
 .aiRow {
   display: grid;
   gap: 12px;
   min-width: 0;
 }
+.settingsDialog.MuiPaper-root {
+  width: min(520px, calc(100% - 24px));
+  /* Keep the tabs at the same height when switching to the shorter pane. */
+  --settings-top: clamp(16px, 50dvh - 320px, 16dvh);
+  align-self: flex-start;
+  margin: var(--settings-top) 12px 16px;
+  max-height: calc(100% - var(--settings-top) - 16px);
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--ink);
+  box-shadow: 0 16px 70px #17133135;
+}
 .aiSettings {
-  padding: 22px;
+  --inset: clamp(16px, 4vw, 25px);
+  font-size: 13px;
+}
+.aiSettings,
+.settingsPane:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.settingsTitle {
+  padding: 18px var(--inset) 12px;
+  border-bottom: 1px solid var(--thin);
+}
+.settingsTitle:has(+ .settingsTabs) {
+  border: 0;
+  padding-bottom: 6px;
+}
+.settingsTitle h2 {
+  font-size: 20px;
+}
+.settingsTitle .icon:hover,
+.settingsBody .icon:hover {
+  background: var(--lilac);
+}
+.settingsTabs.MuiTabs-root {
+  flex: none;
+  margin: 0 var(--inset);
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+}
+.settingsTabs .MuiTab-root {
+  min-height: 42px;
+  padding: 8px 3px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.settingsTabs .MuiTab-root:hover {
+  background: var(--chrome);
+}
+.settingsTabs .MuiTab-root:focus-visible {
+  outline-offset: -3px;
+}
+.settingsBody {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #c8c3d9 transparent;
+  padding: 20px var(--inset);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.settingsService,
+.settingsActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.settingsService {
+  justify-content: space-between;
+}
+.settingsService h3 {
+  font-size: 16px;
+  font-weight: 620;
+}
+.settingsStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 4px 10px;
+  background: #f3f4f8;
+  color: #545b70;
+  border-radius: 20px;
+}
+.settingsStatus:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.settingsStatus[data-connected="true"] {
+  background: #e5f7f1;
+  color: #08765d;
 }
 .aiSettings fieldset {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -68,15 +168,105 @@ body:has(.mapStage) .aiFab {
   align-items: end;
 }
 .aiSettings fieldset .icon {
-  margin-bottom: 5px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
 }
-.aiSettings details[open] label {
+.aiSettings fieldset .icon svg {
+  width: 16px;
+}
+.aiSettings .modelHint {
+  margin-top: -9px;
+  font-size: 12px;
+}
+.aiSettings .settingsAdvanced {
+  padding: 0;
+  gap: 14px;
+  border-radius: 9px;
+}
+.settingsAdvanced summary {
+  list-style: none;
   display: flex;
-  margin-top: 12px;
+  gap: 9px;
+  align-items: center;
+  padding: 12px;
 }
-.aiSettings strong small {
-  text-align: right;
-  color: #137965;
+.settingsAdvanced summary::-webkit-details-marker {
+  display: none;
+}
+.settingsAdvanced summary svg {
+  color: var(--purple);
+}
+.settingsAdvanced summary svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.settingsAdvanced[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.aiSettings .settingsAdvanced > label {
+  margin: 0 12px;
+}
+.settingsAdvanced summary:hover {
+  background: var(--chrome);
+}
+.aiSettings .settingsAdvanced[open] {
+  padding-bottom: 14px;
+}
+.settingsNotice,
+.settingsPrivacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.settingsNotice svg,
+.settingsPrivacy svg {
+  margin-top: 1px;
+}
+.aiSettings .settingsNotice {
+  background: #fff7e8;
+  color: #805310;
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.settingsPrivacy svg {
+  color: var(--purple);
+}
+.settingsPrivacy p + p {
+  margin-top: 5px;
+}
+.settingsInstructions {
+  background: #f6f4ff;
+  border-radius: 9px;
+  padding: 14px 16px;
+}
+.settingsInstructions strong {
+  display: block;
+  color: #5933bb;
+  margin-bottom: 4px;
+}
+.settingsActions {
+  justify-content: flex-end;
+  padding: 14px var(--inset);
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.settingsActions .settingsDisconnect {
+  margin-right: auto;
+  color: #a32b43;
+}
+.settingsActions .settingsDisconnect:hover {
+  background: #fff0f4;
+}
+@media (max-width: 380px) {
+  .settingsActions .btn {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .settingsTabs .MuiTab-root {
+    font-size: 12px;
+  }
 }
 .aiSettings p,
 .aiDock small {
@@ -92,8 +282,9 @@ body:has(.mapStage) .aiFab {
 .aiDock > [role="alert"] {
   padding: 4px 20px 16px;
 }
-.aiSettings .aiLine:last-child {
-  justify-content: flex-end;
+.settingsBody > p:not(.settingsNotice),
+.settingsInstructions p {
+  font-size: 13px;
 }
 :root {
   --dock: 450px;

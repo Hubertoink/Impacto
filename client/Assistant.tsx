@@ -14,11 +14,15 @@ import { encodeFile, checkFile } from "./Documents";
 import { acceptFiles } from "../shared/documents";
 import { Paperclip } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Dialog } from "@mui/material";
+import { Dialog, Tab, Tabs } from "@mui/material";
 import {
   ArrowUp,
   ArrowUpRight,
   BookOpen,
+  Info,
+  Link2,
+  ShieldCheck,
+  SlidersHorizontal,
   Check,
   ChevronRight,
   History,
@@ -76,6 +80,9 @@ function Icon({
 }
 export function AssistantSettings({ close }: { close: () => void }) {
   const { refresh, notify, state } = useApp();
+  const [section, setSection] = useState("assistant");
+  const [saving, setSaving] = useState(false);
+  const connections = state.prodoAvailable && section === "connections";
   const [stored, setStored] = useState<Config>(),
     [config, configure] = useState(defaults),
     [key, setKey] = useState(""),
@@ -131,6 +138,7 @@ export function AssistantSettings({ close }: { close: () => void }) {
       }))
     )
       return;
+    setSaving(true);
     void run(async () => {
       if (remove) await api("ai/remove", {});
       else
@@ -143,160 +151,231 @@ export function AssistantSettings({ close }: { close: () => void }) {
       await refresh();
       close();
       notify(remove ? "Verbindung entfernt." : "KI-Assistent verbunden.");
-    });
+    }).finally(() => setSaving(false));
   }
   return (
     <Dialog
       open
-      onClose={busy ? undefined : close}
-      fullWidth
-      maxWidth="xs"
+      onClose={saving ? undefined : close}
+      maxWidth={false}
+      slotProps={{ paper: { className: "settingsDialog" } }}
       aria-labelledby="ai-settings"
     >
       <div className="aiSettings">
-        <div className="aiLine">
+        <div className="aiLine settingsTitle">
           <h2 id="ai-settings">Einstellungen</h2>
-          <Icon label="Schließen" click={close} disabled={busy}>
+          <Icon label="Schließen" click={close} disabled={saving}>
             <X />
           </Icon>
         </div>
-        {state.prodoAvailable && <ProdoSettings />}
-        <strong className="aiLine">
-          <Sparkles /> KI-Assistent{" "}
-          {stored?.configured && <small>Verbunden</small>}
-        </strong>
-        <p>
-          Nur für dein Konto. Ohne Schlüssel bleibt der Assistent ausgeblendet.
-        </p>
-        {state.tenant.demo && (
-          <p>
-            Demo-Konto · Wer dieses Konto nutzt, hat Zugriff auf die Chats und
-            kann Kosten auslösen.
-          </p>
-        )}
-        {stored && !stored.ready && (
-          <p role="alert">
-            Auf dem Server fehlt der Verschlüsselungsschlüssel IMPACTO_AI_KEY.
-          </p>
-        )}
-        <fieldset disabled={busy || !stored?.ready}>
-          <label>
-            Anbieter
-            <select value="openai" onChange={() => {}}>
-              <option value="openai">OpenAI</option>
-              <option disabled>Mittwald KI · geplant</option>
-            </select>
-          </label>
-          <label>
-            API-Schlüssel
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={key}
-              placeholder={
-                stored?.configured
-                  ? "Gespeichert · zum Ersetzen eingeben"
-                  : "OpenAI API-Schlüssel"
-              }
-              onChange={(e) => {
-                setKey(e.target.value.trim());
-                setList(undefined);
-              }}
-            />
-          </label>
-          <div className="aiLine">
-            <label>
-              Modell
-              <select
-                value={config.model}
-                onChange={(e) =>
-                  configure({ ...config, model: e.target.value })
-                }
-              >
-                <option value="auto">
-                  Automatisch{list?.automatic ? " · " + list.automatic : ""}
-                </option>
-                {config.model !== "auto" &&
-                  !list?.models.includes(config.model) && (
-                    <option value={config.model}>{config.model}</option>
-                  )}
-                {list?.models.map((id) => (
-                  <option key={id}>{id}</option>
-                ))}
-              </select>
-            </label>
-            <Icon
-              label="Modelle von OpenAI laden"
-              disabled={!key && !stored?.configured}
-              click={() => void run(load)}
-            >
-              <RefreshCw />
-            </Icon>
-          </div>
-          <p>
-            Automatisch nutzt bei jeder Frage das neueste passende
-            Standardmodell. Für eine feste Auswahl die Modellliste laden.
-          </p>
-          <details>
-            <summary>Denktiefe & Datenfreigabe</summary>
-            <label>
-              Denktiefe
-              <select
-                value={config.effort}
-                onChange={(e) =>
-                  configure({
-                    ...config,
-                    effort: e.target.value as Options["effort"],
-                  })
-                }
-              >
-                <option value="low">Gering</option>
-                <option value="medium">Mittel</option>
-                <option value="high">Hoch</option>
-              </select>
-            </label>
-            {(["names", "notes"] as const).map((field) => (
-              <label key={field} className="tick">
-                <input
-                  type="checkbox"
-                  checked={config[field]}
-                  onChange={(e) =>
-                    configure({ ...config, [field]: e.target.checked })
-                  }
-                />
-                {field === "names"
-                  ? "Namen der Verantwortlichen"
-                  : "Vision, Beschreibungen und Check-in-Notizen"}
-              </label>
-            ))}
-          </details>
-          <p>
-            OpenAI erhält deine Fragen, Chatkontext und passende Daten aus
-            deiner gefilterten Ansicht wie Titel, Einheiten, Status und
-            Messwerte. Keine Falldaten eingeben. ImpactO speichert Chats bis zu
-            14 Tage nach der letzten Frage.
-          </p>
-          <p>Verbindungstest und Nutzung können API-Kosten verursachen.</p>
-        </fieldset>
-        {error && <p role="alert">{error}</p>}
-        <div className="aiLine">
-          {stored?.configured && (
-            <button className="btn" disabled={busy} onClick={() => save(true)}>
-              Trennen
-            </button>
-          )}
-          <button
-            className="btn primary"
-            disabled={!stored?.ready || busy || (!key && !stored?.configured)}
-            onClick={() => save()}
+        {state.prodoAvailable && (
+          <Tabs
+            variant="fullWidth"
+            aria-label="Einstellungsbereich"
+            className="settingsTabs"
+            value={section}
+            onChange={(_, value) => setSection(value)}
           >
-            {busy
-              ? "Bitte warten …"
-              : stored?.configured
-                ? "Prüfen und speichern"
-                : "Prüfen und verbinden"}
-          </button>
+            <Tab
+              id="assistant-tab"
+              aria-controls="assistant-panel"
+              value="assistant"
+              icon={<Sparkles size={17} />}
+              iconPosition="start"
+              label="KI-Assistent"
+              disabled={saving}
+            />
+            <Tab
+              id="connections-tab"
+              aria-controls="connections-panel"
+              value="connections"
+              icon={<Link2 size={17} />}
+              iconPosition="start"
+              label="Verbindungen"
+              disabled={saving}
+            />
+          </Tabs>
+        )}
+        <div
+          className="settingsPane"
+          hidden={!!connections}
+          role={state.prodoAvailable ? "tabpanel" : undefined}
+          id="assistant-panel"
+          aria-labelledby={state.prodoAvailable ? "assistant-tab" : undefined}
+        >
+          <div className="settingsBody">
+            <div className="settingsService">
+              <h3>{!state.prodoAvailable && "KI-Assistent · "}OpenAI</h3>
+              {stored && (
+                <span
+                  className="settingsStatus"
+                  data-connected={stored.configured}
+                >
+                  {stored.configured ? "Verbunden" : "Nicht verbunden"}
+                </span>
+              )}
+            </div>
+            {state.tenant.demo && (
+              <p className="settingsNotice">
+                <Info size={16} />
+                <span>
+                  <strong>Demo-Konto</strong> · Alle, die dieses Konto nutzen,
+                  können die Chats lesen und Kosten verursachen.
+                </span>
+              </p>
+            )}
+            {stored && !stored.ready && (
+              <p role="alert">
+                Auf dem Server fehlt der Verschlüsselungsschlüssel
+                IMPACTO_AI_KEY.
+              </p>
+            )}
+            <fieldset disabled={busy || !stored?.ready}>
+              {!stored?.configured && (
+                <p>
+                  Mit deinem API-Schlüssel aktivierst du den Assistenten für
+                  dieses Konto.
+                </p>
+              )}
+              <label>
+                API-Schlüssel
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={key}
+                  placeholder={
+                    stored?.configured
+                      ? "Gespeichert · bei Bedarf ersetzen"
+                      : "OpenAI API-Schlüssel"
+                  }
+                  onChange={(e) => {
+                    setKey(e.target.value.trim());
+                    setList(undefined);
+                  }}
+                />
+              </label>
+              <div className="aiLine">
+                <label>
+                  Modell
+                  <select
+                    value={config.model}
+                    onChange={(e) =>
+                      configure({ ...config, model: e.target.value })
+                    }
+                  >
+                    <option value="auto">
+                      Automatisch{list?.automatic ? " · " + list.automatic : ""}
+                    </option>
+                    {config.model !== "auto" &&
+                      !list?.models.includes(config.model) && (
+                        <option value={config.model}>{config.model}</option>
+                      )}
+                    {list?.models.map((id) => (
+                      <option key={id}>{id}</option>
+                    ))}
+                  </select>
+                </label>
+                <Icon
+                  label="Modelle von OpenAI laden"
+                  disabled={!key && !stored?.configured}
+                  click={() => void run(load)}
+                >
+                  <RefreshCw />
+                </Icon>
+              </div>
+              {config.model === "auto" && (
+                <p className="modelHint">
+                  Automatisch wählt bei jeder Frage das neueste passende
+                  Standardmodell.
+                </p>
+              )}
+              <details className="settingsAdvanced">
+                <summary>
+                  <SlidersHorizontal size={16} />
+                  Denktiefe & Datenfreigabe <ChevronRight size={16} />
+                </summary>
+                <label>
+                  Denktiefe
+                  <select
+                    value={config.effort}
+                    onChange={(e) =>
+                      configure({
+                        ...config,
+                        effort: e.target.value as Options["effort"],
+                      })
+                    }
+                  >
+                    <option value="low">Gering</option>
+                    <option value="medium">Mittel</option>
+                    <option value="high">Hoch</option>
+                  </select>
+                </label>
+                {(["names", "notes"] as const).map((field) => (
+                  <label key={field} className="tick">
+                    <input
+                      type="checkbox"
+                      checked={config[field]}
+                      onChange={(e) =>
+                        configure({ ...config, [field]: e.target.checked })
+                      }
+                    />
+                    {field === "names"
+                      ? "Namen der Verantwortlichen"
+                      : "Vision, Beschreibungen und Check-in-Notizen"}
+                  </label>
+                ))}
+              </details>
+            </fieldset>
+            <div className="settingsPrivacy">
+              <ShieldCheck size={17} />
+              <div>
+                <p>
+                  OpenAI erhält deine Fragen, den Chatverlauf und passende
+                  Titel, Einheiten, Status und Messwerte aus deiner Ansicht. Gib
+                  keine Falldaten ein.
+                </p>
+                <p>
+                  ImpactO speichert Chats bis zu 14 Tage nach der letzten Frage.
+                  Verbindungstest und Nutzung können Kosten verursachen.
+                </p>
+              </div>
+            </div>
+            {error && <p role="alert">{error}</p>}
+          </div>
+          <div className="settingsActions">
+            {stored?.configured && (
+              <button
+                className="btn flat settingsDisconnect"
+                disabled={busy}
+                onClick={() => save(true)}
+              >
+                Trennen
+              </button>
+            )}
+            <button
+              className="btn primary"
+              disabled={!stored?.ready || busy || (!key && !stored?.configured)}
+              onClick={() => save()}
+            >
+              {busy
+                ? "Bitte warten …"
+                : stored?.configured
+                  ? "Prüfen und speichern"
+                  : "Prüfen und verbinden"}
+            </button>
+          </div>
         </div>
+        {state.prodoAvailable && (
+          <div
+            className="settingsPane"
+            id="connections-panel"
+            role="tabpanel"
+            aria-labelledby="connections-tab"
+            hidden={!connections}
+          >
+            <ProdoSettings busy={saving} wait={setSaving} />
+          </div>
+        )}
       </div>
     </Dialog>
   );

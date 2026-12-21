@@ -49,10 +49,15 @@ type Result = Status & {
   };
 };
 const message = (error: unknown) => (error as Error).message;
-export function ProdoSettings() {
+export function ProdoSettings({
+  busy,
+  wait,
+}: {
+  busy: boolean;
+  wait: (value: boolean) => void;
+}) {
   const [info, set] = useState<Status>();
   const [code, type] = useState(""),
-    [busy, wait] = useState(false),
     [error, fail] = useState("");
   const ask = useConfirmation();
   useEffect(() => {
@@ -92,50 +97,80 @@ export function ProdoSettings() {
     }
   }
   return (
-    <details className="pdSettings">
-      <summary>Verbindungen{info?.connected && " · ProDo"}</summary>
-      <div className="pdStack">
+    <>
+      <div className="settingsBody">
+        <div className="settingsService">
+          <h3>ProDo</h3>
+          {info && (
+            <span className="settingsStatus" data-connected={info.connected}>
+              {info.suspended
+                ? "Zugriff ausgesetzt"
+                : info.connected
+                  ? "Verbunden"
+                  : "Nicht verbunden"}
+            </span>
+          )}
+        </div>
         {remove ? (
           <>
-            <strong>ProDo · {info?.team || "Zugriff ausgesetzt"}</strong>
-            <button
-              className="btn"
-              type="button"
-              disabled={busy}
-              onClick={save}
-            >
-              Konto trennen
-            </button>
+            {info?.team && (
+              <p>
+                Verbunden mit dem Team <strong>{info.team}</strong>.
+              </p>
+            )}
+            <p>
+              Wenn du dein Konto trennst, bleiben Boards, Karten und Zuordnungen
+              erhalten.
+            </p>
           </>
-        ) : (
+        ) : info ? (
           <>
             <p>
-              Öffne in ProDo die Einstellungen und wähle „ImpactO verbinden“.
-              Gib den einmaligen Code hier ein.
+              Setze Maßnahmen als Projekte oder Boards in ProDo um und verfolge
+              den Fortschritt direkt in ImpactO.
             </p>
+            <div className="settingsInstructions">
+              <strong>So erhältst du den Code</strong>
+              <p>
+                Öffne in ProDo <b>Einstellungen → ImpactO verbinden</b> und
+                wähle <b>Code erstellen</b>. Der Code gilt 10 Minuten.
+              </p>
+            </div>
             <label>
               Verbindungscode
               <input
                 autoComplete="off"
                 type="password"
+                placeholder="Einmalcode aus ProDo einfügen"
                 maxLength={32}
+                disabled={busy}
                 value={code}
                 onChange={(e) => type(e.target.value.trim())}
               />
             </label>
-            <button
-              className="btn primary"
-              type="button"
-              disabled={busy || code.length !== 32}
-              onClick={save}
-            >
-              Konto verbinden
-            </button>
           </>
+        ) : (
+          !error && <p role="status">Verbindung wird geprüft …</p>
         )}
         {error && <p role="alert">{error}</p>}
       </div>
-    </details>
+      {info && (
+        <div className="settingsActions">
+          <button
+            className={remove ? "btn" : "btn primary"}
+            type="button"
+            disabled={busy || (!remove && code.length !== 32)}
+            onClick={save}
+          >
+            {busy
+              ? "Bitte warten …"
+              : remove
+                ? "Konto trennen"
+                : "Konto verbinden"}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 type Totals = Record<string, { total: number; done: number }>;

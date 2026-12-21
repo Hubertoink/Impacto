@@ -1227,11 +1227,27 @@ try {
     const response = await route.fetch();
     await route.fulfill({
       response,
-      json: { ...(await response.json()), aiEnabled: true },
+      json: {
+        ...(await response.json()),
+        aiEnabled: true,
+        prodoAvailable: true,
+      },
     });
   });
   await p.route("**/api/ai/settings", (route) =>
-    route.fulfill({ json: { options: { names: false, notes: false } } }),
+    route.fulfill({
+      json: {
+        ready: true,
+        configured: true,
+        options: {
+          model: "auto",
+          effort: "medium",
+          provider: "openai",
+          names: false,
+          notes: false,
+        },
+      },
+    }),
   );
   await p.setViewportSize({ width: 1440, height: 840 });
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -1239,6 +1255,72 @@ try {
   const fab = p.locator(".aiFab"),
     dock = p.locator(".aiDock");
   await fab.waitFor();
+  // Exercise both settings panes without real credentials or external requests.
+  {
+    let paired = false;
+    await p.route("**/api/prodo", async (route) => {
+      const req = route.request();
+      if (req.method() === "POST")
+        paired = req.postDataJSON().action === "pair";
+      await route.fulfill({
+        json: { connected: paired, team: paired ? "Planungsteam" : undefined },
+      });
+    });
+    await p.route("**/api/ai/models", (route) =>
+      route.fulfill({ json: { automatic: "gpt-test", models: ["gpt-test"] } }),
+    );
+    await click("Mein Konto");
+    await p.getByRole("menuitem", { name: "Einstellungen" }).click();
+    const settings = p.getByRole("dialog", { name: "Einstellungen" });
+    const tab = (name) => settings.getByRole("tab", { name });
+    await settings.getByText("Verbunden", { exact: true }).waitFor();
+    await settings
+      .getByRole("button", { name: "Prüfen und speichern" })
+      .waitFor();
+    await p.waitForTimeout(300);
+    const fits = () =>
+      settings.evaluate((el) =>
+        [
+          el,
+          el.querySelector(".settingsPane:not([hidden]) .settingsBody"),
+        ].every(
+          (x) =>
+            x.scrollHeight <= x.clientHeight + 1 &&
+            x.scrollWidth <= x.clientWidth + 1,
+        ),
+      );
+    assert.ok(await fits());
+    const initialTabY = (await tab("Verbindungen").boundingBox()).y;
+    await tab("Verbindungen").click();
+    assert.equal((await tab("Verbindungen").boundingBox()).y, initialTabY);
+    const field = settings.getByLabel("Verbindungscode");
+    await field.fill("a".repeat(32));
+    assert.ok(await fits());
+    assert.equal(await settings.getByLabel("API-Schlüssel").isVisible(), false);
+    await tab("KI-Assistent").click();
+    await settings.locator("summary").click();
+    await p.setViewportSize({ width: 375, height: 560 });
+    await p.waitForTimeout(150);
+    const saveButton = settings.getByRole("button", {
+      name: "Prüfen und speichern",
+    });
+    assert.ok(
+      await saveButton.evaluate(
+        (el) => el.getBoundingClientRect().bottom <= innerHeight,
+      ),
+    );
+    assert.ok(
+      await settings.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    await tab("Verbindungen").click();
+    assert.equal(await field.inputValue(), "a".repeat(32));
+    await click("Konto verbinden");
+    await settings.getByText("Planungsteam").waitFor();
+    assert.equal(await field.count(), 0);
+    await settings.getByRole("button", { name: "Schließen" }).click();
+    await settings.waitFor({ state: "detached" });
+  }
+  await p.setViewportSize({ width: 1440, height: 840 });
 
   const message = p.getByLabel("Nachricht", { exact: true });
   const settled = () =>
