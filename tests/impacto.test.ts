@@ -9,6 +9,7 @@ import {
   progress,
   measurementAt,
   ancestors,
+  impactStage,
   type State,
   type Entry,
 } from "../shared/domain.ts";
@@ -227,6 +228,26 @@ test("ImpactO mit separatem PostgreSQL-Schema", async (t) => {
         data: { qualitative: true, interpretation: "Beobachtung" },
       } as unknown as Entry;
       assert.equal(progress(qualitative, [], []), null);
+    },
+  );
+  await t.test(
+    "Wirkungsziel erscheint beim zugeordneten strategischen Ziel",
+    async () => {
+      const goal = a.items.find((i) => i.kind === "goal")!;
+      const { id } = await demo("items", {
+        kind: "impact",
+        title: "Jugendliche gestalten das Programm mit",
+        owner: a.me,
+        unit: goal.unit,
+        period: goal.period,
+        status: "Im Plan",
+        links: [goal.id],
+        data: {},
+      });
+      const next: State = await demo("state");
+      const created = next.items.find((i) => i.id === id)!;
+      assert.equal(impactStage(created), "Outcome");
+      assert.ok(ancestors(created, next.items).has(goal.id));
     },
   );
   const id = (await other("items", item)).id;

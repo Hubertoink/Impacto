@@ -392,6 +392,7 @@ export function GoalDetail({ goal }: { goal: Entry }) {
         <Outcome goal={goal} metrics={otherMetrics} />
       )}
       <div className="goalExtras">
+        <Add kind="impact" parent={goal} caption="Wirkungsziel" />
         <div className="goalDecisions">
           {!!decisions.length && (
             <details>

@@ -29,6 +29,7 @@ import {
   type State,
   type Kind,
   writable,
+  defaultStage,
   kinds,
   states,
 } from "../shared/domain";
@@ -246,7 +247,24 @@ export function Create({ kind }: { kind?: Kind }) {
       }
       arrow={false}
       variant="primary"
-      items={available.map((k) => [kinds[k], () => make(k)])}
+      menuClass="createMenu"
+      items={available.map((k) => {
+        const stage = defaultStage(k);
+        const selectable = k === "kr" || k === "kpi";
+        return [
+          <>
+            {kinds[k]}
+            {stage ? (
+              <span className="stageLabel" data-stage={stage}>
+                {stage}
+              </span>
+            ) : selectable ? (
+              <small>Ebene wählbar</small>
+            ) : null}
+          </>,
+          () => make(k),
+        ];
+      })}
     />
   );
 }

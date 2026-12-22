@@ -242,6 +242,12 @@ export function LinkPicker({
           </button>
         )}
       </div>
+      {kind === "impact" && (
+        <small>
+          Wähle ein strategisches Ziel, damit dieses Wirkungsziel auf der
+          Strategiekarte unter „Angestrebte Wirkung“ erscheint.
+        </small>
+      )}
       {tree && (
         <GoalPaths allowed={allowed} selected={selected} toggle={toggle} />
       )}

@@ -16,6 +16,7 @@ export const writable: Kind[] = [
   "pillar",
   "goal",
   "objective",
+  "impact",
   "kr",
   "kpi",
   "project",
@@ -199,8 +200,10 @@ export const unitIds = (i: Pick<Entry, "unit" | "extraUnits">) => [
 ];
 // Planning levels describe intent, not evidence that an effect has occurred.
 export function impactStage(item: Entry) {
-  if (item.data.level) return item.data.level;
-  switch (item.kind) {
+  return item.data.level || defaultStage(item.kind);
+}
+export function defaultStage(kind: Kind) {
+  switch (kind) {
     case "pillar":
     case "goal":
       return "Impact";
