@@ -68,7 +68,7 @@ main:has(.fullscreen) :is(.tools, .chips) {
 }
 .zoom {
   bottom: var(--edge);
-  right: var(--edge);
+  left: var(--edge);
 }
 .mapStage {
   position: relative;
@@ -80,8 +80,10 @@ main:has(.fullscreen) :is(.tools, .chips) {
   --gap: clamp(17px, 2.4vh, 26px);
 }
 .mapStage .mapFrame {
-  padding: var(--top) 0 64px;
-  scroll-padding: var(--top) 0 65px;
+  /* Let the last row scroll clear of the floating controls. */
+  --map-bottom: calc(var(--edge) + 64px);
+  padding: var(--top) 0 var(--map-bottom);
+  scroll-padding: var(--top) 0 var(--map-bottom);
   overflow-anchor: none;
 }
 .mapStage .mapCanvas {

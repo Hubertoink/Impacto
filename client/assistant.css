@@ -10,9 +10,6 @@
     0 1px 5px #44259d1c,
     inset 0 1px 2px #ffffff38;
 }
-body:has(.mapStage) .aiFab {
-  bottom: 76px;
-}
 .aiLine,
 .aiHead strong,
 .aiThinking,

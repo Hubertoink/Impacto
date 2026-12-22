@@ -427,6 +427,20 @@ try {
         detail.scrollWidth <= detail.clientWidth + 1
       );
     });
+    const layout = await p.locator(".mapFrame").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      const frame = el.getBoundingClientRect();
+      const zoom = document.querySelector(".zoom").getBoundingClientRect();
+      const extras = el.querySelector(".goalExtras").getBoundingClientRect();
+      return {
+        bottom: innerHeight - frame.bottom,
+        left: zoom.left - frame.left,
+        clearance: zoom.top - extras.bottom,
+      };
+    });
+    assert.ok(Math.abs(layout.bottom) <= 1, JSON.stringify(layout));
+    assert.ok(layout.left >= 0 && layout.left <= 16, JSON.stringify(layout));
+    assert.ok(layout.clearance >= 0, JSON.stringify(layout));
     const [first, second, details] = await Promise.all([
       p.locator(".objectiveCard").first().boundingBox(),
       p.locator(".objectiveCard").nth(1).boundingBox(),
@@ -1255,6 +1269,12 @@ try {
   const fab = p.locator(".aiFab"),
     dock = p.locator(".aiDock");
   await fab.waitFor();
+  for (const width of [360, 390, 810, 1440]) {
+    await p.setViewportSize({ width, height: 840 });
+    const zoom = await p.locator(".zoom").boundingBox();
+    const assistant = await fab.boundingBox();
+    assert.ok(zoom.x + zoom.width < assistant.x);
+  }
   // Exercise both settings panes without real credentials or external requests.
   {
     let paired = false;

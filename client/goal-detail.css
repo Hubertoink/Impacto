@@ -480,17 +480,12 @@
   display: none;
 }
 .mapStage:has(.goalDetail) .mapFrame {
-  margin: calc(var(--top) - 8px) 0 60px;
-  padding: 8px 0 15px;
-  scroll-padding: 8px 0 16px;
+  margin-top: calc(var(--top) - 8px);
+  padding-top: 8px;
+  scroll-padding-top: 8px;
 }
 main:has(.chips) .mapStage:has(.goalDetail) .mapFrame {
   margin-top: calc(var(--top) + 22px);
-}
-.mapStage:has(.goalDetail) .zoom {
-  bottom: 8px;
-  left: auto;
-  right: var(--edge);
 }
 .mapStage:has(.goalDetail) {
   background: #f8f9fc;
